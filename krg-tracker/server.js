@@ -1,0 +1,262 @@
+// KRG meeting tracker – polls Kurdish, Iraqi, international and Telegram sources,
+// classifies every item, streams it to the dashboard (Server-Sent Events) the
+// moment it is seen, and pushes breaking items to your phone via ntfy.
+
+import http from 'node:http';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { SOURCES as DEFAULT_SOURCES, NOTES } from './src/sources.js';
+import { fetchSource } from './src/fetchers.js';
+import { classify, ACTOR_INFO } from './src/classify.js';
+import { detectLang } from './src/text.js';
+import { Store } from './src/store.js';
+import { Pusher } from './src/push.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(ROOT, 'public');
+const PORT = Number(process.env.PORT) || 8080;
+const PASSWORD = process.env.DASHBOARD_PASSWORD || '';
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+const STALE_MS = 60 * 60e3; // items first seen >60 min after publication are history, not news
+// Optional: SOURCES_JSON=/path/to/sources.json replaces the built-in list (same fields as src/sources.js).
+const SOURCES = process.env.SOURCES_JSON ? JSON.parse(readFileSync(process.env.SOURCES_JSON, 'utf8')) : DEFAULT_SOURCES;
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+// A stable, unguessable ntfy topic: derived from the dashboard password unless set explicitly.
+const NTFY_TOPIC = process.env.NTFY_TOPIC
+  || `krg-${PASSWORD ? sha(`ntfy:${PASSWORD}`).slice(0, 20) : crypto.randomBytes(10).toString('hex')}`;
+
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const store = new Store(5000);
+const pusher = new Pusher({
+  server: process.env.NTFY_SERVER || 'https://ntfy.sh',
+  topic: NTFY_TOPIC,
+  token: process.env.NTFY_TOKEN,
+  dashboardUrl: PUBLIC_URL,
+  mode: ['breaking', 'relevant', 'off'].includes(process.env.PUSH_MODE) ? process.env.PUSH_MODE : 'breaking',
+  log,
+});
+const startedAt = Date.now();
+
+// ── Polling ──────────────────────────────────────────────────────────────────
+
+const states = SOURCES.map((src) => ({
+  src, status: 'pending', lastCheck: null, lastOk: null, lastError: null, errors: 0,
+  latency: null, primed: false, maxSeq: null, cache: {}, newToday: 0, lastNewAt: null, total: 0,
+}));
+
+function ingest(st, raws) {
+  const now = Date.now();
+  const added = [];
+  const merged = [];
+  let maxSeq = st.maxSeq;
+  raws.forEach((r, i) => {
+    if (!r.title) return;
+    const id = sha(`${st.src.id}|${r.guid || r.link || r.title}`).slice(0, 16);
+    if (store.seen.has(id)) return;
+    store.markSeen(id);
+    if (r.seq != null && (maxSeq == null || r.seq > maxSeq)) maxSeq = r.seq;
+
+    const published = r.published && r.published > now + 120e3 ? null : r.published; // ignore future dates (bad TZ)
+    const stale = published != null && now - published > STALE_MS;
+    const olderThanSeen = r.seq != null && st.maxSeq != null && r.seq <= st.maxSeq;
+    const backlog = !st.primed || stale || olderThanSeen;
+    // Undated history (Rudaw homepage at startup) sits below the last few hours of
+    // dated news until a dated copy of the same story lends it a real time.
+    const ts = backlog ? (published ?? startedAt - 6 * 3600e3 - (i + 1) * 1000) : now;
+
+    const c = classify(r);
+    const aggregated = st.src.type === 'gnews' || st.src.type === 'bing';
+    const item = {
+      id,
+      src: st.src.id,
+      sourceName: aggregated && r.via ? r.via : st.src.name,
+      via: aggregated ? (st.src.type === 'gnews' ? 'Google News' : 'Bing') : null,
+      group: st.src.group,
+      lang: st.src.lang === 'auto' ? detectLang(`${r.title} ${r.summary}`) : st.src.lang,
+      title: r.title,
+      summary: (r.summary || '').slice(0, 320),
+      link: r.link,
+      published,
+      seen: now,
+      ts,
+      backlog,
+      undated: backlog && published == null,
+      priority: !!st.src.priority,
+      relevant: c.relevant,
+      breaking: c.breaking,
+      matched: c.matched,
+      actors: c.actors,
+      toneActor: c.toneActor,
+      tone: c.tone,
+      also: [],
+    };
+    const res = store.add(item, c.titleN);
+    if (!res) return;
+    if (res.added) {
+      added.push(item);
+      if (!backlog) pusher.consider(item, res.tokens);
+    } else if (res.merged) merged.push(res.merged);
+  });
+  st.maxSeq = maxSeq;
+  if (!st.primed) {
+    st.primed = true;
+    log(`primed ${st.src.id}: ${added.length} items`);
+  }
+  const live = added.filter((a) => !a.backlog);
+  if (live.length) {
+    st.newToday += live.length;
+    st.lastNewAt = now;
+    for (const it of live) log(`NEW ${it.relevant ? (it.breaking ? '[BREAKING]' : '[relevant]') : '[other]'} ${it.sourceName}: ${it.title.slice(0, 100)}`);
+  }
+  st.total += added.length;
+  if (added.length) broadcast('items', added);
+  if (merged.length) broadcast('update', merged);
+}
+
+async function poll(st) {
+  const t0 = Date.now();
+  try {
+    const raws = await fetchSource(st.src, st.cache);
+    st.latency = Date.now() - t0;
+    if (raws) ingest(st, raws);
+    // Scrapers (Telegram, Rudaw) returning nothing usually means the page layout changed.
+    if (raws && raws.length === 0 && (st.src.type === 'telegram' || st.src.type === 'rudaw')) st.lastError = 'page fetched but 0 posts found (layout change?)';
+    else st.lastError = null;
+    st.status = st.lastError ? 'warn' : 'ok';
+    st.errors = 0;
+    st.lastOk = Date.now();
+  } catch (e) {
+    st.errors++;
+    st.status = 'error';
+    st.lastError = e.message;
+    if (st.errors === 1 || st.errors % 10 === 0) log(`error ${st.src.id} (#${st.errors}): ${e.message}`);
+  }
+  st.lastCheck = Date.now();
+  let wait = st.src.every;
+  if (st.errors) wait = Math.min(st.src.every * 2 ** Math.min(st.errors, 5), 600);
+  wait *= 1 + Math.random() * 0.15;
+  setTimeout(() => poll(st), wait * 1000);
+}
+
+function sourceStatus() {
+  return states.map((st) => ({
+    id: st.src.id, name: st.src.name, group: st.src.group, type: st.src.type, every: st.src.every,
+    home: st.src.home || (st.src.type === 'telegram' ? `https://t.me/s/${st.src.handle}` : st.src.type === 'gnews' || st.src.type === 'bing' ? null : st.src.url),
+    status: st.status, lastCheck: st.lastCheck, lastOk: st.lastOk, lastError: st.lastError, errors: st.errors,
+    latency: st.latency, newToday: st.newToday, lastNewAt: st.lastNewAt, total: st.total,
+  }));
+}
+
+// ── Live stream (SSE) ────────────────────────────────────────────────────────
+
+const clients = new Set();
+
+function send(res, event, data) {
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function broadcast(event, data) {
+  for (const res of clients) send(res, event, data);
+}
+
+function settings() {
+  return { push: pusher.status(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
+}
+
+function initPayload() {
+  return { now: Date.now(), startedAt, items: store.snapshot(), sources: sourceStatus(), actors: ACTOR_INFO, notes: NOTES, settings: settings() };
+}
+
+setInterval(() => broadcast('sources', { now: Date.now(), sources: sourceStatus() }), 5000).unref();
+setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000).unref();
+
+// ── HTTP ─────────────────────────────────────────────────────────────────────
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon' };
+
+function authorized(req) {
+  if (!PASSWORD) return true;
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Basic ')) return false;
+  const pass = Buffer.from(h.slice(6), 'base64').toString().split(':').slice(1).join(':');
+  return crypto.timingSafeEqual(Buffer.from(sha(pass)), Buffer.from(sha(PASSWORD)));
+}
+
+function json(res, code, data) {
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(data));
+}
+
+async function readBody(req) {
+  let body = '';
+  for await (const chunk of req) { body += chunk; if (body.length > 10000) break; }
+  try { return JSON.parse(body || '{}'); } catch { return {}; }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (!authorized(req)) {
+    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="KRG Tracker", charset="UTF-8"', 'Content-Type': 'text/plain' });
+    return res.end('Password required (any username).');
+  }
+
+  if (url.pathname === '/events') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 3000\n\n');
+    send(res, 'init', initPayload());
+    clients.add(res);
+    req.on('close', () => clients.delete(res));
+    return;
+  }
+  if (url.pathname === '/api/state') return json(res, 200, initPayload());
+  if (url.pathname === '/api/settings' && req.method === 'POST') {
+    const body = await readBody(req);
+    if (['breaking', 'relevant', 'off'].includes(body.pushMode)) {
+      pusher.mode = body.pushMode;
+      log(`push mode -> ${pusher.mode}`);
+    }
+    broadcast('settings', settings());
+    return json(res, 200, settings());
+  }
+  if (url.pathname === '/api/test-push' && req.method === 'POST') {
+    const ok = await pusher.publish({
+      title: 'KRG Tracker · test',
+      message: 'Push alerts are working. Breaking Baghdad–Erbil items will arrive like this.',
+      click: PUBLIC_URL || undefined,
+      priority: 4,
+      tags: ['white_check_mark'],
+    });
+    broadcast('settings', settings());
+    return json(res, ok ? 200 : 502, { ok, error: pusher.lastError });
+  }
+
+  // static files
+  let p = decodeURIComponent(url.pathname);
+  if (p === '/') p = '/index.html';
+  const file = path.normalize(path.join(PUBLIC, p));
+  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
+  try {
+    const data = await readFile(file);
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not found');
+  }
+});
+
+server.listen(PORT, () => {
+  log(`KRG tracker on :${PORT}  sources=${SOURCES.length}  push=${pusher.mode}  ntfy topic=${NTFY_TOPIC}${PASSWORD ? '  (password protected)' : '  (NO password set)'}`);
+  states.forEach((st, i) => setTimeout(() => poll(st), 300 + i * 250));
+});
+
+// Render's free plan sleeps after 15 min without inbound traffic; pinging our own
+// public URL keeps the poller (and phone pushes) alive while no dashboard is open.
+if (process.env.RENDER_EXTERNAL_URL) {
+  setInterval(() => fetch(`${process.env.RENDER_EXTERNAL_URL}/healthz`).catch(() => {}), 9 * 60e3).unref();
+}

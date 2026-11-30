@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="robots" content="noindex">
+  <title>KRG Tracker</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="feed">
+  <header class="top">
+    <div class="brand">
+      <h1>KRG Meeting Tracker</h1>
+      <span class="conn" id="conn" data-state="connecting"><span class="dot" aria-hidden="true"></span><span id="conn-label">Connecting…</span></span>
+    </div>
+    <div class="clocks">
+      <div class="clock"><span class="clock-l">Baghdad</span><span class="clock-v" id="clock-bgw">--:--:--</span></div>
+      <div class="clock"><span class="clock-l">Your time</span><span class="clock-v" id="clock-local">--:--:--</span></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span class="kpi-v" id="k-last">—</span><span class="kpi-l" title="Time since the newest relevant item">since last item</span></div>
+      <div class="kpi"><span class="kpi-v" id="k-15">0</span><span class="kpi-l" title="Relevant items in the last 15 minutes">last 15 min</span></div>
+      <div class="kpi"><span class="kpi-v" id="k-60">0</span><span class="kpi-l" title="Relevant items in the last hour">last hour</span></div>
+      <div class="kpi"><span class="kpi-v" id="k-brk">0</span><span class="kpi-l" title="Breaking items since midnight Baghdad time">breaking today</span></div>
+    </div>
+    <button class="icon-btn" id="theme" type="button" title="Theme: follow device" aria-label="Change theme">◐</button>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" data-tab="feed" aria-pressed="true">Feed</button>
+    <button type="button" data-tab="actors" aria-pressed="false">Stakeholders</button>
+    <button type="button" data-tab="side" aria-pressed="false">Alerts &amp; sources</button>
+  </nav>
+
+  <main class="layout">
+    <section class="col col-feed" aria-label="Live feed">
+      <div class="filters">
+        <div class="seg" role="group" aria-label="Show" id="f-view">
+          <button type="button" data-view="relevant">Relevant</button>
+          <button type="button" data-view="breaking">Breaking</button>
+          <button type="button" data-view="all">Everything</button>
+        </div>
+        <div class="chips" role="group" aria-label="Languages" id="f-langs"></div>
+        <div class="chips" role="group" aria-label="Source types" id="f-groups"></div>
+        <input type="search" id="f-q" placeholder="Filter: Zaidan, نفط, بەغدا…" aria-label="Filter feed by text" dir="auto">
+      </div>
+      <div class="feed-meta"><span id="feed-count"></span></div>
+      <button type="button" class="newpill" id="newpill" hidden>↑ <span id="newpill-n">0</span> new</button>
+      <div id="feed" class="feed" aria-live="polite"></div>
+    </section>
+
+    <section class="col col-actors" aria-label="Stakeholders">
+      <div class="col-head">
+        <h2>Stakeholder scoreboard</h2>
+        <p class="hint">Mentions and stance from the last 12 h of relevant headlines. Stance is read automatically from headline wording, attributed to whoever the headline names first. Tap a stance to set it yourself; tap through to “auto” to undo.</p>
+      </div>
+      <div id="actors" class="actors"></div>
+    </section>
+
+    <section class="col col-side" aria-label="Alerts and sources">
+      <div class="card" id="push">
+        <h2>Phone alerts</h2>
+        <div class="seg seg-wide" role="group" aria-label="Push mode" id="push-mode">
+          <button type="button" data-mode="breaking">Breaking only</button>
+          <button type="button" data-mode="relevant">All relevant</button>
+          <button type="button" data-mode="off">Off</button>
+        </div>
+        <ol class="steps">
+          <li>Install <strong>ntfy</strong>: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a></li>
+          <li>Tap <strong>+</strong>, subscribe to topic<br><code id="topic">…</code> <button type="button" class="link-btn" id="copy-topic">Copy</button></li>
+          <li><button type="button" class="btn" id="test-push">Send a test alert</button> <span id="test-result" class="muted"></span></li>
+        </ol>
+        <p class="muted small" id="push-status"></p>
+        <p class="muted small">“Breaking only” pushes relevant headlines with words like agreement, walkout, boycott, final statement, عاجل, بەپەلە, plus every relevant Kurdistan Watch post. Near-duplicate stories from several outlets are pushed once.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Sources</h2><span id="src-summary" class="muted small"></span></div>
+        <ul id="sources" class="sources"></ul>
+        <ul id="notes" class="notes"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

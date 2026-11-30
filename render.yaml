@@ -1,0 +1,20 @@
+# Render Blueprint for the KRG meeting tracker (krg-tracker/).
+# Render dashboard → New → Blueprint → pick this repo and branch → enter a password → Apply.
+services:
+  - type: web
+    name: krg-tracker
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: krg-tracker
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DASHBOARD_PASSWORD   # you are asked for this when you create the Blueprint
+        sync: false
+      - key: PUSH_MODE            # breaking | relevant | off (can be changed live on the dashboard)
+        value: breaking
+      - key: NODE_VERSION
+        value: "22"
