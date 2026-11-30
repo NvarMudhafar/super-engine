@@ -1,0 +1,225 @@
+import { z } from 'zod';
+import { CURRENCY_CODES, ROLES, SERVICE_KEYS, SUBSCRIPTION_METHODS } from '../shared/domain.ts';
+import { badRequest, isIsoDate } from './util.ts';
+
+/* ------------------------------------------------------------ helpers */
+
+export const isoDate = z.string().refine(isIsoDate, 'must be a date (YYYY-MM-DD)');
+export const currency = z.enum(CURRENCY_CODES as [string, ...string[]]).transform((c) => c as (typeof CURRENCY_CODES)[number]);
+/** Hundredths. 10^13 hundredths = 100 billion of any currency, far beyond any booking. */
+export const money = z.number().int('must be a whole number of hundredths').min(0).max(1e13);
+export const positiveMoney = money.refine((n) => n > 0, 'must be more than zero');
+export const id = z.number().int().positive();
+
+/** Optional free text: trimmed, empty becomes null. */
+export const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `must be at most ${max} characters`)
+    .nullish()
+    .transform((s) => (s ? s : null));
+
+export const requiredText = (max: number) =>
+  z.string().trim().min(1, 'is required').max(max, `must be at most ${max} characters`);
+
+const LABELS: Record<string, string> = {
+  customerId: 'Customer',
+  supplierId: 'Supplier',
+  moneyAccountId: 'Account',
+  partyId: 'Customer or supplier',
+  companyName: 'Company name',
+};
+
+export function parse<T extends z.ZodType>(schema: T, data: unknown): z.output<T> {
+  const r = schema.safeParse(data);
+  if (r.success) return r.data;
+  const issue = r.error.issues[0];
+  const key = issue.path.map(String).join('.');
+  const label = LABELS[key] ?? (key ? key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1').toLowerCase() : '');
+  throw badRequest(label ? `${label} ${issue.message}` : issue.message);
+}
+
+/* ---------------------------------------------------------------- auth */
+
+export const password = z.string().min(8, 'must be at least 8 characters').max(200);
+export const email = z.string().trim().toLowerCase().max(200).pipe(z.email('must be a valid email address'));
+
+export const signupInput = z.object({
+  companyName: requiredText(120),
+  name: requiredText(120),
+  email,
+  password,
+  baseCurrency: currency,
+  currencies: z.array(currency).max(CURRENCY_CODES.length).default(['USD', 'IQD']),
+});
+
+export const loginInput = z.object({ email, password: z.string().min(1).max(200) });
+
+/* ------------------------------------------------------------ bookings */
+
+export const bookingInput = z.object({
+  date: isoDate,
+  service: z.enum(SERVICE_KEYS),
+  customerId: id,
+  supplierId: id.nullish(),
+  description: text(300),
+  passengers: text(2000),
+  reference: text(120),
+  travelDate: isoDate.nullish(),
+  returnDate: isoDate.nullish(),
+  price: money,
+  priceCurrency: currency,
+  cost: money,
+  costCurrency: currency,
+  agentId: id.nullish(),
+  notes: text(2000),
+});
+export type BookingInput = z.output<typeof bookingInput>;
+
+export const refundInput = z.object({
+  date: isoDate,
+  customerAmount: money,
+  supplierAmount: money,
+  note: text(500),
+});
+
+export const voidInput = z.object({ reason: requiredText(300) });
+
+/* ------------------------------------------------------------ vouchers */
+
+const voucherBase = {
+  date: isoDate,
+  moneyAccountId: id,
+  amount: positiveMoney,
+  reference: text(120),
+  memo: text(500),
+};
+
+export const voucherInput = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('receipt'),
+    ...voucherBase,
+    partyId: id,
+    appliedCurrency: currency.nullish(),
+    appliedAmount: positiveMoney.nullish(),
+    bookingId: id.nullish(),
+  }),
+  z.object({
+    type: z.literal('payment'),
+    ...voucherBase,
+    partyId: id,
+    appliedCurrency: currency.nullish(),
+    appliedAmount: positiveMoney.nullish(),
+    bookingId: id.nullish(),
+  }),
+  z.object({ type: z.literal('expense'), ...voucherBase, expenseAccountId: id }),
+  z.object({ type: z.literal('transfer'), ...voucherBase, toAccountId: id, toAmount: positiveMoney.nullish() }),
+]);
+export type VoucherInput = z.output<typeof voucherInput>;
+
+/* ------------------------------------------------------------- parties */
+
+export const partyInput = z.object({
+  kind: z.enum(['customer', 'supplier']),
+  name: requiredText(150),
+  category: text(40),
+  phone: text(60),
+  email: text(200),
+  notes: text(2000),
+});
+
+export const partyUpdate = partyInput.omit({ kind: true }).partial().extend({ archived: z.boolean().optional() });
+
+export const openingInput = z.object({
+  date: isoDate,
+  currency: currency.optional(),
+  /** Signed. For customers positive means they owe you; for suppliers, that you owe them; for money accounts, money held. */
+  amount: z.number().int().min(-1e13).max(1e13).refine((n) => n !== 0, 'cannot be zero'),
+});
+
+/* ------------------------------------------------------------- journal */
+
+export const journalInput = z.object({
+  date: isoDate,
+  memo: requiredText(300),
+  lines: z
+    .array(
+      z.object({
+        accountId: id,
+        partyId: id.nullish(),
+        currency,
+        debit: money,
+        credit: money,
+        memo: text(200),
+      }),
+    )
+    .min(2, 'needs at least two lines')
+    .max(50),
+});
+
+/* ------------------------------------------------------------ settings */
+
+export const companyUpdate = z.object({
+  name: requiredText(120).optional(),
+  phone: text(60),
+  email: text(200),
+  address: text(300),
+  city: text(80),
+  invoiceNote: text(1000),
+  baseCurrency: currency.optional(),
+  currencies: z.array(currency).min(1).max(CURRENCY_CODES.length).optional(),
+});
+
+export const ratesInput = z.object({
+  rates: z.record(z.string(), z.number().positive().max(1e9)),
+});
+
+export const accountInput = z.discriminatedUnion('role', [
+  z.object({
+    role: z.literal('money'),
+    name: requiredText(80),
+    currency,
+    moneyKind: z.enum(['cash', 'bank', 'wallet']),
+  }),
+  z.object({ role: z.literal('expense'), name: requiredText(80) }),
+]);
+
+export const accountUpdate = z.object({
+  name: requiredText(80).optional(),
+  archived: z.boolean().optional(),
+});
+
+export const userInput = z.object({
+  name: requiredText(120),
+  email,
+  password,
+  role: z.enum(ROLES),
+});
+
+export const userUpdate = z.object({
+  name: requiredText(120).optional(),
+  role: z.enum(ROLES).optional(),
+  active: z.boolean().optional(),
+  password: password.optional(),
+});
+
+export const changePasswordInput = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: password,
+});
+
+/* ------------------------------------------------------------- billing */
+
+export const suspendInput = z.object({ suspended: z.boolean() });
+
+export const extendTrialInput = z.object({ days: z.number().int().min(1).max(365) });
+
+export const subscriptionPaymentInput = z.object({
+  months: z.number().int().min(1).max(36),
+  amount: money,
+  method: z.enum(SUBSCRIPTION_METHODS),
+  reference: text(120),
+  note: text(500),
+  date: isoDate.optional(),
+});

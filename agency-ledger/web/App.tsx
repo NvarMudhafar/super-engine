@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { Permission } from '../shared/domain.ts';
+import { ApiError, get, post, setUnauthorizedHandler } from './lib/api.ts';
+import { date } from './lib/format.ts';
+import { Link, match, navigate, useLocation } from './lib/router.tsx';
+import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
+import type { Me } from './lib/types.ts';
+import { Icon } from './components/ui.tsx';
+import { AuthScreen } from './pages/Auth.tsx';
+import { Dashboard } from './pages/Dashboard.tsx';
+import { BookingsPage } from './pages/Bookings.tsx';
+import { BookingFormPage } from './pages/BookingForm.tsx';
+import { BookingPage } from './pages/BookingDetail.tsx';
+import { PartiesPage, PartyPage } from './pages/Parties.tsx';
+import { AccountLedgerPage, CashPage, VoucherPage } from './pages/Cash.tsx';
+import { ReportsPage } from './pages/Reports.tsx';
+import { JournalPage } from './pages/Journal.tsx';
+import { SettingsPage } from './pages/Settings.tsx';
+import { BillingPage } from './pages/Billing.tsx';
+import { AdminPage } from './pages/Admin.tsx';
+import { PrintBooking, PrintStatement, PrintVoucher } from './pages/Print.tsx';
+
+export function App() {
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [fatal, setFatal] = useState<string>();
+
+  const load = useCallback(async () => {
+    try {
+      setMe(await get<Me>('/me'));
+      setFatal(undefined);
+    } catch (e) {
+      if ((e as ApiError).status === 401) setMe(null);
+      else setFatal((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setMe(null));
+    void load();
+  }, [load]);
+
+  if (fatal && me === undefined) {
+    return (
+      <div className="empty">
+        <h3>Could not load the app</h3>
+        <p>{fatal}</p>
+        <button className="btn" onClick={() => void load()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (me === undefined) return <div className="empty faint">Loading…</div>;
+  if (me === null) return <AuthScreen onSignedIn={load} />;
+  return (
+    <ToastProvider>
+      <SessionProvider me={me} reload={load}>
+        <Routes />
+      </SessionProvider>
+    </ToastProvider>
+  );
+}
+
+function Routes() {
+  const { path } = useLocation();
+  let m: Record<string, string> | null;
+  if ((m = match('/print/booking/:id', path))) return <PrintBooking id={Number(m.id)} />;
+  if ((m = match('/print/voucher/:id', path))) return <PrintVoucher id={Number(m.id)} />;
+  if ((m = match('/print/statement/:id', path))) return <PrintStatement id={Number(m.id)} />;
+  return <Shell>{screen(path)}</Shell>;
+}
+
+function screen(path: string): ReactNode {
+  let m: Record<string, string> | null;
+  if (path === '/') return <Dashboard />;
+  if (path === '/bookings') return <BookingsPage />;
+  if (path === '/bookings/new') return <BookingFormPage />;
+  if ((m = match('/bookings/:id/edit', path))) return <BookingFormPage id={Number(m.id)} />;
+  if ((m = match('/bookings/:id', path))) return <BookingPage key={m.id} id={Number(m.id)} />;
+  if (path === '/customers') return <PartiesPage kind="customer" />;
+  if ((m = match('/customers/:id', path))) return <PartyPage key={m.id} kind="customer" id={Number(m.id)} />;
+  if (path === '/suppliers') return <PartiesPage kind="supplier" />;
+  if ((m = match('/suppliers/:id', path))) return <PartyPage key={m.id} kind="supplier" id={Number(m.id)} />;
+  if (path === '/cash') return <CashPage />;
+  if ((m = match('/cash/accounts/:id', path))) return <AccountLedgerPage key={m.id} id={Number(m.id)} />;
+  if ((m = match('/cash/vouchers/:id', path))) return <VoucherPage key={m.id} id={Number(m.id)} />;
+  if (path === '/reports') return <ReportsPage />;
+  if (path === '/journal') return <JournalPage />;
+  if (path === '/settings') return <SettingsPage />;
+  if (path === '/billing') return <BillingPage />;
+  if (path === '/admin') return <AdminPage />;
+  return (
+    <div className="empty">
+      <h3>Page not found</h3>
+      <Link to="/">Back to the dashboard</Link>
+    </div>
+  );
+}
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  show?: (can: (p: Permission) => boolean, me: Me) => boolean;
+}
+
+const NAV: { section?: string; items: NavItem[] }[] = [
+  {
+    items: [
+      { to: '/', label: 'Dashboard', icon: 'dashboard' },
+      { to: '/bookings', label: 'Bookings', icon: 'ticket' },
+      { to: '/customers', label: 'Customers', icon: 'users' },
+      { to: '/suppliers', label: 'Suppliers', icon: 'truck' },
+      { to: '/cash', label: 'Cash & bank', icon: 'wallet', show: (can) => can('finance.view') || can('receipts.write') },
+    ],
+  },
+  {
+    section: 'Accounting',
+    items: [
+      { to: '/reports', label: 'Reports', icon: 'chart', show: (can) => can('finance.view') },
+      { to: '/journal', label: 'Journal', icon: 'book', show: (can) => can('finance.view') },
+    ],
+  },
+  {
+    section: 'Admin',
+    items: [
+      { to: '/settings', label: 'Settings', icon: 'gear' },
+      { to: '/billing', label: 'Subscription', icon: 'card', show: (can) => can('company.manage') },
+      { to: '/admin', label: 'Platform admin', icon: 'shield', show: (_can, me) => me.user.isPlatformAdmin },
+    ],
+  },
+];
+
+function isActive(to: string, path: string) {
+  return to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`);
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const { me, can } = useSession();
+  const { path } = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+
+  const signOut = async () => {
+    await post('/auth/logout').catch(() => {});
+    navigate('/', { replace: true });
+    location.reload();
+  };
+
+  const initials = me.user.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  return (
+    <div className={`shell ${open ? 'nav-open' : ''}`}>
+      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      <aside className="sidebar" aria-label="Main navigation">
+        <div className="brand">
+          <div className="brand-name">{me.plan.appName}</div>
+          <div className="brand-company" title={me.company.name}>
+            {me.company.name}
+          </div>
+        </div>
+        <nav className="nav">
+          {NAV.map((group, i) => {
+            const items = group.items.filter((it) => !it.show || it.show(can, me));
+            if (items.length === 0) return null;
+            return (
+              <div key={i} style={{ display: 'contents' }}>
+                {group.section && <div className="nav-section">{group.section}</div>}
+                {items.map((it) => (
+                  <Link key={it.to} to={it.to} className={isActive(it.to, path) ? 'active' : ''} aria-current={isActive(it.to, path) ? 'page' : undefined}>
+                    <Icon name={it.icon} />
+                    {it.label}
+                  </Link>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="user-chip">
+            <div className="avatar" aria-hidden="true">
+              {initials}
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="cell-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {me.user.name}
+              </div>
+              <div className="cell-sub" style={{ textTransform: 'capitalize' }}>
+                {me.user.role}
+              </div>
+            </div>
+            <button className="btn ghost icon" onClick={signOut} title="Sign out" aria-label="Sign out">
+              <Icon name="logout" />
+            </button>
+          </div>
+        </div>
+      </aside>
+      <div className="main">
+        <div className="topbar">
+          <button className="btn ghost icon" onClick={() => setOpen(true)} aria-label="Open menu">
+            <Icon name="menu" />
+          </button>
+          <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.company.name}</strong>
+        </div>
+        <SubscriptionBanner />
+        <main className="content">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function SubscriptionBanner() {
+  const { me, can } = useSession();
+  const s = me.subscription;
+  const link = can('company.manage') ? (
+    <Link to="/billing">See subscription</Link>
+  ) : null;
+  if (s.state === 'suspended') {
+    return (
+      <div className="banner bad" role="status">
+        <Icon name="alert" size={16} />
+        <span>This account is suspended and read-only. Your data is safe — contact us to restore it.</span> {link}
+      </div>
+    );
+  }
+  if (s.state === 'expired') {
+    return (
+      <div className="banner bad" role="status">
+        <Icon name="alert" size={16} />
+        <span>
+          Your subscription ended on {date(s.accessUntil)}. Everything is still readable, but nothing new can be saved until it is
+          renewed.
+        </span>{' '}
+        {link}
+      </div>
+    );
+  }
+  if (s.state === 'trial') {
+    return (
+      <div className="banner info" role="status">
+        <span>
+          Free trial — {s.daysLeft <= 0 ? 'last day today' : `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`} (until{' '}
+          {date(s.trialEndsAt)}). ${me.plan.priceUsd}/month afterwards.
+        </span>{' '}
+        {link}
+      </div>
+    );
+  }
+  if (s.state === 'active' && s.daysLeft <= 5) {
+    return (
+      <div className="banner warn" role="status">
+        <Icon name="alert" size={16} />
+        <span>Your subscription is paid until {date(s.accessUntil)}. Renew soon to avoid interruption.</span> {link}
+      </div>
+    );
+  }
+  return null;
+}

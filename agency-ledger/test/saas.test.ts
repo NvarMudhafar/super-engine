@@ -1,0 +1,316 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Client, accountId, m, setup, signup } from './helpers.ts';
+import { addDays, today } from '../server/util.ts';
+
+async function companyWithData(c: Client) {
+  const customer = (await c.ok('POST', '/api/parties', { kind: 'customer', name: 'Hawre' })).id;
+  const supplier = (await c.ok('POST', '/api/parties', { kind: 'supplier', name: 'Qandil Travel' })).id;
+  const cash = await accountId(c, (a) => a.role === 'money' && a.currency === 'USD');
+  const booking = (
+    await c.ok('POST', '/api/bookings', {
+      date: today(),
+      service: 'visa',
+      customerId: customer,
+      supplierId: supplier,
+      description: 'Turkey e-visa',
+      price: m(120),
+      priceCurrency: 'USD',
+      cost: m(90),
+      costCurrency: 'USD',
+    })
+  ).id;
+  const voucher = (
+    await c.ok('POST', '/api/vouchers', { type: 'receipt', date: today(), moneyAccountId: cash, amount: m(50), partyId: customer })
+  ).id;
+  return { customer, supplier, cash, booking, voucher };
+}
+
+test('sign-up creates an isolated company in trial with a starter chart of accounts', async () => {
+  const { app } = setup();
+  const c = await signup(app, { company: 'Shaqlawa Tours' });
+  const me = await c.ok('GET', '/api/me');
+  assert.equal(me.company.name, 'Shaqlawa Tours');
+  assert.equal(me.user.role, 'owner');
+  assert.equal(me.subscription.state, 'trial');
+  assert.equal(me.subscription.writable, true);
+  assert.deepEqual(me.company.currencies, ['USD', 'IQD']);
+  const { accounts } = await c.ok('GET', '/api/accounts');
+  assert.equal(accounts.filter((a: any) => a.role === 'money').length, 2);
+  assert.ok(accounts.some((a: any) => a.role === 'revenue' && a.service === 'umrah_hajj'));
+});
+
+test('one company can never see or touch another company’s data', async () => {
+  const { app } = setup();
+  const a = await signup(app);
+  const b = await signup(app);
+  const d = await companyWithData(a);
+
+  for (const path of [
+    `/api/bookings/${d.booking}`,
+    `/api/parties/${d.customer}`,
+    `/api/parties/${d.customer}/statement`,
+    `/api/vouchers/${d.voucher}`,
+    `/api/accounts/${d.cash}/ledger`,
+  ]) {
+    const r = await b.get(path);
+    assert.equal(r.status, 404, `GET ${path} must be hidden from another company`);
+  }
+  assert.equal((await b.ok('GET', '/api/bookings')).count, 0);
+  assert.equal((await b.ok('GET', '/api/vouchers')).count, 0);
+  assert.deepEqual((await b.ok('GET', '/api/parties?kind=customer')).parties, []);
+
+  const bCash = await accountId(b, (x) => x.role === 'money' && x.currency === 'USD');
+  const writes: [string, string, unknown][] = [
+    ['POST', '/api/vouchers', { type: 'receipt', date: today(), moneyAccountId: bCash, amount: m(1), partyId: d.customer }],
+    ['POST', '/api/vouchers', { type: 'receipt', date: today(), moneyAccountId: d.cash, amount: m(1), partyId: d.customer }],
+    ['POST', `/api/bookings/${d.booking}/void`, { reason: 'x' }],
+    ['POST', `/api/bookings/${d.booking}/refunds`, { date: today(), customerAmount: m(1), supplierAmount: 0 }],
+    ['POST', `/api/vouchers/${d.voucher}/void`, { reason: 'x' }],
+    ['PATCH', `/api/parties/${d.customer}`, { name: 'Hijacked' }],
+    ['PATCH', `/api/accounts/${d.cash}`, { name: 'Hijacked' }],
+    ['POST', `/api/parties/${d.customer}/opening`, { date: today(), currency: 'USD', amount: m(5) }],
+    [
+      'POST',
+      '/api/bookings',
+      { date: today(), service: 'visa', customerId: d.customer, price: m(1), priceCurrency: 'USD', cost: 0, costCurrency: 'USD' },
+    ],
+  ];
+  for (const [method, path, body] of writes) {
+    const r = await b.req(method, path, body);
+    assert.equal(r.status, 404, `${method} ${path} must not reach another company → got ${r.status}`);
+  }
+  // A's data is untouched.
+  const party = await a.ok('GET', `/api/parties/${d.customer}`);
+  assert.equal(party.name, 'Hawre');
+  assert.deepEqual(party.balances, { USD: m(70) });
+});
+
+test('sales agents can sell and take payments, but not see the books', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', password: 'agent password 1', role: 'agent' });
+  const agent = new Client(app);
+  await agent.ok('POST', '/api/auth/login', { email: 'shilan@example.com', password: 'agent password 1' });
+  const d = await companyWithData(agent);
+
+  const me = await agent.ok('GET', '/api/me');
+  assert.equal(me.user.role, 'agent');
+  assert.ok(!me.permissions.includes('finance.view'));
+
+  // Booking was attributed to the agent who entered it.
+  const booking = await agent.ok('GET', `/api/bookings/${d.booking}`);
+  assert.equal(booking.agent.name, 'Shilan');
+
+  for (const [method, path, body] of [
+    ['GET', '/api/reports/pnl', undefined],
+    ['GET', '/api/reports/trial-balance', undefined],
+    ['GET', '/api/journal', undefined],
+    ['GET', `/api/accounts/${d.cash}/ledger`, undefined],
+    ['POST', `/api/bookings/${d.booking}/void`, { reason: 'oops' }],
+    ['POST', '/api/vouchers', { type: 'payment', date: today(), moneyAccountId: d.cash, amount: m(10), partyId: d.supplier }],
+    ['POST', '/api/users', { name: 'X', email: 'x@example.com', password: 'whatever123', role: 'owner' }],
+    ['PUT', '/api/rates', { rates: { IQD: 1 } }],
+    ['GET', '/api/billing', undefined],
+  ] as [string, string, unknown][]) {
+    const r = await agent.req(method, path, body);
+    assert.equal(r.status, 403, `${method} ${path} should be forbidden for agents → ${r.status}`);
+  }
+  // Agents see account names to pick a cash box, but no balances.
+  const { accounts } = await agent.ok('GET', '/api/accounts');
+  assert.equal(accounts.find((a: any) => a.id === d.cash).balances, undefined);
+  // Their dashboard has no money figures.
+  const dash = await agent.ok('GET', '/api/dashboard');
+  assert.equal(dash.thisMonth, undefined);
+  assert.equal(dash.myBookingsThisMonth, 1);
+
+  // Costs, margins and supplier balances never leave the server for them.
+  const list = await agent.ok('GET', '/api/bookings');
+  assert.equal(list.rows.length, 1);
+  for (const field of ['cost', 'costCurrency', 'refundedCost', 'profitBase']) {
+    assert.ok(!(field in list.rows[0]), `list row leaks ${field}`);
+    assert.ok(!(field in booking.booking), `booking detail leaks ${field}`);
+  }
+  assert.equal(list.profitBase, undefined);
+  assert.deepEqual(list.totals, { USD: { sales: m(120) } });
+  assert.deepEqual(booking.entries, []);
+  const suppliers = await agent.ok('GET', '/api/parties?kind=supplier');
+  assert.deepEqual(suppliers.parties[0].balances, {});
+  assert.deepEqual((await agent.ok('GET', `/api/parties/${d.supplier}`)).balances, {});
+  assert.equal((await agent.get(`/api/parties/${d.supplier}/statement`)).status, 403);
+  // Customer balances stay visible: agents collect the money.
+  assert.deepEqual((await agent.ok('GET', `/api/parties/${d.customer}`)).balances, { USD: m(70) });
+
+  // A supplier payment linked to the booking would reveal the cost: agents don't get it.
+  await owner.ok('POST', '/api/vouchers', {
+    type: 'payment',
+    date: today(),
+    moneyAccountId: d.cash,
+    amount: m(90),
+    partyId: d.supplier,
+    bookingId: d.booking,
+  });
+  await agent.ok('POST', '/api/vouchers', {
+    type: 'receipt',
+    date: today(),
+    moneyAccountId: d.cash,
+    amount: m(20),
+    partyId: d.customer,
+    bookingId: d.booking,
+  });
+  const agentView = await agent.ok('GET', `/api/bookings/${d.booking}`);
+  assert.deepEqual(agentView.vouchers.map((v: any) => v.type), ['receipt']);
+
+  // The owner still sees everything.
+  const ownerView = await owner.ok('GET', `/api/bookings/${d.booking}`);
+  assert.equal(ownerView.booking.profitBase, m(30));
+  assert.deepEqual(ownerView.vouchers.map((v: any) => v.type).sort(), ['payment', 'receipt']);
+});
+
+test('the last owner cannot be demoted or switched off', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const me = await owner.ok('GET', '/api/me');
+  const demote = await owner.patch(`/api/users/${me.user.id}`, { role: 'agent' });
+  assert.equal(demote.status, 400);
+  const off = await owner.patch(`/api/users/${me.user.id}`, { active: false });
+  assert.equal(off.status, 400);
+});
+
+test('switching a user off ends their sessions', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const { id } = await owner.ok('POST', '/api/users', {
+    name: 'Rebwar',
+    email: 'rebwar@example.com',
+    password: 'accountant pw 1',
+    role: 'accountant',
+  });
+  const acct = new Client(app);
+  await acct.ok('POST', '/api/auth/login', { email: 'rebwar@example.com', password: 'accountant pw 1' });
+  assert.equal((await acct.get('/api/me')).status, 200);
+  await owner.ok('PATCH', `/api/users/${id}`, { active: false });
+  assert.equal((await acct.get('/api/me')).status, 401);
+  const relogin = await acct.post('/api/auth/login', { email: 'rebwar@example.com', password: 'accountant pw 1' });
+  assert.equal(relogin.status, 401);
+});
+
+test('an expired subscription makes the account read-only until it is paid', async () => {
+  const { app, sql } = setup();
+  const admin = await signup(app, { company: 'Platform operator' });
+  sql.run(`UPDATE users SET is_platform_admin = 1 WHERE email = ?`, admin.email);
+
+  const client = await signup(app, { company: 'Late Payer Travel' });
+  const d = await companyWithData(client);
+  const me = await client.ok('GET', '/api/me');
+  sql.run(`UPDATE companies SET trial_ends_at = ? WHERE id = ?`, addDays(today(), -1), me.company.id);
+
+  const blocked = await client.post('/api/parties', { kind: 'customer', name: 'New' });
+  assert.equal(blocked.status, 402);
+  assert.equal((await client.get(`/api/bookings/${d.booking}`)).status, 200, 'reading still works');
+  assert.equal((await client.ok('GET', '/api/me')).subscription.state, 'expired');
+
+  // Only the platform admin sees the admin API.
+  assert.equal((await client.get('/api/admin/companies')).status, 404);
+  const list = await admin.ok('GET', '/api/admin/companies');
+  assert.equal(list.summary.expired, 1);
+
+  const paid = await admin.ok('POST', `/api/admin/companies/${me.company.id}/payments`, {
+    months: 3,
+    amount: m(45),
+    method: 'FIB',
+    reference: 'FIB-883311',
+  });
+  assert.equal(paid.periodFrom, today());
+  const sub = (await client.ok('GET', '/api/me')).subscription;
+  assert.equal(sub.state, 'active');
+  assert.equal(sub.paidUntil, paid.periodTo);
+  assert.equal((await client.post('/api/parties', { kind: 'customer', name: 'New' })).status, 201);
+
+  // A second payment extends from the end of the paid period, not from today.
+  const next = await admin.ok('POST', `/api/admin/companies/${me.company.id}/payments`, {
+    months: 1,
+    amount: m(15),
+    method: 'Cash',
+  });
+  assert.equal(next.periodFrom, addDays(paid.periodTo, 1));
+
+  // Suspension blocks writes too, and can be lifted.
+  await admin.ok('POST', `/api/admin/companies/${me.company.id}/suspend`, { suspended: true });
+  assert.equal((await client.post('/api/parties', { kind: 'customer', name: 'Another' })).status, 402);
+  await admin.ok('POST', `/api/admin/companies/${me.company.id}/suspend`, { suspended: false });
+  assert.equal((await client.post('/api/parties', { kind: 'customer', name: 'Another' })).status, 201);
+});
+
+test('sign-in, sessions and request hygiene', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const anon = new Client(app);
+
+  assert.equal((await anon.get('/api/me')).status, 401);
+  assert.equal((await anon.post('/api/auth/login', { email: owner.email, password: 'wrong password' })).status, 401);
+  assert.equal((await anon.post('/api/auth/login', { email: 'nobody@example.com', password: 'whatever' })).status, 401);
+
+  const dupe = await anon.post('/api/auth/signup', {
+    companyName: 'Copycat',
+    name: 'X',
+    email: owner.email.toUpperCase(),
+    password: 'long enough pw',
+    baseCurrency: 'USD',
+  });
+  assert.equal(dupe.status, 409);
+
+  const weak = await anon.post('/api/auth/signup', {
+    companyName: 'Weak',
+    name: 'X',
+    email: 'weak@example.com',
+    password: 'short',
+    baseCurrency: 'USD',
+  });
+  assert.equal(weak.status, 400);
+  assert.match(weak.body.error, /at least 8/);
+
+  // Writes must be JSON.
+  const form = await app.request('/api/parties', {
+    method: 'POST',
+    headers: { cookie: owner.cookie, 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'kind=customer&name=x',
+  });
+  assert.equal(form.status, 415);
+
+  await owner.ok('POST', '/api/auth/logout');
+  assert.equal((await owner.get('/api/me')).status, 401);
+});
+
+test('repeated wrong passwords are throttled', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const anon = new Client(app);
+  let last = 0;
+  for (let i = 0; i < 11; i++) {
+    last = (await anon.post('/api/auth/login', { email: owner.email, password: `wrong ${i}` })).status;
+  }
+  assert.equal(last, 429);
+});
+
+test('changing your password keeps you signed in but ends other sessions', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const other = new Client(app);
+  await other.ok('POST', '/api/auth/login', { email: owner.email, password: 'correct horse battery' });
+  await owner.ok('POST', '/api/me/password', { currentPassword: 'correct horse battery', newPassword: 'a brand new password' });
+  assert.equal((await owner.get('/api/me')).status, 200);
+  assert.equal((await other.get('/api/me')).status, 401);
+});
+
+test('base currency is locked once there are transactions', async () => {
+  const { app } = setup();
+  const c = await signup(app);
+  await c.ok('PATCH', '/api/company', { baseCurrency: 'IQD' });
+  assert.equal((await c.ok('GET', '/api/me')).company.baseCurrency, 'IQD');
+  await companyWithData(c);
+  const r = await c.patch('/api/company', { baseCurrency: 'USD' });
+  assert.equal(r.status, 400);
+  const off = await c.patch('/api/company', { currencies: ['IQD'] });
+  assert.equal(off.status, 400, 'USD is in use and cannot be switched off');
+});

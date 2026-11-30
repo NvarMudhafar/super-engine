@@ -1,0 +1,607 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { CURRENCIES, CURRENCY_CODES, MONEY_KINDS, ROLE_LABELS, ROLES, type Currency, type MoneyKind, type Role } from '../../shared/domain.ts';
+import { patch, post, put, useQuery } from '../lib/api.ts';
+import { dateTime, money, rateText } from '../lib/format.ts';
+import { setQuery, useLocation } from '../lib/router.tsx';
+import { useSession, useToast } from '../lib/session.tsx';
+import type { Account, UserRow } from '../lib/types.ts';
+import { Badge, Card, ErrorNote, Field, FormModal, Icon, Loading, Page } from '../components/ui.tsx';
+
+type Tab = 'company' | 'rates' | 'accounts' | 'users' | 'activity' | 'me';
+
+export function SettingsPage() {
+  const { can } = useSession();
+  const { query } = useLocation();
+  const tabs: { key: Tab; label: string; show: boolean }[] = [
+    { key: 'company', label: 'Company', show: can('company.manage') },
+    { key: 'rates', label: 'Exchange rates', show: can('settings.manage') },
+    { key: 'accounts', label: 'Accounts & categories', show: can('settings.manage') },
+    { key: 'users', label: 'Users', show: can('users.manage') },
+    { key: 'activity', label: 'Activity log', show: can('users.manage') },
+    { key: 'me', label: 'My account', show: true },
+  ];
+  const visible = tabs.filter((t) => t.show);
+  const tab = visible.find((t) => t.key === query.get('tab'))?.key ?? visible[0].key;
+  return (
+    <Page title="Settings">
+      <div className="tabs" role="tablist">
+        {visible.map((t) => (
+          <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''} onClick={() => setQuery({ tab: t.key })}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'company' && <CompanySettings />}
+      {tab === 'rates' && <RatesSettings />}
+      {tab === 'accounts' && <AccountsSettings />}
+      {tab === 'users' && <UsersSettings />}
+      {tab === 'activity' && <Activity />}
+      {tab === 'me' && <MyAccount />}
+    </Page>
+  );
+}
+
+function SaveBar({ busy, error, label = 'Save' }: { busy: boolean; error?: string; label?: string }) {
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <ErrorNote error={error} />
+      <div>
+        <button className="btn primary" type="submit" disabled={busy}>
+          {busy ? 'Saving…' : label}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function useSave(fn: () => Promise<void>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      await fn();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, submit };
+}
+
+/* --------------------------------------------------------------- company */
+
+function CompanySettings() {
+  const { me, reload } = useSession();
+  const toast = useToast();
+  const c = me.company;
+  const [f, setF] = useState({
+    name: c.name,
+    phone: c.phone ?? '',
+    email: c.email ?? '',
+    address: c.address ?? '',
+    city: c.city ?? '',
+    invoiceNote: c.invoiceNote ?? '',
+    baseCurrency: c.baseCurrency,
+    currencies: c.currencies,
+  });
+  const set = (k: keyof typeof f, v: (typeof f)[keyof typeof f]) => setF((x) => ({ ...x, [k]: v }));
+  const save = useSave(async () => {
+    await patch('/company', f);
+    await reload();
+    toast('Company details saved');
+  });
+  return (
+    <form onSubmit={save.submit} className="stack" style={{ maxWidth: 760 }}>
+      <Card title="Details on your invoices and statements">
+        <div className="form-grid">
+          <Field label="Company name" className="full" htmlFor="c-name">
+            <input id="c-name" className="input" value={f.name} onChange={(e) => set('name', e.target.value)} required />
+          </Field>
+          <Field label="Phone" htmlFor="c-phone">
+            <input id="c-phone" className="input" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+          </Field>
+          <Field label="Email" htmlFor="c-email">
+            <input id="c-email" className="input" type="email" value={f.email} onChange={(e) => set('email', e.target.value)} />
+          </Field>
+          <Field label="Address" htmlFor="c-address">
+            <input id="c-address" className="input" value={f.address} onChange={(e) => set('address', e.target.value)} placeholder="Street, building" />
+          </Field>
+          <Field label="City" htmlFor="c-city">
+            <input id="c-city" className="input" value={f.city} onChange={(e) => set('city', e.target.value)} placeholder="Erbil" />
+          </Field>
+          <Field label="Note printed on invoices" className="full" htmlFor="c-note" hint="Bank details, cancellation terms, a thank-you.">
+            <textarea id="c-note" className="textarea" value={f.invoiceNote} onChange={(e) => set('invoiceNote', e.target.value)} />
+          </Field>
+        </div>
+      </Card>
+      <Card title="Currencies">
+        <div className="form-grid">
+          <Field label="Report profit in" htmlFor="c-base" hint="Locked once you have transactions.">
+            <select id="c-base" className="select" value={f.baseCurrency} onChange={(e) => set('baseCurrency', e.target.value as Currency)}>
+              {f.currencies.map((cur) => (
+                <option key={cur} value={cur}>
+                  {cur} — {CURRENCIES[cur].name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="field">
+            <span className="label" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
+              Currencies you deal in
+            </span>
+            <div className="row" style={{ gap: 14 }}>
+              {CURRENCY_CODES.map((cur) => (
+                <label key={cur} className="check" title={CURRENCIES[cur].name}>
+                  <input
+                    type="checkbox"
+                    checked={f.currencies.includes(cur)}
+                    disabled={cur === f.baseCurrency}
+                    onChange={(e) =>
+                      set('currencies', e.target.checked ? [...f.currencies, cur] : f.currencies.filter((x) => x !== cur))
+                    }
+                  />
+                  {cur}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
+      <SaveBar busy={save.busy} error={save.error} />
+    </form>
+  );
+}
+
+/* ----------------------------------------------------------------- rates */
+
+function RatesSettings() {
+  const { me, reload } = useSession();
+  const toast = useToast();
+  const others = me.company.currencies.filter((c) => c !== 'USD');
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(others.map((c) => [c, String(me.rates[c] ?? '')])),
+  );
+  const save = useSave(async () => {
+    const rates: Record<string, number> = {};
+    for (const c of others) {
+      const n = Number(values[c].replace(/,/g, ''));
+      if (!Number.isFinite(n) || n <= 0) throw new Error(`Enter a rate for ${c}.`);
+      rates[c] = n;
+    }
+    await put('/rates', { rates });
+    await reload();
+    toast('Exchange rates saved');
+  });
+  return (
+    <form onSubmit={save.submit} className="stack" style={{ maxWidth: 620 }}>
+      <Card title="Today's rates">
+        <p className="muted">
+          The rate you actually trade at — for dinars, usually the market rate in Erbil or Sulaymaniyah, not the official one. New
+          transactions use these; past ones keep the rate of their day.
+        </p>
+        {others.length === 0 ? (
+          <p className="faint">Only US dollars are switched on. Add currencies under Company.</p>
+        ) : (
+          <div className="stack" style={{ gap: 12 }}>
+            {others.map((c) => (
+              <div key={c} className="row" style={{ gap: 12 }}>
+                <span className="num" style={{ width: 70 }}>
+                  1 USD =
+                </span>
+                <div className="input-group" style={{ maxWidth: 260, flex: 1 }}>
+                  <input
+                    className="input num"
+                    inputMode="decimal"
+                    aria-label={`${c} per US dollar`}
+                    value={values[c]}
+                    onChange={(e) => setValues((v) => ({ ...v, [c]: e.target.value }))}
+                  />
+                  <span className="addon">{c}</span>
+                </div>
+                <span className="faint small">{CURRENCIES[c].name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="faint small" style={{ marginTop: 14, marginBottom: 0 }}>
+          Last updated: {me.company.ratesUpdatedAt ? dateTime(me.company.ratesUpdatedAt) : 'never (still the starting defaults)'}.
+          {me.rates.IQD ? ` Currently 1 USD = ${rateText(me.rates.IQD)} IQD.` : ''}
+        </p>
+      </Card>
+      {others.length > 0 && <SaveBar busy={save.busy} error={save.error} label="Save rates" />}
+    </form>
+  );
+}
+
+/* -------------------------------------------------------------- accounts */
+
+function AccountsSettings() {
+  const { me } = useSession();
+  const toast = useToast();
+  const q = useQuery<{ accounts: Account[] }>('/accounts');
+  const [modal, setModal] = useState<'money' | 'expense' | { rename: Account } | null>(null);
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  const money_ = q.data.accounts.filter((a) => a.role === 'money');
+  const expenses = q.data.accounts.filter((a) => a.role === 'expense');
+
+  const toggleArchive = async (a: Account) => {
+    try {
+      await patch(`/accounts/${a.id}`, { archived: !a.archived });
+      toast(a.archived ? `${a.name} restored` : `${a.name} archived`);
+      q.reload();
+    } catch (err) {
+      toast((err as Error).message, 'bad');
+    }
+  };
+
+  const row = (a: Account, extra?: ReactNode) => (
+    <tr key={a.id} className={a.archived ? 'void' : ''}>
+      <td>
+        <span className="faint">{a.code}</span> {a.name}
+      </td>
+      {extra}
+      <td className="right nowrap">
+        <button className="btn sm ghost" onClick={() => setModal({ rename: a })}>
+          Rename
+        </button>
+        {!a.system && (
+          <button className="btn sm ghost" onClick={() => toggleArchive(a)}>
+            {a.archived ? 'Restore' : 'Archive'}
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+
+  return (
+    <div className="stack" style={{ maxWidth: 860 }}>
+      <Card
+        title="Cash boxes, bank accounts and wallets"
+        actions={
+          <button className="btn sm" onClick={() => setModal('money')}>
+            <Icon name="plus" size={14} /> Add
+          </button>
+        }
+        flush
+      >
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Kind</th>
+              <th className="num">Balance</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {money_.map((a) =>
+              row(
+                a,
+                <>
+                  <td>{MONEY_KINDS.find((k) => k.key === a.moneyKind)?.label.split(' (')[0] ?? a.moneyKind}</td>
+                  <td className="num">{a.currency ? money(a.balances?.[a.currency] ?? 0, a.currency) : ''}</td>
+                </>,
+              ),
+            )}
+          </tbody>
+        </table>
+      </Card>
+      <Card
+        title="Expense categories"
+        actions={
+          <button className="btn sm" onClick={() => setModal('expense')}>
+            <Icon name="plus" size={14} /> Add
+          </button>
+        }
+        flush
+      >
+        <table className="table">
+          <tbody>{expenses.map((a) => row(a))}</tbody>
+        </table>
+      </Card>
+      <p className="faint small">
+        Sales and cost-of-sales accounts for each service, customer and supplier balances, and the currency exchange account are
+        built in. Archived accounts keep their history but can't take new entries.
+      </p>
+
+      {modal === 'money' && (
+        <NewMoneyAccount
+          currencies={me.company.currencies}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            toast('Account added');
+            q.reload();
+          }}
+        />
+      )}
+      {modal === 'expense' && (
+        <SimpleNameForm
+          title="New expense category"
+          onClose={() => setModal(null)}
+          onSubmit={async (name) => {
+            await post('/accounts', { role: 'expense', name });
+            setModal(null);
+            toast('Category added');
+            q.reload();
+          }}
+        />
+      )}
+      {modal && typeof modal === 'object' && (
+        <SimpleNameForm
+          title={`Rename ${modal.rename.name}`}
+          initial={modal.rename.name}
+          onClose={() => setModal(null)}
+          onSubmit={async (name) => {
+            await patch(`/accounts/${modal.rename.id}`, { name });
+            setModal(null);
+            toast('Renamed');
+            q.reload();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function NewMoneyAccount({ currencies, onClose, onSaved }: { currencies: Currency[]; onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState('');
+  const [currency, setCurrency] = useState<Currency>(currencies[0]);
+  const [kind, setKind] = useState<MoneyKind>('bank');
+  return (
+    <FormModal
+      title="Add a cash box, bank account or wallet"
+      onClose={onClose}
+      onSubmit={async () => {
+        await post('/accounts', { role: 'money', name, currency, moneyKind: kind });
+        onSaved();
+      }}
+    >
+      <div className="form-grid">
+        <Field label="Name" className="full" htmlFor="ma-name">
+          <input id="ma-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required autoFocus placeholder="e.g. FIB – USD, Cihan Bank IQD" />
+        </Field>
+        <Field label="Kind" htmlFor="ma-kind">
+          <select id="ma-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value as MoneyKind)}>
+            {MONEY_KINDS.map((k) => (
+              <option key={k.key} value={k.key}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Currency" htmlFor="ma-cur" hint="An account holds one currency.">
+          <select id="ma-cur" className="select" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+            {currencies.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+    </FormModal>
+  );
+}
+
+function SimpleNameForm({ title, initial = '', onClose, onSubmit }: { title: string; initial?: string; onClose: () => void; onSubmit: (name: string) => Promise<void> }) {
+  const [name, setName] = useState(initial);
+  return (
+    <FormModal title={title} onClose={onClose} onSubmit={() => onSubmit(name)}>
+      <Field label="Name" htmlFor="sn-name">
+        <input id="sn-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+      </Field>
+    </FormModal>
+  );
+}
+
+/* ----------------------------------------------------------------- users */
+
+const ROLE_HELP: Record<Role, string> = {
+  owner: 'Everything, including users, company details and the subscription.',
+  accountant: 'All bookings, money and reports. Cannot manage users or the subscription.',
+  agent: "Creates bookings and takes customer payments. Can't see reports, cash balances or costs.",
+};
+
+function UsersSettings() {
+  const { me } = useSession();
+  const toast = useToast();
+  const q = useQuery<{ users: UserRow[] }>('/users');
+  const [modal, setModal] = useState<'new' | UserRow | null>(null);
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  return (
+    <div className="stack" style={{ maxWidth: 900 }}>
+      <Card
+        title="Staff"
+        actions={
+          <button className="btn sm primary" onClick={() => setModal('new')}>
+            <Icon name="plus" size={14} /> Add user
+          </button>
+        }
+        flush
+      >
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Last sign-in</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {q.data.users.map((u) => (
+                <tr key={u.id} className={u.active ? '' : 'void'}>
+                  <td>
+                    <div className="cell-main">
+                      {u.name} {u.id === me.user.id && <Badge>You</Badge>}
+                    </div>
+                    <div className="cell-sub">{u.email}</div>
+                  </td>
+                  <td>
+                    {ROLE_LABELS[u.role]} {!u.active && <Badge>Switched off</Badge>}
+                  </td>
+                  <td className="nowrap">{u.lastLoginAt ? dateTime(u.lastLoginAt) : 'Never'}</td>
+                  <td className="right">
+                    <button className="btn sm ghost" onClick={() => setModal(u)}>
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <Card title="What each role can do">
+        <dl className="dl">
+          {ROLES.map((r) => (
+            <div key={r} style={{ display: 'contents' }}>
+              <dt>{ROLE_LABELS[r]}</dt>
+              <dd>{ROLE_HELP[r]}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      {modal && (
+        <UserForm
+          user={modal === 'new' ? undefined : modal}
+          onClose={() => setModal(null)}
+          onSaved={(msg) => {
+            setModal(null);
+            toast(msg);
+            q.reload();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function UserForm({ user, onClose, onSaved }: { user?: UserRow; onClose: () => void; onSaved: (msg: string) => void }) {
+  const [name, setName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [role, setRole] = useState<Role>(user?.role ?? 'agent');
+  const [password, setPassword] = useState('');
+  const [active, setActive] = useState(user?.active ?? true);
+  return (
+    <FormModal
+      title={user ? `Edit ${user.name}` : 'Add a user'}
+      onClose={onClose}
+      onSubmit={async () => {
+        if (user) {
+          await patch(`/users/${user.id}`, { name, role, active, password: password || undefined });
+          onSaved('User updated');
+        } else {
+          await post('/users', { name, email, role, password });
+          onSaved(`${name} can now sign in`);
+        }
+      }}
+    >
+      <div className="form-grid">
+        <Field label="Name" htmlFor="u-name">
+          <input id="u-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+        </Field>
+        <Field label="Email (their sign-in)" htmlFor="u-email">
+          <input id="u-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={!!user} />
+        </Field>
+        <Field label="Role" htmlFor="u-role" hint={ROLE_HELP[role]} className="full">
+          <select id="u-role" className="select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABELS[r]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          label={user ? 'New password' : 'Temporary password'}
+          htmlFor="u-pw"
+          hint={user ? 'Leave empty to keep their password. Setting one signs them out everywhere.' : 'At least 8 characters. Give it to them in person; they can change it under Settings → My account.'}
+          className="full"
+        >
+          <input id="u-pw" className="input" type="text" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required={!user} />
+        </Field>
+        {user && (
+          <label className="check full">
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            Can sign in (untick when someone leaves — their history stays)
+          </label>
+        )}
+      </div>
+    </FormModal>
+  );
+}
+
+/* -------------------------------------------------------------- activity */
+
+function Activity() {
+  const q = useQuery<{ rows: { id: number; action: string; detail: string | null; createdAt: string; userName: string | null }[] }>('/audit');
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  return (
+    <Card title="Recent activity" flush>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Who</th>
+              <th>What</th>
+            </tr>
+          </thead>
+          <tbody>
+            {q.data.rows.map((r) => (
+              <tr key={r.id}>
+                <td className="nowrap">{dateTime(r.createdAt)}</td>
+                <td>{r.userName ?? 'System'}</td>
+                <td>
+                  <span className="cell-main">{r.action.replace(/[._]/g, ' ')}</span>
+                  {r.detail && <div className="cell-sub">{r.detail}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+/* ---------------------------------------------------------------- my account */
+
+function MyAccount() {
+  const { me } = useSession();
+  const toast = useToast();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const save = useSave(async () => {
+    await post('/me/password', { currentPassword: current, newPassword: next });
+    setCurrent('');
+    setNext('');
+    toast('Password changed. Other devices have been signed out.');
+  });
+  return (
+    <form onSubmit={save.submit} className="stack" style={{ maxWidth: 480 }}>
+      <Card title="Change password">
+        <p className="muted">
+          Signed in as {me.user.name} ({me.user.email}), {ROLE_LABELS[me.user.role].toLowerCase()}.
+        </p>
+        <div className="stack" style={{ gap: 12 }}>
+          <Field label="Current password" htmlFor="pw-cur">
+            <input id="pw-cur" className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+          </Field>
+          <Field label="New password" htmlFor="pw-new" hint="At least 8 characters.">
+            <input id="pw-new" className="input" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
+          </Field>
+        </div>
+      </Card>
+      <SaveBar busy={save.busy} error={save.error} label="Change password" />
+    </form>
+  );
+}

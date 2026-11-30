@@ -1,0 +1,266 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { SERVICES, type Currency, type Service } from '../../shared/domain.ts';
+import { post, put, useQuery } from '../lib/api.ts';
+import { money, toBase } from '../lib/format.ts';
+import { navigate, useLocation } from '../lib/router.tsx';
+import { useSession, useToast } from '../lib/session.tsx';
+import type { BookingDetail, UserRow } from '../lib/types.ts';
+import { PartyPicker } from '../components/parties.tsx';
+import { Card, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
+
+interface FormState {
+  date: string;
+  service: Service;
+  customerId: number | null;
+  supplierId: number | null;
+  description: string;
+  passengers: string;
+  reference: string;
+  travelDate: string;
+  returnDate: string;
+  price: number | null;
+  priceCurrency: Currency;
+  cost: number | null;
+  costCurrency: Currency;
+  agentId: number | null;
+  notes: string;
+}
+
+const HINTS: Record<Service, { description: string; reference: string; travel: string; ret: string | null }> = {
+  flight: { description: 'EBL → IST → EBL, Turkish Airlines', reference: 'PNR or ticket number', travel: 'Departure', ret: 'Return' },
+  hotel: { description: 'Hotel name, city, room, nights', reference: 'Hotel confirmation number', travel: 'Check-in', ret: 'Check-out' },
+  visa: { description: 'Country and visa type', reference: 'Application or visa number', travel: 'Travel date', ret: null },
+  umrah_hajj: { description: 'Package name, hotel, departure group', reference: 'Group or contract number', travel: 'Departure', ret: 'Return' },
+  package: { description: 'Package name and destination', reference: 'Voucher number', travel: 'Start', ret: 'End' },
+  transport: { description: 'Route and vehicle', reference: 'Voucher number', travel: 'Date', ret: 'Return' },
+  insurance: { description: 'Cover and destination', reference: 'Policy number', travel: 'Cover starts', ret: 'Cover ends' },
+  other: { description: 'What was sold', reference: 'Reference', travel: 'Date', ret: null },
+};
+
+export function BookingFormPage({ id }: { id?: number }) {
+  const { me, can, currencies } = useSession();
+  const toast = useToast();
+  const { query } = useLocation();
+  const existing = useQuery<BookingDetail>(id ? `/bookings/${id}` : null);
+  const users = useQuery<{ users: UserRow[] }>(can('finance.view') ? '/users' : null);
+  const defaultCur: Currency = currencies.includes('USD') ? 'USD' : me.company.baseCurrency;
+
+  const [form, setForm] = useState<FormState | null>(
+    id
+      ? null
+      : {
+          date: me.today,
+          service: (SERVICES.find((s) => s.key === query.get('service'))?.key ?? 'flight') as Service,
+          customerId: Number(query.get('customerId')) || null,
+          supplierId: Number(query.get('supplierId')) || null,
+          description: '',
+          passengers: '',
+          reference: '',
+          travelDate: '',
+          returnDate: '',
+          price: null,
+          priceCurrency: defaultCur,
+          cost: null,
+          costCurrency: defaultCur,
+          agentId: me.user.id,
+          notes: '',
+        },
+  );
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const d = existing.data;
+    if (!d || form) return;
+    const b = d.booking;
+    setForm({
+      date: b.date,
+      service: b.service as Service,
+      customerId: b.customerId,
+      supplierId: b.supplierId,
+      description: b.description ?? '',
+      passengers: b.passengers ?? '',
+      reference: b.reference ?? '',
+      travelDate: b.travelDate ?? '',
+      returnDate: b.returnDate ?? '',
+      price: b.price,
+      priceCurrency: b.priceCurrency,
+      cost: b.cost,
+      costCurrency: b.costCurrency,
+      agentId: b.agentId,
+      notes: b.notes ?? '',
+    });
+  }, [existing.data, form]);
+
+  if (id && !can('bookings.manage')) {
+    return (
+      <Page title="Edit booking" crumb={{ to: `/bookings/${id}`, label: 'Back to booking' }}>
+        <div className="callout">Only owners and accountants can change a booking once it is saved.</div>
+      </Page>
+    );
+  }
+  if (existing.error) return <ErrorNote error={existing.error} />;
+  if (!form) return <Loading />;
+
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
+  const hints = HINTS[form.service];
+  const price = form.price ?? 0;
+  const cost = form.cost ?? 0;
+  const base = me.company.baseCurrency;
+  const profit =
+    form.priceCurrency === form.costCurrency
+      ? { value: price - cost, cur: form.priceCurrency, approx: false }
+      : (() => {
+          const p = toBase(price, form.priceCurrency, base, me.rates);
+          const c = toBase(cost, form.costCurrency, base, me.rates);
+          return p == null || c == null ? null : { value: p - c, cur: base, approx: true };
+        })();
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    setError(undefined);
+    if (!form.customerId) return setError('Choose the customer.');
+    if (form.price == null) return setError('Enter the selling price.');
+    setSaving(true);
+    const body = {
+      ...form,
+      price,
+      cost,
+      supplierId: form.supplierId,
+      travelDate: form.travelDate || null,
+      returnDate: hints.ret ? form.returnDate || null : null,
+      agentId: form.agentId,
+    };
+    try {
+      if (id) {
+        await put(`/bookings/${id}`, body);
+        toast(`B-${existing.data!.booking.number} updated`);
+        navigate(`/bookings/${id}`);
+      } else {
+        const { id: newId } = await post('/bookings', body);
+        toast('Booking saved');
+        navigate(`/bookings/${newId}`);
+      }
+    } catch (err) {
+      setError((err as Error).message);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Page
+      title={id ? `Edit B-${existing.data?.booking.number}` : 'New booking'}
+      crumb={id ? { to: `/bookings/${id}`, label: 'Back to booking' } : { to: '/bookings', label: 'Bookings' }}
+      sub={id ? 'Saving posts a correction: the original entry is reversed and the new figures are booked.' : undefined}
+    >
+      <form onSubmit={submit} className="stack" style={{ maxWidth: 920 }}>
+        <Card title="What was sold">
+          <div className="form-grid">
+            <Field label="Service" htmlFor="bf-service">
+              <select id="bf-service" className="select" value={form.service} onChange={(e) => set('service', e.target.value as Service)}>
+                {SERVICES.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Booking date" htmlFor="bf-date">
+              <input id="bf-date" type="date" className="input" value={form.date} onChange={(e) => set('date', e.target.value)} required />
+            </Field>
+            <Field label="Customer" htmlFor="bf-customer" className="full">
+              <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />
+            </Field>
+            <Field label="Description" htmlFor="bf-desc" className="full">
+              <input id="bf-desc" className="input" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder={hints.description} />
+            </Field>
+            <Field label="Passengers" htmlFor="bf-pax" hint="One name per line, as on the passport." className="full">
+              <textarea id="bf-pax" className="textarea" rows={3} value={form.passengers} onChange={(e) => set('passengers', e.target.value)} />
+            </Field>
+            <Field label={hints.reference} htmlFor="bf-ref">
+              <input id="bf-ref" className="input" value={form.reference} onChange={(e) => set('reference', e.target.value)} />
+            </Field>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <Field label={hints.travel} htmlFor="bf-travel" className="spacer">
+                <input id="bf-travel" type="date" className="input" value={form.travelDate} onChange={(e) => set('travelDate', e.target.value)} />
+              </Field>
+              {hints.ret && (
+                <Field label={hints.ret} htmlFor="bf-return" className="spacer">
+                  <input id="bf-return" type="date" className="input" value={form.returnDate} min={form.travelDate || undefined} onChange={(e) => set('returnDate', e.target.value)} />
+                </Field>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Money">
+          <div className="form-grid">
+            <Field label="Selling price" htmlFor="bf-price" hint="What the customer pays you.">
+              <MoneyField id="bf-price" value={form.price} currency={form.priceCurrency} currencies={currencies} onChange={(v) => set('price', v)} onCurrency={(c) => set('priceCurrency', c)} />
+            </Field>
+            <Field label="Bought from" htmlFor="bf-supplier" hint="Airline, ticketing agent, hotel or visa provider.">
+              <PartyPicker id="bf-supplier" kind="supplier" value={form.supplierId} onChange={(v) => set('supplierId', v)} placeholder="Search suppliers…" />
+            </Field>
+            <Field label="Cost" htmlFor="bf-cost" hint="What you pay the supplier. Zero if it is your own service.">
+              <MoneyField id="bf-cost" value={form.cost} currency={form.costCurrency} currencies={currencies} onChange={(v) => set('cost', v)} onCurrency={(c) => set('costCurrency', c)} />
+            </Field>
+            <div className="field">
+              <span className="label" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
+                Profit
+              </span>
+              <div className="stat-value" style={{ marginTop: 0, fontSize: 22 }}>
+                {profit ? (
+                  <span className={profit.value < 0 ? 'neg' : ''}>
+                    {profit.approx ? '≈ ' : ''}
+                    {money(profit.value, profit.cur)}
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </div>
+              <div className="hint">
+                {profit?.approx
+                  ? "Price and cost are in different currencies; converted at today's rates."
+                  : price > 0 && profit
+                    ? `${((profit.value / price) * 100).toFixed(1)}% margin`
+                    : ' '}
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card title="Other">
+          <div className="form-grid">
+            {users.data && (
+              <Field label="Sales agent" htmlFor="bf-agent">
+                <select id="bf-agent" className="select" value={form.agentId ?? ''} onChange={(e) => set('agentId', Number(e.target.value) || null)}>
+                  {users.data.users
+                    .filter((u) => u.active || u.id === form.agentId)
+                    .map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+            )}
+            <Field label="Internal notes" htmlFor="bf-notes" className={users.data ? '' : 'full'}>
+              <input id="bf-notes" className="input" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Only staff see this" />
+            </Field>
+          </div>
+        </Card>
+
+        <ErrorNote error={error} />
+        <div className="row">
+          <button type="submit" className="btn primary" disabled={saving} style={{ height: 40, padding: '0 22px' }}>
+            {saving ? 'Saving…' : id ? 'Save changes' : 'Save booking'}
+          </button>
+          <button type="button" className="btn" style={{ height: 40 }} onClick={() => history.back()}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </Page>
+  );
+}

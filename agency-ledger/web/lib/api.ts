@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
+}
+
+export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
+  if (method !== 'GET') {
+    init.headers = { 'content-type': 'application/json' };
+    init.body = JSON.stringify(body ?? {});
+  }
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, init);
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your internet connection and try again.');
+  }
+  const data = await res.json().catch(() => null);
+  if (res.status === 401 && !path.startsWith('/auth/')) onUnauthorized?.();
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? `Request failed (${res.status}).`);
+  return data as T;
+}
+
+export const get = <T>(path: string) => api<T>('GET', path);
+export const post = <T = { id: number }>(path: string, body?: unknown) => api<T>('POST', path, body);
+export const put = <T = { ok: true }>(path: string, body?: unknown) => api<T>('PUT', path, body);
+export const patch = <T = { ok: true }>(path: string, body?: unknown) => api<T>('PATCH', path, body);
+
+export interface Query<T> {
+  data: T | undefined;
+  error: string | undefined;
+  loading: boolean;
+  reload: () => void;
+}
+
+/**
+ * Fetch `path` and keep the last good result on screen while refetching, so
+ * changing a filter never blanks the page. Pass null to skip.
+ */
+export function useQuery<T>(path: string | null): Query<T> {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState<string>();
+  const [loading, setLoading] = useState(!!path);
+  const [tick, setTick] = useState(0);
+  const latest = useRef(0);
+
+  useEffect(() => {
+    if (!path) return;
+    const id = ++latest.current;
+    setLoading(true);
+    get<T>(path).then(
+      (d) => {
+        if (id !== latest.current) return;
+        setData(d);
+        setError(undefined);
+        setLoading(false);
+      },
+      (e: Error) => {
+        if (id !== latest.current) return;
+        setError(e.message);
+        setLoading(false);
+      },
+    );
+  }, [path, tick]);
+
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  return { data, error, loading, reload };
+}
+
+export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === '' || v === false) continue;
+    sp.set(k, v === true ? '1' : String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : '';
+}

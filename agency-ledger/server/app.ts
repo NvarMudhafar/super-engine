@@ -1,0 +1,1015 @@
+import { Hono, type Context } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { secureHeaders } from 'hono/secure-headers';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { getConnInfo } from '@hono/node-server/conninfo';
+import type { Sql } from './db.ts';
+import {
+  CURRENCY_CODES,
+  DEFAULT_RATES,
+  ROLE_PERMISSIONS,
+  can,
+  isCurrency,
+  type Currency,
+  type Permission,
+  type VoucherType,
+} from '../shared/domain.ts';
+import {
+  RateLimiter,
+  SESSION_COOKIE,
+  SESSION_DAYS,
+  createSession,
+  deleteSession,
+  deleteUserSessions,
+  dummyPasswordHash,
+  hashPassword,
+  userForToken,
+  verifyPassword,
+  type SessionUser,
+} from './auth.ts';
+import {
+  audit,
+  createCompany,
+  createExpenseAccount,
+  createMoneyAccount,
+  subscriptionOf,
+  type Subscription,
+} from './company.ts';
+import { ApiError, addDays, addMonths, badRequest, forbidden, isIsoDate, monthStart, notFound, nowIso, today } from './util.ts';
+import * as S from './schemas.ts';
+import { bookingDetail, createBooking, listBookings, refundBooking, updateBooking, voidBooking } from './bookings.ts';
+import { createVoucher, listVouchers, voidVoucher, voucherDetail } from './vouchers.ts';
+import {
+  accountLedger,
+  accountOpening,
+  createParty,
+  listParties,
+  partyDetail,
+  partyOpening,
+  partyStatement,
+  updateParty,
+} from './parties.ts';
+import {
+  dashboard,
+  journalList,
+  listAccounts,
+  postManualJournal,
+  profitAndLoss,
+  reverseManualEntry,
+  salesSummary,
+  trialBalance,
+  type SalesGroup,
+} from './reports.ts';
+import { companyRates, getAccount, type Ctx } from './ledger.ts';
+
+export interface Config {
+  appName: string;
+  /** Monthly price per company, in USD. */
+  priceUsd: number;
+  trialDays: number;
+  /** Shown on the billing page: how to pay you (FIB number, bank details…). */
+  paymentInstructions: string;
+  supportContact: string;
+  secureCookies: boolean;
+  allowSignup: boolean;
+  /** Trust X-Forwarded-For for client IPs (only behind your own reverse proxy). */
+  trustProxy: boolean;
+}
+
+export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
+  return {
+    appName: env.APP_NAME || 'Agency Ledger',
+    priceUsd: Number(env.PRICE_USD || 15),
+    trialDays: Number(env.TRIAL_DAYS || 14),
+    paymentInstructions:
+      env.PAYMENT_INSTRUCTIONS ||
+      'Pay by FIB, FastPay, ZainCash, bank transfer or cash, then send us the reference and your company name. We extend your subscription the same day.',
+    supportContact: env.SUPPORT_CONTACT || '',
+    secureCookies: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : env.NODE_ENV === 'production',
+    allowSignup: env.ALLOW_SIGNUP !== 'false',
+    trustProxy: env.TRUST_PROXY === 'true',
+  };
+}
+
+interface CompanyRow {
+  id: number;
+  name: string;
+  base_currency: Currency;
+  currencies: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  invoice_note: string | null;
+  trial_ends_at: string;
+  paid_until: string | null;
+  suspended: number;
+  rates_updated_at: string | null;
+  created_at: string;
+}
+
+type AppEnv = {
+  Variables: { user: SessionUser; company: CompanyRow; sub: Subscription; token: string };
+};
+type C = Context<AppEnv>;
+
+/* --------------------------------------------------------------- helpers */
+
+async function body(c: C): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch {
+    throw badRequest('The request body is not valid JSON.');
+  }
+}
+
+function idParam(c: C, name = 'id'): number {
+  const n = Number(c.req.param(name));
+  if (!Number.isSafeInteger(n) || n <= 0) throw notFound();
+  return n;
+}
+
+function qDate(c: C, name: string): string | undefined {
+  const v = c.req.query(name);
+  if (!v) return undefined;
+  if (!isIsoDate(v)) throw badRequest(`${name} must be a date (YYYY-MM-DD).`);
+  return v;
+}
+
+function qInt(c: C, name: string): number | undefined {
+  const v = c.req.query(name);
+  if (!v) return undefined;
+  const n = Number(v);
+  if (!Number.isSafeInteger(n) || n < 0) throw badRequest(`${name} must be a whole number.`);
+  return n;
+}
+
+function need(c: C, permission: Permission) {
+  if (!can(c.get('user').role, permission)) throw forbidden();
+}
+
+function ctxOf(c: C): Ctx {
+  return { companyId: c.get('user').company_id, userId: c.get('user').id };
+}
+
+function finance(c: C): boolean {
+  return can(c.get('user').role, 'finance.view');
+}
+
+/**
+ * Staff without finance access (sales agents) never receive cost, profit or
+ * supplier balances from the API — hiding them in the UI alone would not be enough.
+ */
+const COST_FIELDS = ['cost', 'costCurrency', 'refundedCost', 'profitBase'] as const;
+function withoutCosts<T extends object>(row: T): Omit<T, (typeof COST_FIELDS)[number]> {
+  const copy = { ...row } as Record<string, unknown>;
+  for (const f of COST_FIELDS) delete copy[f];
+  return copy as Omit<T, (typeof COST_FIELDS)[number]>;
+}
+
+function companyJson(co: CompanyRow) {
+  return {
+    id: co.id,
+    name: co.name,
+    baseCurrency: co.base_currency,
+    currencies: JSON.parse(co.currencies) as Currency[],
+    phone: co.phone,
+    email: co.email,
+    address: co.address,
+    city: co.city,
+    invoiceNote: co.invoice_note,
+    ratesUpdatedAt: co.rates_updated_at,
+    createdAt: co.created_at,
+  };
+}
+
+function isUniqueViolation(err: unknown): err is Error {
+  return err instanceof Error && /UNIQUE constraint failed/.test(err.message);
+}
+
+/* ------------------------------------------------------------------- app */
+
+export function createApp(sql: Sql, config: Config) {
+  const app = new Hono<AppEnv>();
+  const loginLimiter = new RateLimiter(10, 15 * 60_000);
+  const ipLimiter = new RateLimiter(60, 15 * 60_000);
+
+  const clientIp = (c: C): string => {
+    if (config.trustProxy) {
+      const fwd = c.req.header('x-forwarded-for');
+      if (fwd) return fwd.split(',')[0].trim();
+    }
+    try {
+      return getConnInfo(c).remote.address ?? 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  };
+
+  const startSession = (c: C, userId: number) => {
+    const token = createSession(sql, userId);
+    setCookie(c, SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: config.secureCookies,
+      path: '/',
+      maxAge: SESSION_DAYS * 86_400,
+    });
+  };
+
+  app.onError((err, c) => {
+    if (err instanceof ApiError) return c.json({ error: err.message }, err.status as ContentfulStatusCode);
+    if (isUniqueViolation(err)) {
+      const msg = err.message.includes('users.email')
+        ? 'An account with this email already exists.'
+        : 'That already exists.';
+      return c.json({ error: msg }, 409);
+    }
+    console.error(err);
+    return c.json({ error: 'Something went wrong on our side. Please try again.' }, 500);
+  });
+
+  app.use(
+    '*',
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+      },
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+
+  // The API only speaks JSON. Requiring it on every write also blocks
+  // cross-site form posts, since a browser cannot send JSON cross-origin
+  // without a CORS preflight that this server never approves.
+  app.use('/api/*', async (c, next) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+      if (!(c.req.header('content-type') ?? '').startsWith('application/json')) {
+        return c.json({ error: 'Requests must be sent as JSON.' }, 415);
+      }
+    }
+    c.header('Cache-Control', 'no-store');
+    await next();
+  });
+
+  /* ------------------------------------------------------- public routes */
+
+  app.get('/api/health', (c) => c.json({ ok: true }));
+
+  app.get('/api/public-config', (c) =>
+    c.json({
+      appName: config.appName,
+      priceUsd: config.priceUsd,
+      trialDays: config.trialDays,
+      allowSignup: config.allowSignup,
+      currencies: CURRENCY_CODES,
+    }),
+  );
+
+  app.post('/api/auth/signup', async (c) => {
+    if (!config.allowSignup) throw forbidden('New sign-ups are closed. Please contact us.');
+    if (!ipLimiter.take(`signup:${clientIp(c)}`)) throw new ApiError(429, 'Too many attempts. Try again later.');
+    const input = S.parse(S.signupInput, await body(c));
+    const exists = sql.get(`SELECT id FROM users WHERE email = ?`, input.email);
+    if (exists) throw new ApiError(409, 'An account with this email already exists.');
+    const hash = await hashPassword(input.password);
+    const userId = sql.tx(() => {
+      const companyId = createCompany(sql, {
+        name: input.companyName,
+        baseCurrency: input.baseCurrency,
+        currencies: input.currencies,
+        trialDays: config.trialDays,
+      });
+      const { id } = sql.run(
+        `INSERT INTO users (company_id, email, name, password_hash, role, created_at, last_login_at)
+         VALUES (?, ?, ?, ?, 'owner', ?, ?)`,
+        companyId,
+        input.email,
+        input.name,
+        hash,
+        nowIso(),
+        nowIso(),
+      );
+      audit(sql, companyId, id, 'company.created', input.companyName);
+      return id;
+    });
+    startSession(c, userId);
+    return c.json({ ok: true }, 201);
+  });
+
+  app.post('/api/auth/login', async (c) => {
+    const input = S.parse(S.loginInput, await body(c));
+    const ip = clientIp(c);
+    if (!ipLimiter.take(`login:${ip}`) || !loginLimiter.take(input.email)) {
+      throw new ApiError(429, 'Too many sign-in attempts. Wait 15 minutes and try again.');
+    }
+    const user = sql.get<{ id: number; company_id: number; password_hash: string; active: number }>(
+      `SELECT id, company_id, password_hash, active FROM users WHERE email = ?`,
+      input.email,
+    );
+    const ok = await verifyPassword(input.password, user?.password_hash ?? (await dummyPasswordHash()));
+    if (!user || !ok) throw new ApiError(401, 'Email or password is incorrect.');
+    if (!user.active) throw new ApiError(401, 'This user has been switched off. Ask your company owner.');
+    loginLimiter.reset(input.email);
+    sql.run(`UPDATE users SET last_login_at = ? WHERE id = ?`, nowIso(), user.id);
+    audit(sql, user.company_id, user.id, 'user.login', ip);
+    startSession(c, user.id);
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/logout', (c) => {
+    const token = getCookie(c, SESSION_COOKIE);
+    if (token) deleteSession(sql, token);
+    deleteCookie(c, SESSION_COOKIE, { path: '/' });
+    return c.json({ ok: true });
+  });
+
+  /* ------------------------------------------------- authenticated routes */
+
+  app.use('/api/*', async (c, next) => {
+    const token = getCookie(c, SESSION_COOKIE);
+    const user = token ? userForToken(sql, token) : null;
+    if (!user || !token) throw new ApiError(401, 'Please sign in.');
+    const company = sql.get<CompanyRow>(`SELECT * FROM companies WHERE id = ?`, user.company_id)!;
+    const sub = subscriptionOf(company);
+    c.set('user', user);
+    c.set('company', company);
+    c.set('sub', sub);
+    c.set('token', token);
+
+    const writing = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+    const exempt = c.req.path.startsWith('/api/admin/') || c.req.path === '/api/me/password';
+    if (writing && !sub.writable && !exempt) {
+      throw new ApiError(
+        402,
+        sub.state === 'suspended'
+          ? 'This account is suspended. Your data is safe and still readable — contact us to restore it.'
+          : 'Your subscription has ended, so the account is read-only. Your data is safe — renew to keep working.',
+      );
+    }
+    await next();
+  });
+
+  app.get('/api/me', (c) => {
+    const user = c.get('user');
+    const company = c.get('company');
+    return c.json({
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isPlatformAdmin: !!user.is_platform_admin,
+      },
+      permissions: ROLE_PERMISSIONS[user.role],
+      company: companyJson(company),
+      subscription: c.get('sub'),
+      rates: companyRates(sql, company.id),
+      today: today(),
+      plan: { appName: config.appName, priceUsd: config.priceUsd, supportContact: config.supportContact },
+    });
+  });
+
+  app.post('/api/me/password', async (c) => {
+    const input = S.parse(S.changePasswordInput, await body(c));
+    const user = c.get('user');
+    const row = sql.get<{ password_hash: string }>(`SELECT password_hash FROM users WHERE id = ?`, user.id)!;
+    if (!(await verifyPassword(input.currentPassword, row.password_hash))) {
+      throw badRequest('Your current password is not correct.');
+    }
+    const hash = await hashPassword(input.newPassword);
+    sql.run(`UPDATE users SET password_hash = ? WHERE id = ?`, hash, user.id);
+    deleteUserSessions(sql, user.id, c.get('token'));
+    audit(sql, user.company_id, user.id, 'user.password_changed');
+    return c.json({ ok: true });
+  });
+
+  /* ------------------------------------------------------------ company */
+
+  app.patch('/api/company', async (c) => {
+    need(c, 'company.manage');
+    const input = S.parse(S.companyUpdate, await body(c));
+    const co = c.get('company');
+    let currencies = JSON.parse(co.currencies) as Currency[];
+    let base = co.base_currency;
+    sql.tx(() => {
+      const hasEntries = !!sql.get(`SELECT 1 FROM journal_entries WHERE company_id = ? LIMIT 1`, co.id);
+      if (input.baseCurrency && input.baseCurrency !== base) {
+        if (hasEntries) throw badRequest('The base currency cannot change once transactions exist.');
+        base = input.baseCurrency;
+      }
+      if (input.currencies) {
+        const next = [...new Set(input.currencies)];
+        if (!next.includes(base)) next.unshift(base);
+        for (const cur of currencies.filter((x) => !next.includes(x))) {
+          const used = sql.get(`SELECT 1 FROM journal_lines WHERE company_id = ? AND currency = ? LIMIT 1`, co.id, cur);
+          const account = sql.get(
+            `SELECT 1 FROM accounts WHERE company_id = ? AND currency = ? AND archived = 0 LIMIT 1`,
+            co.id,
+            cur,
+          );
+          if (used || account) throw badRequest(`${cur} is in use, so it cannot be switched off.`);
+        }
+        for (const cur of next) {
+          sql.run(
+            `INSERT INTO rates (company_id, currency, per_usd) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`,
+            co.id,
+            cur,
+            DEFAULT_RATES[cur],
+          );
+        }
+        currencies = next;
+      }
+      sql.run(
+        `UPDATE companies SET name = ?, phone = ?, email = ?, address = ?, city = ?, invoice_note = ?,
+                              base_currency = ?, currencies = ?
+          WHERE id = ?`,
+        input.name ?? co.name,
+        input.phone !== undefined ? input.phone : co.phone,
+        input.email !== undefined ? input.email : co.email,
+        input.address !== undefined ? input.address : co.address,
+        input.city !== undefined ? input.city : co.city,
+        input.invoiceNote !== undefined ? input.invoiceNote : co.invoice_note,
+        base,
+        JSON.stringify(currencies),
+        co.id,
+      );
+      audit(sql, co.id, c.get('user').id, 'company.updated');
+    });
+    return c.json({ ok: true });
+  });
+
+  app.put('/api/rates', async (c) => {
+    need(c, 'settings.manage');
+    const input = S.parse(S.ratesInput, await body(c));
+    const co = c.get('company');
+    const enabled = JSON.parse(co.currencies) as Currency[];
+    const changes: string[] = [];
+    sql.tx(() => {
+      for (const [cur, rate] of Object.entries(input.rates)) {
+        if (!isCurrency(cur) || !enabled.includes(cur)) throw badRequest(`${cur} is not switched on for this company.`);
+        if (cur === 'USD') continue;
+        sql.run(
+          `INSERT INTO rates (company_id, currency, per_usd) VALUES (?, ?, ?)
+           ON CONFLICT (company_id, currency) DO UPDATE SET per_usd = excluded.per_usd`,
+          co.id,
+          cur,
+          rate,
+        );
+        changes.push(`${cur} ${rate}`);
+      }
+      sql.run(`UPDATE companies SET rates_updated_at = ? WHERE id = ?`, nowIso(), co.id);
+      audit(sql, co.id, c.get('user').id, 'rates.updated', changes.join(', '));
+    });
+    return c.json({ rates: companyRates(sql, co.id) });
+  });
+
+  app.get('/api/audit', (c) => {
+    need(c, 'users.manage');
+    const rows = sql.all(
+      `SELECT a.id, a.action, a.detail, a.created_at AS createdAt, u.name AS userName
+         FROM audit_log a LEFT JOIN users u ON u.id = a.user_id
+        WHERE a.company_id = ? ORDER BY a.id DESC LIMIT 200`,
+      c.get('user').company_id,
+    );
+    return c.json({ rows });
+  });
+
+  /* -------------------------------------------------------------- users */
+
+  app.get('/api/users', (c) => {
+    const full = can(c.get('user').role, 'users.manage');
+    const rows = sql.all<{
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      active: number;
+      created_at: string;
+      last_login_at: string | null;
+    }>(`SELECT * FROM users WHERE company_id = ? ORDER BY active DESC, name`, c.get('user').company_id);
+    return c.json({
+      users: rows.map((u) =>
+        full
+          ? {
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              role: u.role,
+              active: !!u.active,
+              createdAt: u.created_at,
+              lastLoginAt: u.last_login_at,
+            }
+          : { id: u.id, name: u.name, role: u.role, active: !!u.active },
+      ),
+    });
+  });
+
+  app.post('/api/users', async (c) => {
+    need(c, 'users.manage');
+    const input = S.parse(S.userInput, await body(c));
+    if (sql.get(`SELECT id FROM users WHERE email = ?`, input.email)) {
+      throw new ApiError(409, 'An account with this email already exists.');
+    }
+    const hash = await hashPassword(input.password);
+    const me = c.get('user');
+    const { id } = sql.run(
+      `INSERT INTO users (company_id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      me.company_id,
+      input.email,
+      input.name,
+      hash,
+      input.role,
+      nowIso(),
+    );
+    audit(sql, me.company_id, me.id, 'user.created', `${input.name} <${input.email}> as ${input.role}`);
+    return c.json({ id }, 201);
+  });
+
+  app.patch('/api/users/:id', async (c) => {
+    need(c, 'users.manage');
+    const input = S.parse(S.userUpdate, await body(c));
+    const me = c.get('user');
+    const id = idParam(c);
+    const target = sql.get<{ id: number; role: string; active: number; name: string }>(
+      `SELECT id, role, active, name FROM users WHERE id = ? AND company_id = ?`,
+      id,
+      me.company_id,
+    );
+    if (!target) throw notFound('User not found.');
+    const hash = input.password ? await hashPassword(input.password) : null;
+    sql.tx(() => {
+      const losingOwner =
+        target.role === 'owner' && ((input.role && input.role !== 'owner') || input.active === false);
+      if (losingOwner) {
+        const owners = sql.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM users WHERE company_id = ? AND role = 'owner' AND active = 1`,
+          me.company_id,
+        )!;
+        if (owners.n <= 1) throw badRequest('A company needs at least one active owner.');
+      }
+      sql.run(
+        `UPDATE users SET name = COALESCE(?, name), role = COALESCE(?, role), active = COALESCE(?, active),
+                          password_hash = COALESCE(?, password_hash)
+          WHERE id = ?`,
+        input.name ?? null,
+        input.role ?? null,
+        input.active === undefined ? null : input.active ? 1 : 0,
+        hash,
+        id,
+      );
+      if (input.active === false || hash) deleteUserSessions(sql, id);
+      const what = Object.keys(input).filter((k) => k !== 'password');
+      if (hash) what.push('password');
+      audit(sql, me.company_id, me.id, 'user.updated', `${target.name}: ${what.join(', ')}`);
+    });
+    return c.json({ ok: true });
+  });
+
+  /* ----------------------------------------------------------- accounts */
+
+  app.get('/api/accounts', (c) => {
+    const finance = can(c.get('user').role, 'finance.view');
+    return c.json({ accounts: listAccounts(sql, c.get('user').company_id, finance) });
+  });
+
+  app.post('/api/accounts', async (c) => {
+    need(c, 'settings.manage');
+    const input = S.parse(S.accountInput, await body(c));
+    const co = c.get('company');
+    if (input.role === 'money' && !(JSON.parse(co.currencies) as Currency[]).includes(input.currency)) {
+      throw badRequest(`${input.currency} is not switched on for this company.`);
+    }
+    const id = sql.tx(() =>
+      input.role === 'money'
+        ? createMoneyAccount(sql, co.id, { name: input.name, currency: input.currency, kind: input.moneyKind })
+        : createExpenseAccount(sql, co.id, input.name),
+    );
+    audit(sql, co.id, c.get('user').id, 'account.created', input.name);
+    return c.json({ id }, 201);
+  });
+
+  app.patch('/api/accounts/:id', async (c) => {
+    need(c, 'settings.manage');
+    const input = S.parse(S.accountUpdate, await body(c));
+    const companyId = c.get('user').company_id;
+    const a = getAccount(sql, companyId, idParam(c));
+    if (input.archived) {
+      if (a.system) throw badRequest('Built-in accounts cannot be archived.');
+      const bal = sql.get<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM (SELECT currency FROM journal_lines WHERE account_id = ?
+           GROUP BY currency HAVING SUM(amount) != 0)`,
+        a.id,
+      )!;
+      if (bal.n > 0) throw badRequest('Move the balance out of this account before archiving it.');
+    }
+    sql.run(
+      `UPDATE accounts SET name = ?, archived = ? WHERE id = ?`,
+      input.name ?? a.name,
+      input.archived ?? !!a.archived,
+      a.id,
+    );
+    audit(sql, companyId, c.get('user').id, 'account.updated', a.name);
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/accounts/:id/opening', async (c) => {
+    need(c, 'journal.write');
+    const input = S.parse(S.openingInput, await body(c));
+    const entryId = accountOpening(sql, ctxOf(c), idParam(c), input);
+    return c.json({ entryId }, 201);
+  });
+
+  app.get('/api/accounts/:id/ledger', (c) => {
+    need(c, 'finance.view');
+    const t = today();
+    return c.json(
+      accountLedger(sql, c.get('user').company_id, idParam(c), qDate(c, 'from') ?? monthStart(t), qDate(c, 'to') ?? t),
+    );
+  });
+
+  /* ------------------------------------------------------------ parties */
+
+  app.get('/api/parties', (c) => {
+    const kind = c.req.query('kind');
+    if (kind !== 'customer' && kind !== 'supplier') throw badRequest('kind must be customer or supplier.');
+    const hideBalances = kind === 'supplier' && !finance(c);
+    const parties = listParties(sql, c.get('user').company_id, {
+      kind,
+      q: c.req.query('q')?.trim() || undefined,
+      archived: c.req.query('archived') === '1',
+      withBalance: !hideBalances && c.req.query('withBalance') === '1',
+      limit: qInt(c, 'limit'),
+    });
+    return c.json({ parties: hideBalances ? parties.map((p) => ({ ...p, balances: {} })) : parties });
+  });
+
+  app.post('/api/parties', async (c) => {
+    need(c, 'parties.write');
+    const input = S.parse(S.partyInput, await body(c));
+    const id = createParty(sql, c.get('user').company_id, input);
+    return c.json({ id }, 201);
+  });
+
+  app.get('/api/parties/:id', (c) => {
+    const p = partyDetail(sql, c.get('user').company_id, idParam(c));
+    return c.json(p.kind === 'supplier' && !finance(c) ? { ...p, balances: {} } : p);
+  });
+
+  app.patch('/api/parties/:id', async (c) => {
+    need(c, 'parties.write');
+    const input = S.parse(S.partyUpdate, await body(c));
+    updateParty(sql, c.get('user').company_id, idParam(c), input);
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/parties/:id/statement', (c) => {
+    const t = today();
+    const from = qDate(c, 'from') ?? addMonths(monthStart(t), -2);
+    const to = qDate(c, 'to') ?? t;
+    if (from > to) throw badRequest('The start date is after the end date.');
+    const statement = partyStatement(sql, c.get('user').company_id, idParam(c), from, to);
+    if (statement.party.kind === 'supplier' && !finance(c)) throw forbidden();
+    return c.json(statement);
+  });
+
+  app.post('/api/parties/:id/opening', async (c) => {
+    need(c, 'journal.write');
+    const input = S.parse(S.openingInput, await body(c));
+    if (!input.currency) throw badRequest('Choose a currency.');
+    const entryId = partyOpening(sql, ctxOf(c), idParam(c), {
+      date: input.date,
+      currency: input.currency,
+      amount: input.amount,
+    });
+    return c.json({ entryId }, 201);
+  });
+
+  /* ----------------------------------------------------------- bookings */
+
+  app.get('/api/bookings', (c) => {
+    const status = c.req.query('status');
+    const list = listBookings(sql, c.get('user').company_id, {
+        from: qDate(c, 'from'),
+        to: qDate(c, 'to'),
+        service: c.req.query('service') || undefined,
+        customerId: qInt(c, 'customerId'),
+        supplierId: qInt(c, 'supplierId'),
+        agentId: qInt(c, 'agentId'),
+        status: status === 'void' || status === 'all' ? status : 'active',
+        q: c.req.query('q')?.trim() || undefined,
+        limit: qInt(c, 'limit'),
+        offset: qInt(c, 'offset'),
+      });
+    if (finance(c)) return c.json(list);
+    const totals: Record<string, { sales: number }> = {};
+    for (const [cur, t] of Object.entries(list.totals)) if (t.sales) totals[cur] = { sales: t.sales };
+    return c.json({ rows: list.rows.map(withoutCosts), count: list.count, totals });
+  });
+
+  app.post('/api/bookings', async (c) => {
+    need(c, 'bookings.write');
+    const input = S.parse(S.bookingInput, await body(c));
+    const id = createBooking(sql, ctxOf(c), input);
+    return c.json({ id }, 201);
+  });
+
+  app.get('/api/bookings/:id', (c) => {
+    const detail = bookingDetail(sql, c.get('user').company_id, idParam(c));
+    if (finance(c)) return c.json(detail);
+    return c.json({
+      ...detail,
+      booking: withoutCosts(detail.booking),
+      refunds: detail.refunds.map((r) => ({ ...r, supplierAmount: undefined })),
+      // A supplier payment linked to the booking would reveal the cost.
+      vouchers: detail.vouchers.filter((v) => v.type === 'receipt'),
+      entries: [],
+    });
+  });
+
+  app.put('/api/bookings/:id', async (c) => {
+    need(c, 'bookings.manage');
+    const input = S.parse(S.bookingInput, await body(c));
+    updateBooking(sql, ctxOf(c), idParam(c), input);
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/bookings/:id/void', async (c) => {
+    need(c, 'bookings.manage');
+    const { reason } = S.parse(S.voidInput, await body(c));
+    const id = idParam(c);
+    voidBooking(sql, ctxOf(c), id, reason);
+    audit(sql, c.get('user').company_id, c.get('user').id, 'booking.voided', `#${id}: ${reason}`);
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/bookings/:id/refunds', async (c) => {
+    need(c, 'bookings.manage');
+    const input = S.parse(S.refundInput, await body(c));
+    const refundId = refundBooking(sql, ctxOf(c), idParam(c), input);
+    return c.json({ id: refundId }, 201);
+  });
+
+  /* ----------------------------------------------------------- vouchers */
+
+  app.get('/api/vouchers', (c) => {
+    const role = c.get('user').role;
+    let type = c.req.query('type') as VoucherType | undefined;
+    if (type && !['receipt', 'payment', 'expense', 'transfer'].includes(type)) throw badRequest('Unknown voucher type.');
+    if (!can(role, 'finance.view')) {
+      if (!can(role, 'receipts.write')) throw forbidden();
+      type = 'receipt';
+    }
+    const status = c.req.query('status');
+    return c.json(
+      listVouchers(sql, c.get('user').company_id, {
+        type,
+        from: qDate(c, 'from'),
+        to: qDate(c, 'to'),
+        accountId: qInt(c, 'accountId'),
+        partyId: qInt(c, 'partyId'),
+        status: status === 'active' || status === 'void' ? status : 'all',
+        limit: qInt(c, 'limit'),
+        offset: qInt(c, 'offset'),
+      }),
+    );
+  });
+
+  app.post('/api/vouchers', async (c) => {
+    const input = S.parse(S.voucherInput, await body(c));
+    need(c, input.type === 'receipt' ? 'receipts.write' : 'cash.write');
+    const id = createVoucher(sql, ctxOf(c), input);
+    return c.json({ id }, 201);
+  });
+
+  app.get('/api/vouchers/:id', (c) => {
+    const detail = voucherDetail(sql, c.get('user').company_id, idParam(c));
+    const role = c.get('user').role;
+    if (!can(role, 'finance.view') && !(detail.voucher.type === 'receipt' && can(role, 'receipts.write'))) {
+      throw forbidden();
+    }
+    return c.json(detail);
+  });
+
+  app.post('/api/vouchers/:id/void', async (c) => {
+    need(c, 'cash.write');
+    const { reason } = S.parse(S.voidInput, await body(c));
+    const id = idParam(c);
+    voidVoucher(sql, ctxOf(c), id, reason);
+    audit(sql, c.get('user').company_id, c.get('user').id, 'voucher.voided', `#${id}: ${reason}`);
+    return c.json({ ok: true });
+  });
+
+  /* ------------------------------------------------------------ reports */
+
+  app.get('/api/dashboard', (c) => {
+    const user = c.get('user');
+    return c.json(dashboard(sql, user.company_id, { finance: can(user.role, 'finance.view'), userId: user.id }));
+  });
+
+  app.get('/api/reports/pnl', (c) => {
+    need(c, 'finance.view');
+    const t = today();
+    return c.json(profitAndLoss(sql, c.get('user').company_id, qDate(c, 'from') ?? monthStart(t), qDate(c, 'to') ?? t));
+  });
+
+  app.get('/api/reports/trial-balance', (c) => {
+    need(c, 'finance.view');
+    return c.json(trialBalance(sql, c.get('user').company_id, qDate(c, 'asOf') ?? today()));
+  });
+
+  app.get('/api/reports/sales', (c) => {
+    need(c, 'finance.view');
+    const t = today();
+    const groupBy = (c.req.query('groupBy') ?? 'service') as SalesGroup;
+    if (!['service', 'agent', 'customer', 'supplier', 'month'].includes(groupBy)) throw badRequest('Unknown grouping.');
+    return c.json(
+      salesSummary(sql, c.get('user').company_id, qDate(c, 'from') ?? monthStart(t), qDate(c, 'to') ?? t, groupBy),
+    );
+  });
+
+  app.get('/api/journal', (c) => {
+    need(c, 'finance.view');
+    return c.json(
+      journalList(sql, c.get('user').company_id, {
+        from: qDate(c, 'from'),
+        to: qDate(c, 'to'),
+        kind: c.req.query('kind') || undefined,
+        limit: qInt(c, 'limit'),
+        offset: qInt(c, 'offset'),
+      }),
+    );
+  });
+
+  app.post('/api/journal', async (c) => {
+    need(c, 'journal.write');
+    const input = S.parse(S.journalInput, await body(c));
+    const id = postManualJournal(sql, ctxOf(c), input);
+    audit(sql, c.get('user').company_id, c.get('user').id, 'journal.posted', input.memo);
+    return c.json({ id }, 201);
+  });
+
+  app.post('/api/journal/:id/reverse', (c) => {
+    need(c, 'journal.write');
+    const id = reverseManualEntry(sql, ctxOf(c), idParam(c));
+    audit(sql, c.get('user').company_id, c.get('user').id, 'journal.reversed', `entry ${c.req.param('id')}`);
+    return c.json({ id }, 201);
+  });
+
+  /* ------------------------------------------------------------ billing */
+
+  app.get('/api/billing', (c) => {
+    need(c, 'company.manage');
+    const payments = sql.all(
+      `SELECT date, months, amount, method, reference, period_from AS periodFrom, period_to AS periodTo
+         FROM subscription_payments WHERE company_id = ? ORDER BY id DESC`,
+      c.get('user').company_id,
+    );
+    return c.json({
+      subscription: c.get('sub'),
+      priceUsd: config.priceUsd,
+      paymentInstructions: config.paymentInstructions,
+      supportContact: config.supportContact,
+      payments,
+    });
+  });
+
+  /* ----------------------------------------------- platform administration */
+
+  const requireAdmin = (c: C) => {
+    if (!c.get('user').is_platform_admin) throw notFound();
+  };
+
+  app.get('/api/admin/companies', (c) => {
+    requireAdmin(c);
+    const rows = sql.all<CompanyRow & {
+      users: number;
+      bookings: number;
+      last_activity: string | null;
+      owner_name: string | null;
+      owner_email: string | null;
+      owner_login: string | null;
+    }>(
+      `SELECT c.*,
+              (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id AND u.active = 1) AS users,
+              (SELECT COUNT(*) FROM bookings b WHERE b.company_id = c.id) AS bookings,
+              (SELECT MAX(created_at) FROM journal_entries e WHERE e.company_id = c.id) AS last_activity,
+              (SELECT name FROM users u WHERE u.company_id = c.id AND u.role = 'owner' ORDER BY id LIMIT 1) AS owner_name,
+              (SELECT email FROM users u WHERE u.company_id = c.id AND u.role = 'owner' ORDER BY id LIMIT 1) AS owner_email,
+              (SELECT MAX(last_login_at) FROM users u WHERE u.company_id = c.id) AS owner_login
+         FROM companies c ORDER BY c.id DESC`,
+    );
+    const companies = rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      city: r.city,
+      phone: r.phone,
+      createdAt: r.created_at,
+      users: r.users,
+      bookings: r.bookings,
+      lastActivity: r.last_activity,
+      lastLogin: r.owner_login,
+      ownerName: r.owner_name,
+      ownerEmail: r.owner_email,
+      subscription: subscriptionOf(r),
+    }));
+    const paying = companies.filter((x) => x.subscription.state === 'active').length;
+    const revenue = sql.get<{ month: number | null; total: number | null }>(
+      `SELECT SUM(CASE WHEN date >= ? THEN amount END) AS month, SUM(amount) AS total FROM subscription_payments`,
+      monthStart(today()),
+    )!;
+    return c.json({
+      companies,
+      summary: {
+        companies: companies.length,
+        paying,
+        trial: companies.filter((x) => x.subscription.state === 'trial').length,
+        expired: companies.filter((x) => x.subscription.state === 'expired').length,
+        mrrUsd: paying * config.priceUsd,
+        collectedThisMonth: revenue.month ?? 0,
+        collectedTotal: revenue.total ?? 0,
+      },
+      priceUsd: config.priceUsd,
+    });
+  });
+
+  app.get('/api/admin/companies/:id/payments', (c) => {
+    requireAdmin(c);
+    return c.json({
+      payments: sql.all(
+        `SELECT p.*, u.name AS recordedBy FROM subscription_payments p LEFT JOIN users u ON u.id = p.recorded_by
+          WHERE p.company_id = ? ORDER BY p.id DESC`,
+        idParam(c),
+      ),
+    });
+  });
+
+  app.post('/api/admin/companies/:id/payments', async (c) => {
+    requireAdmin(c);
+    const input = S.parse(S.subscriptionPaymentInput, await body(c));
+    const id = idParam(c);
+    const result = sql.tx(() => {
+      const co = sql.get<CompanyRow>(`SELECT * FROM companies WHERE id = ?`, id);
+      if (!co) throw notFound('Company not found.');
+      const t = today();
+      // A new period starts the day after current access ends, or today if it already has.
+      const currentEnd = co.paid_until && co.paid_until > co.trial_ends_at ? co.paid_until : co.trial_ends_at;
+      const periodFrom = currentEnd >= t ? addDays(currentEnd, 1) : t;
+      const periodTo = addDays(addMonths(periodFrom, input.months), -1);
+      sql.run(
+        `INSERT INTO subscription_payments
+           (company_id, date, months, amount, method, reference, note, period_from, period_to, recorded_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id,
+        input.date ?? t,
+        input.months,
+        input.amount,
+        input.method,
+        input.reference,
+        input.note,
+        periodFrom,
+        periodTo,
+        c.get('user').id,
+        nowIso(),
+      );
+      sql.run(`UPDATE companies SET paid_until = ?, suspended = 0 WHERE id = ?`, periodTo, id);
+      audit(sql, id, null, 'subscription.paid', `${input.months} month(s) via ${input.method}, until ${periodTo}`);
+      return { periodFrom, periodTo };
+    });
+    return c.json(result, 201);
+  });
+
+  app.post('/api/admin/companies/:id/suspend', async (c) => {
+    requireAdmin(c);
+    const input = S.parse(S.suspendInput, await body(c));
+    const id = idParam(c);
+    const { changes } = sql.run(`UPDATE companies SET suspended = ? WHERE id = ?`, input.suspended, id);
+    if (!changes) throw notFound('Company not found.');
+    audit(sql, id, null, input.suspended ? 'subscription.suspended' : 'subscription.restored');
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/admin/companies/:id/trial', async (c) => {
+    requireAdmin(c);
+    const input = S.parse(S.extendTrialInput, await body(c));
+    const id = idParam(c);
+    const co = sql.get<CompanyRow>(`SELECT * FROM companies WHERE id = ?`, id);
+    if (!co) throw notFound('Company not found.');
+    const t = today();
+    const trialEnds = addDays(co.trial_ends_at > t ? co.trial_ends_at : t, input.days);
+    sql.run(`UPDATE companies SET trial_ends_at = ? WHERE id = ?`, trialEnds, id);
+    audit(sql, id, null, 'subscription.trial_extended', `until ${trialEnds}`);
+    return c.json({ trialEndsAt: trialEnds });
+  });
+
+  app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
+
+  return app;
+}

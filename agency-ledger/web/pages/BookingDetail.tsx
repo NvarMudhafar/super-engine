@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import { SERVICES, voucherRef } from '../../shared/domain.ts';
+import { useQuery } from '../lib/api.ts';
+import { date, dateTime, money } from '../lib/format.ts';
+import { Link } from '../lib/router.tsx';
+import { useSession, useToast } from '../lib/session.tsx';
+import type { BookingDetail } from '../lib/types.ts';
+import { RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
+import { Badge, Card, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+
+export function BookingPage({ id }: { id: number }) {
+  const { can, me } = useSession();
+  const toast = useToast();
+  const q = useQuery<BookingDetail>(`/bookings/${id}`);
+  const [modal, setModal] = useState<'receive' | 'refund' | 'void' | null>(null);
+
+  if (q.error && !q.data) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  const { booking: b, customer, supplier, agent, refunds, vouchers, entries } = q.data;
+  const finance = can('finance.view');
+  const active = b.status === 'active';
+  const netPrice = b.price - b.refundedPrice;
+  const received = vouchers
+    .filter((v) => v.type === 'receipt' && v.status === 'active' && v.appliedCurrency === b.priceCurrency)
+    .reduce((s, v) => s + (v.appliedAmount ?? 0), 0);
+  const service = SERVICES.find((s) => s.key === b.service);
+  const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const base = me.company.baseCurrency;
+
+  return (
+    <Page
+      title={`B-${b.number} · ${service?.short ?? b.service}`}
+      crumb={{ to: '/bookings', label: 'Bookings' }}
+      sub={
+        <span className="row">
+          {customer.name} · {date(b.date)}
+          {!active && <Badge tone="bad">Void</Badge>}
+          {active && b.refundedPrice > 0 && <Badge tone="warn">Refunded {money(b.refundedPrice, b.priceCurrency)}</Badge>}
+        </span>
+      }
+      actions={
+        <>
+          <a className="btn" href={`/print/booking/${b.id}`} target="_blank" rel="noreferrer">
+            <Icon name="print" size={16} /> Invoice
+          </a>
+          {active && can('receipts.write') && (
+            <button className="btn primary" onClick={() => setModal('receive')}>
+              Receive payment
+            </button>
+          )}
+          {active && can('bookings.manage') && b.refundedPrice === 0 && b.refundedCost === 0 && (
+            <Link to={`/bookings/${b.id}/edit`} className="btn">
+              Edit
+            </Link>
+          )}
+          {active && can('bookings.manage') && (
+            <>
+              <button className="btn" onClick={() => setModal('refund')}>
+                Refund
+              </button>
+              <button className="btn danger" onClick={() => setModal('void')}>
+                Void
+              </button>
+            </>
+          )}
+        </>
+      }
+    >
+      {!active && b.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>Voided: {b.voidReason}</div>}
+      <div className="grid-2" style={{ alignItems: 'start' }}>
+        <Card title="Booking">
+          <dl className="dl">
+            <dt>Customer</dt>
+            <dd>
+              <Link to={`/customers/${customer.id}`}>{customer.name}</Link>
+              {customer.phone && <div className="cell-sub">{customer.phone}</div>}
+            </dd>
+            <dt>Service</dt>
+            <dd>{service?.label ?? b.service}</dd>
+            {b.description && (
+              <>
+                <dt>Description</dt>
+                <dd>{b.description}</dd>
+              </>
+            )}
+            <dt>Passengers</dt>
+            <dd>{pax.length ? pax.map((p) => <div key={p}>{p}</div>) : '—'}</dd>
+            {b.reference && (
+              <>
+                <dt>Reference</dt>
+                <dd className="num">{b.reference}</dd>
+              </>
+            )}
+            {(b.travelDate || b.returnDate) && (
+              <>
+                <dt>Travel</dt>
+                <dd>
+                  {date(b.travelDate)}
+                  {b.returnDate ? ` → ${date(b.returnDate)}` : ''}
+                </dd>
+              </>
+            )}
+            <dt>Bought from</dt>
+            <dd>{supplier ? finance ? <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link> : supplier.name : '—'}</dd>
+            <dt>Sales agent</dt>
+            <dd>{agent?.name ?? '—'}</dd>
+            {b.notes && (
+              <>
+                <dt>Notes</dt>
+                <dd>{b.notes}</dd>
+              </>
+            )}
+            <dt>Recorded</dt>
+            <dd className="muted">
+              {dateTime(b.createdAt)}
+              {b.updatedAt !== b.createdAt && ` · changed ${dateTime(b.updatedAt)}`}
+            </dd>
+          </dl>
+        </Card>
+
+        <div className="stack">
+          <Card title="Money">
+            <table className="table">
+              <tbody>
+                <tr>
+                  <td>Selling price</td>
+                  <td className="num">{money(b.price, b.priceCurrency)}</td>
+                </tr>
+                {b.refundedPrice > 0 && (
+                  <tr>
+                    <td>Refunded to customer</td>
+                    <td className="num">−{money(b.refundedPrice, b.priceCurrency)}</td>
+                  </tr>
+                )}
+                {finance && (
+                  <>
+                    <tr>
+                      <td>Cost</td>
+                      <td className="num">{money(b.cost, b.costCurrency)}</td>
+                    </tr>
+                    {b.refundedCost > 0 && (
+                      <tr>
+                        <td>Refunded by supplier</td>
+                        <td className="num">−{money(b.refundedCost, b.costCurrency)}</td>
+                      </tr>
+                    )}
+                    <tr className="total">
+                      <td>Profit</td>
+                      <td className={`num ${b.profitBase < 0 ? 'neg' : 'pos'}`}>{money(b.profitBase, base)}</td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+            {active && (
+              <p className="muted small" style={{ marginTop: 10 }}>
+                Received against this booking: <span className="num">{money(received, b.priceCurrency)}</span> of{' '}
+                <span className="num">{money(netPrice, b.priceCurrency)}</span>. Payments the customer made on account show on
+                their statement instead.
+              </p>
+            )}
+          </Card>
+
+          {refunds.length > 0 && (
+            <Card title="Refunds" flush>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Note</th>
+                    <th className="num">To customer</th>
+                    {finance && <th className="num">From supplier</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {refunds.map((r) => (
+                    <tr key={r.id}>
+                      <td className="nowrap">{date(r.date, true)}</td>
+                      <td>{r.note ?? '—'}</td>
+                      <td className="num">{money(r.customerAmount, b.priceCurrency)}</td>
+                      {finance && <td className="num">{money(r.supplierAmount, b.costCurrency)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          )}
+
+          {vouchers.length > 0 && (
+            <Card title="Payments linked to this booking" flush>
+              <table className="table">
+                <tbody>
+                  {vouchers.map((v) => (
+                    <tr key={v.id} className={v.status === 'void' ? 'void' : ''}>
+                      <td className="nowrap">
+                        <Link to={`/cash/vouchers/${v.id}`}>{voucherRef(v.type, v.number)}</Link>
+                      </td>
+                      <td className="nowrap">{date(v.date, true)}</td>
+                      <td>{v.accountName}</td>
+                      <td className="num">
+                        {money(v.amount, v.currency)}
+                        {v.appliedCurrency && v.appliedCurrency !== v.currency && (
+                          <div className="cell-sub">settles {money(v.appliedAmount, v.appliedCurrency)}</div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {finance && entries.length > 0 && (
+        <details style={{ marginTop: 16 }}>
+          <summary className="muted" style={{ cursor: 'pointer' }}>
+            Accounting entries ({entries.length})
+          </summary>
+          <div className="stack" style={{ marginTop: 12 }}>
+            {entries.map((e) => (
+              <Card key={e.id} title={<span className="small">J-{e.number} · {date(e.date)} · {e.memo}</span>} flush>
+                <div className="table-wrap">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Account</th>
+                        <th className="num">Debit</th>
+                        <th className="num">Credit</th>
+                        <th className="num">In {base}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {e.lines.map((l, i) => (
+                        <tr key={i}>
+                          <td>
+                            <span className="faint">{l.code}</span> {l.account}
+                            {l.party && <span className="muted"> · {l.party}</span>}
+                          </td>
+                          <td className="num">{l.amount > 0 ? money(l.amount, l.currency) : ''}</td>
+                          <td className="num">{l.amount < 0 ? money(-l.amount, l.currency) : ''}</td>
+                          <td className="num muted">{money(l.baseAmount, base)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {modal === 'receive' && (
+        <VoucherForm
+          type="receipt"
+          preset={{
+            partyId: customer.id,
+            partyKind: 'customer',
+            bookingId: b.id,
+            currency: b.priceCurrency,
+            amount: Math.max(0, netPrice - received) || undefined,
+          }}
+          onClose={() => setModal(null)}
+          onSaved={() => q.reload()}
+        />
+      )}
+      {modal === 'refund' && (
+        <RefundForm
+          booking={b}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            toast('Refund recorded');
+            q.reload();
+          }}
+        />
+      )}
+      {modal === 'void' && (
+        <VoidForm
+          what={`B-${b.number}`}
+          path={`/bookings/${b.id}/void`}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            toast(`B-${b.number} voided`);
+            q.reload();
+          }}
+        />
+      )}
+    </Page>
+  );
+}
