@@ -267,3 +267,10 @@ test('direction marks in Telegram text are removed (Al Hadath, 16:49 on 1 Dec)',
 test('Awene misspelling of "began" is read as a start report (one outlet: still unconfirmed)', () => {
   assert.equal(classify({ title: '🔴کۆبوونەوەی دیالۆگی نیشتیمانی ستیپێکرد' }).meeting, 'started');
 });
+
+test('side meetings before the dialogue are not its start or end (1 Dec)', () => {
+  assert.notEqual(classify({ title: "عاجل: اختتام الاجتماع بين مسرور بارزاني وبافل طالباني، والتوجه معاً نحو اجتماع 'الحوار الوطني' بصوت وموقف موحد" }).meeting, 'ended');
+  assert.notEqual(classify({ title: 'مصادر عراقية للحدث: مسرور بارزاني اجتمع في بغداد مع نواب الديمقراطي الكردستاني قبيل جلسة الحوار' }).meeting, 'started');
+  // the real thing still counts
+  assert.equal(classify({ title: 'اختتام الحوار الوطني بين بغداد وأربيل' }).meeting, 'ended');
+});

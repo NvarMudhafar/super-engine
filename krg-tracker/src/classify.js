@@ -23,6 +23,7 @@ const M_ARRIVING = compileTerms(L.MEETING_ARRIVING);
 const M_START = compileTerms(L.MEETING_STARTED);
 const M_END = compileTerms(L.MEETING_ENDED);
 const M_POST = compileTerms(L.MEETING_POSTPONED);
+const M_PRE = compileTerms(L.PRE_DIALOGUE);
 
 const asciiDigits = (s) => s
   .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
@@ -115,14 +116,15 @@ function meetingStatus(relevant, title, summary) {
   let time = extractTime(title);
   if (!time) time = scheduledTimeIn(summary);
   let meeting = null;
-  if (findTerms(M_POST, titleN).length) meeting = 'postponed';
-  else if (findTerms(M_END, titleN).length) meeting = 'ended';
+  const pre = findTerms(M_PRE, titleN).length > 0; // about the run-up, not the dialogue itself
+  if (!pre && findTerms(M_POST, titleN).length) meeting = 'postponed';
+  else if (!pre && findTerms(M_END, titleN).length) meeting = 'ended';
   // An arrival verb wins over a clock time: "Barzani arrives in Baghdad at 2" is an
   // arrival time, not the meeting's start time.
   else if (findTerms(M_ARR, titleN).length) meeting = 'arrival';
   else if (findTerms(M_ARRIVING, titleN).length) meeting = 'arriving';
   else if (time || findTerms(M_TIMING, titleN).length) meeting = 'schedule';
-  else if (findTerms(M_START, titleN).length) meeting = 'started';
+  else if (!pre && findTerms(M_START, titleN).length) meeting = 'started';
   // No clock time but a time-of-day phrase ("مساء اليوم" = this evening): report that phrase.
   if (meeting === 'schedule' && !time) {
     const hit = findTerms(M_TIMING, titleN).sort((a, b) => a.index - b.index)[0];

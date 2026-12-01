@@ -337,6 +337,16 @@ export const MEETING_ENDED = [
   'bi dawî bû', 'daxuyaniya dawî', 'piştî civînê',
 ];
 
+// Headlines about what happens BEFORE the dialogue ("…concluded, heading together to the
+// dialogue", "met MPs ahead of the session") are never a start/end of the dialogue itself
+// (Kurdistan24 17:58 and Al Hadath 16:49 on 1 Dec).
+export const PRE_DIALOGUE = [
+  'ahead of', 'before the', 'heading to', 'head to', 'heads to', 'on their way to', 'prior to', 'in preparation for',
+  'قبيل', 'قبل اجتماع', 'قبل جلسة', 'قبل الحوار', 'التوجه', 'يتوجه', 'يتوجهان', 'يتوجهون', 'متوجهين', 'نحو اجتماع', 'تمهيدا', 'تمهيداً',
+  'پێش کۆبوونەوە', 'پێش دیالۆگ', 'پێش گفتوگۆ', 'بەرەو کۆبوونەوە', 'بەرەو دیالۆگ', 'ئامادەکاری',
+  'berî civîn', 'berî diyalog', 'ber bi civîn',
+];
+
 export const MEETING_POSTPONED = [
   'postpone', 'rescheduled', 'put off', 'called off', 'cancelled', 'canceled',
   'تأجيل', 'تأجل', 'تاجيل', 'أرجئ', 'إرجاء', 'إلغاء', 'ألغي',
