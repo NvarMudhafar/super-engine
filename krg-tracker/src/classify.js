@@ -9,6 +9,59 @@ const BREAKING = compileTerms(L.BREAKING);
 const CONC = compileTerms(L.CONCILIATORY);
 const HARD = compileTerms(L.HARDLINE);
 const ACTORS = L.ACTORS.map((a) => ({ id: a.id, terms: compileTerms(a.aliases) }));
+const M_CTX = compileTerms(L.MEETING_CONTEXT);
+const M_SCHED = compileTerms(L.MEETING_SCHEDULE);
+const M_TIMING = compileTerms(L.MEETING_TIMING);
+const M_ARR = compileTerms(L.MEETING_ARRIVAL);
+const M_START = compileTerms(L.MEETING_STARTED);
+const M_END = compileTerms(L.MEETING_ENDED);
+const M_POST = compileTerms(L.MEETING_POSTPONED);
+
+const asciiDigits = (s) => s
+  .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+
+const TIME_PATTERNS = [
+  /\b\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)(?![a-z])/i,
+  /(?:الساعة|الساعه)\s+(?:\d{1,2}(?:[:.]\d{2})?|(?:الأولى|الاولى|الواحدة|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|الحادية)(?:\s+(?:عشرة|عشر))?)(?:\s+(?:والنصف|والربع|إلا ربعا|الا ربعا))?(?:\s+(?:من\s+)?(?:صباحاً|صباحا|ظهراً|ظهرا|عصراً|عصرا|مساءً|مساء|صباح|ظهر))?/,
+  /کاتژمێر\s*\d{1,2}(?:[:.]\d{2})?(?:\s*(?:ی\s*)?(?:بەیانی|نیوەڕۆ|دوانیوەڕۆ|ئێوارە))?/,
+  /\bsaet(?:a)?\s*\d{1,2}(?:[:.]\d{2})?/i,
+  /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/,
+  /\b(?:noon|midday)\b/i,
+];
+
+/** Pull a clock time ("11 am", "الساعة الحادية عشرة", "کاتژمێر 11") out of a text, if any. */
+export function extractTime(text) {
+  const t = asciiDigits(String(text || ''));
+  for (const re of TIME_PATTERNS) {
+    const m = t.match(re);
+    if (m) return m[0].trim().slice(0, 48);
+  }
+  return null;
+}
+
+/**
+ * Meeting status, judged on the HEADLINE (the headline must be about the Baghdad
+ * dialogue; side meetings such as KDP–PUK in Slemani don't count):
+ * postponed > ended > schedule (a clock time or a time-of-day phrase) > started > arrival.
+ * A clock time in the summary counts only when the summary also uses a scheduling verb.
+ */
+function meetingStatus(relevant, title, summary) {
+  const titleN = normalize(title);
+  if (!relevant || !findTerms(M_CTX, titleN).length) return { meeting: null, meetingTime: null };
+  let time = extractTime(title);
+  if (!time) {
+    const lead = summary.slice(0, 240);
+    if (findTerms(M_SCHED, normalize(lead)).length) time = extractTime(lead);
+  }
+  let meeting = null;
+  if (findTerms(M_POST, titleN).length) meeting = 'postponed';
+  else if (findTerms(M_END, titleN).length) meeting = 'ended';
+  else if (time || findTerms(M_TIMING, titleN).length) meeting = 'schedule';
+  else if (findTerms(M_START, titleN).length) meeting = 'started';
+  else if (findTerms(M_ARR, titleN).length) meeting = 'arrival';
+  return { meeting, meetingTime: meeting ? time : null };
+}
 
 export const ACTOR_INFO = L.ACTORS.map(({ id, name, full }) => ({ id, name, full }));
 
@@ -60,6 +113,7 @@ export function classify({ title = '', summary = '' }) {
   const tone = conc > hard ? 1 : hard > conc ? -1 : 0;
 
   const matched = [...new Set([...strong, ...brk, ...fed, ...topic].map((h) => h.term))].slice(0, 6);
+  const { meeting, meetingTime } = meetingStatus(relevant, cleanTitle, cleanSummary);
 
-  return { relevant, breaking, actors, toneActor, tone, matched, titleN };
+  return { relevant, breaking, actors, toneActor, tone, matched, titleN, meeting, meetingTime };
 }

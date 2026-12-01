@@ -39,6 +39,14 @@
 
   <main class="layout">
     <section class="col col-feed" aria-label="Live feed">
+      <div class="meeting" id="meeting" data-state="waiting">
+        <div class="meeting-main">
+          <span class="meeting-label">Baghdad dialogue · status</span>
+          <strong class="meeting-status" id="meeting-status">No start time reported yet</strong>
+          <span class="meeting-sub" id="meeting-sub">Watching every source; the moment any outlet reports a start time you get a top-priority push.</span>
+        </div>
+        <ol class="meeting-log" id="meeting-log"></ol>
+      </div>
       <div class="filters">
         <div class="seg" role="group" aria-label="Show" id="f-view">
           <button type="button" data-view="relevant">Relevant</button>
@@ -66,8 +74,8 @@
       <div class="card" id="push">
         <h2>Phone alerts</h2>
         <div class="seg seg-wide" role="group" aria-label="Push mode" id="push-mode">
+          <button type="button" data-mode="relevant">Everything relevant</button>
           <button type="button" data-mode="breaking">Breaking only</button>
-          <button type="button" data-mode="relevant">All relevant</button>
           <button type="button" data-mode="off">Off</button>
         </div>
         <ol class="steps">
@@ -76,7 +84,9 @@
           <li><button type="button" class="btn" id="test-push">Send a test alert</button> <span id="test-result" class="muted"></span></li>
         </ol>
         <p class="muted small" id="push-status"></p>
-        <p class="muted small">“Breaking only” pushes relevant headlines with words like agreement, walkout, boycott, final statement, عاجل, بەپەلە, plus every relevant Kurdistan Watch post. Near-duplicate stories from several outlets are pushed once.</p>
+        <h3 class="sub-h">Telegram alerts <span class="muted small">(no daily limit)</span></h3>
+        <p class="small" id="tg-status">…</p>
+        <p class="muted small"><strong>Always pushed at once, top priority:</strong> start time reported, arrivals, meeting started, ended, postponed. <strong>Everything relevant:</strong> breaking items and Kurdistan Watch within seconds; all other relevant items bundled into a digest every minute. Digests slow down only if the day's ntfy budget (≈250 messages) runs low. Near-duplicate stories are pushed once. <strong>Breaking only:</strong> skips the digests.</p>
       </div>
 
       <div class="card">

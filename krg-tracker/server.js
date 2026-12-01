@@ -14,6 +14,7 @@ import { classify, ACTOR_INFO } from './src/classify.js';
 import { detectLang } from './src/text.js';
 import { Store } from './src/store.js';
 import { Pusher } from './src/push.js';
+import { TelegramPusher } from './src/telegram.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -21,6 +22,10 @@ const PORT = Number(process.env.PORT) || 8080;
 const PASSWORD = process.env.DASHBOARD_PASSWORD || '';
 const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
 const STALE_MS = 60 * 60e3; // items first seen >60 min after publication are history, not news
+// The day the dialogue takes place (Baghdad date). Meeting-status alerts and the dashboard's
+// meeting card only consider items from this day.
+const MEETING_DATE = process.env.MEETING_DATE || '2026-12-01';
+const baghdadDate = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
 // Optional: SOURCES_JSON=/path/to/sources.json replaces the built-in list (same fields as src/sources.js).
 const SOURCES = process.env.SOURCES_JSON ? JSON.parse(readFileSync(process.env.SOURCES_JSON, 'utf8')) : DEFAULT_SOURCES;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -36,7 +41,16 @@ const pusher = new Pusher({
   topic: NTFY_TOPIC,
   token: process.env.NTFY_TOKEN,
   dashboardUrl: PUBLIC_URL,
-  mode: ['breaking', 'relevant', 'off'].includes(process.env.PUSH_MODE) ? process.env.PUSH_MODE : 'breaking',
+  mode: ['breaking', 'relevant', 'off'].includes(process.env.PUSH_MODE) ? process.env.PUSH_MODE : 'relevant',
+  dailyLimit: Number(process.env.NTFY_DAILY_LIMIT) || 240,
+  log,
+});
+const tg = new TelegramPusher({
+  token: process.env.TELEGRAM_BOT_TOKEN,
+  chatIds: (process.env.TELEGRAM_CHAT_ID || '').split(','),
+  password: PASSWORD,
+  apiBase: process.env.TELEGRAM_API_BASE || 'https://api.telegram.org',
+  mode: pusher.mode,
   log,
 });
 const startedAt = Date.now();
@@ -88,6 +102,8 @@ function ingest(st, raws) {
       priority: !!st.src.priority,
       relevant: c.relevant,
       breaking: c.breaking,
+      meeting: c.meeting && baghdadDate(published ?? now) === MEETING_DATE ? c.meeting : null,
+      meetingTime: c.meetingTime,
       matched: c.matched,
       actors: c.actors,
       toneActor: c.toneActor,
@@ -98,7 +114,7 @@ function ingest(st, raws) {
     if (!res) return;
     if (res.added) {
       added.push(item);
-      if (!backlog) pusher.consider(item, res.tokens);
+      if (!backlog) { pusher.consider(item, res.tokens); tg.consider(item); }
     } else if (res.merged) merged.push(res.merged);
   });
   st.maxSeq = maxSeq;
@@ -111,6 +127,10 @@ function ingest(st, raws) {
     st.newToday += live.length;
     st.lastNewAt = now;
     for (const it of live) log(`NEW ${it.relevant ? (it.breaking ? '[BREAKING]' : '[relevant]') : '[other]'} ${it.sourceName}: ${it.title.slice(0, 100)}`);
+  }
+  // One greppable line per meeting-status item (live, or already published today when we started).
+  for (const it of added) {
+    if (it.meeting) log(`MEETING ${it.meeting.toUpperCase()}${it.meetingTime ? ` time="${it.meetingTime}"` : ''}${it.backlog ? ' (already published)' : ''} | ${it.sourceName} | ${it.title.slice(0, 160)} | ${it.link}`);
   }
   st.total += added.length;
   if (added.length) broadcast('items', added);
@@ -164,7 +184,7 @@ function broadcast(event, data) {
 }
 
 function settings() {
-  return { push: pusher.status(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
+  return { push: pusher.status(), telegram: tg.status(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
 }
 
 function initPayload() {
@@ -218,21 +238,24 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (['breaking', 'relevant', 'off'].includes(body.pushMode)) {
       pusher.mode = body.pushMode;
+      tg.mode = body.pushMode;
       log(`push mode -> ${pusher.mode}`);
     }
     broadcast('settings', settings());
     return json(res, 200, settings());
   }
   if (url.pathname === '/api/test-push' && req.method === 'POST') {
-    const ok = await pusher.publish({
+    const ntfyOk = await pusher.publish({
       title: 'KRG Tracker · test',
-      message: 'Push alerts are working. Breaking Baghdad–Erbil items will arrive like this.',
+      message: 'Push alerts are working. Start time, arrivals, meeting start/end and relevant news will arrive like this.',
       click: PUBLIC_URL || undefined,
       priority: 4,
       tags: ['white_check_mark'],
     });
+    const telegram = tg.enabled ? await tg.test() : null;
     broadcast('settings', settings());
-    return json(res, ok ? 200 : 502, { ok, error: pusher.lastError });
+    const ok = ntfyOk || !!telegram?.ok;
+    return json(res, ok ? 200 : 502, { ok, ntfy: { ok: ntfyOk, error: ntfyOk ? null : pusher.lastError }, telegram });
   }
 
   // static files

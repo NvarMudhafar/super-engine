@@ -1,8 +1,14 @@
 # KRG Meeting Tracker
 
 A live news tracker and dashboard for the **Baghdad–Erbil national dialogue** (1 Dec 2026). It polls
-28 Kurdish, Iraqi, international and Telegram sources every 10–120 seconds. It shows each new
-headline on the dashboard the moment it is seen and pushes breaking items to your phone.
+49 sources every 10–120 seconds: 20 Telegram channels plus Kurdish, Iraqi, Arab and international
+outlets. It shows each new headline on the dashboard the moment it is seen and pushes every relevant
+item to your phone.
+
+- **Meeting status**: a card at the top of the feed. The moment any source reports the **start time**
+  ("الساعة الحادية عشرة", "11 am", "کاتژمێر 11"), an arrival, that the meeting **started**, **ended** or
+  was **postponed**, you get a top-priority push with the time and the headline. An underway meeting
+  shows a running timer.
 
 - **Feed**: English, Arabic and Kurdish (Sorani and Kurmanji) headlines as published, newest first, in Baghdad time.
   Filters: *Relevant* / *Breaking* / *Everything*, by language, by source type, and free text.
@@ -13,9 +19,10 @@ headline on the dashboard the moment it is seen and pushes breaking items to you
   - the latest three headlines
   - a stance (conciliatory / hardline / mixed), read from headline wording and attributed to whoever the
     headline names first. Tap a stance to override it.
-- **Phone alerts** via the free [ntfy](https://ntfy.sh) app. "Breaking only" (the default) pushes relevant
-  headlines with outcome or escalation words (agreement, walkout, boycott, final statement, عاجل, بەپەلە…),
-  plus every relevant Kurdistan Watch post. Duplicates from several outlets are pushed once.
+- **Phone alerts** via the free [ntfy](https://ntfy.sh) app. Meeting-status alerts go out immediately at
+  top priority. With "Everything relevant" (the default), breaking items and Kurdistan Watch posts arrive within
+  seconds, and all other relevant items come in a digest every minute. Digests slow down only if the
+  day's ntfy budget (~250 messages without an account) runs low. Duplicates from several outlets are pushed once.
 - **Sources panel**: a live health check for every source (OK / Retrying / Stale), so you know if a feed stops.
 
 ## Deploy on Render (free, ~5 minutes)
@@ -41,17 +48,38 @@ ever does put it to sleep, opening the link wakes it in about 30–60 seconds.
 4. Tap **Send a test alert** on the dashboard.
 
 Breaking alerts use ntfy's highest priority. On Android you can let that priority override Do Not Disturb.
-Anonymous use of ntfy.sh allows about 250 messages a day, which is plenty in "Breaking only" mode. Switch to
-"All relevant" only for short stretches.
+Anonymous use of ntfy.sh allows about 250 messages a day. The tracker budgets for that: meeting-status and
+breaking alerts always go out, and digests stretch from 1 minute to 3, 8 and then 20 minutes as the budget is used.
+
+## Telegram alerts (recommended, no daily limit)
+
+ntfy.sh's free tier allows 250 messages a day **per IP address**, and Render's free servers share IP addresses
+with other apps, so someone else can use up the quota. A Telegram bot has no such limit:
+
+1. In Telegram, open **@BotFather**, send `/newbot`, and pick a name and a username. Copy the token it gives you.
+2. Render → your `krg-tracker` service → **Environment** → add `TELEGRAM_BOT_TOKEN` = the token → **Save**. It redeploys in about a minute.
+3. Open your new bot in Telegram and **send your dashboard password** as a message. It replies "✅ Connected".
+
+You then get:
+- start time, arrivals, start, end and postponement, each as its own message
+- breaking items and Kurdistan Watch posts individually
+- every other relevant headline in bundles every 20 seconds
+
+Alternatively, keep ntfy but give it its own quota: sign up at ntfy.sh, create an access token (Account →
+Access tokens) and set `NTFY_TOKEN`.
 
 ## Settings (environment variables)
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `DASHBOARD_PASSWORD` | — | Password for the dashboard (any username). Strongly recommended. |
-| `PUSH_MODE` | `breaking` | `breaking`, `relevant` or `off`. Also switchable live on the dashboard. |
+| `PUSH_MODE` | `relevant` | `relevant`, `breaking` or `off`. Also switchable live on the dashboard. |
+| `MEETING_DATE` | `2026-12-01` | Baghdad date of the dialogue. Meeting-status alerts only fire for items from this day. |
+| `NTFY_DAILY_LIMIT` | `240` | Push budget per day. Digests slow down as it is used up. Raise it if you have an ntfy plan. |
 | `NTFY_TOPIC` | derived from password | Use your own ntfy topic name. |
-| `NTFY_SERVER` / `NTFY_TOKEN` | `https://ntfy.sh` / — | For a self-hosted ntfy or an ntfy account. |
+| `NTFY_SERVER` / `NTFY_TOKEN` | `https://ntfy.sh` / — | For a self-hosted ntfy or an ntfy account (own quota instead of the shared IP's). |
+| `TELEGRAM_BOT_TOKEN` | — | Enables Telegram alerts (see above). |
+| `TELEGRAM_CHAT_ID` | — | Optional: chat ids to send to without the password handshake. |
 | `SOURCES_JSON` | — | Path to a JSON file that replaces the built-in source list. |
 
 ## Customize

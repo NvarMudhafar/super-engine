@@ -107,3 +107,51 @@ test('Google News parser strips the " - Outlet" suffix', () => {
   assert.equal(it.via, 'Reuters');
   assert.equal(it.summary, '');
 });
+
+// ── Meeting status ─────────────────────────────────────────────────────────
+
+import { extractTime } from '../src/classify.js';
+
+test('start time reported (English, Arabic, Sorani)', () => {
+  const cases = [
+    ['Baghdad national dialogue set to begin at 11 am with Kurdish leaders', '11 am'],
+    ['انطلاق الحوار الوطني بين بغداد وأربيل الساعة الحادية عشرة صباحاً', 'الساعة الحادية عشرة صباحاً'],
+    ['الحوار الوطني بين بغداد وأربيل يبدأ الساعة ١١:٠٠', 'الساعة 11:00'],
+    ['گفتوگۆی نیشتمانی لە بەغدا کاتژمێر 11 دەست پێدەکات', 'کاتژمێر 11'],
+  ];
+  for (const [title, time] of cases) {
+    const c = classify({ title });
+    assert.equal(c.meeting, 'schedule', title);
+    assert.equal(c.meetingTime, time, title);
+  }
+});
+
+test('meeting started / ended / postponed / arrival', () => {
+  assert.equal(classify({ title: 'Baghdad-Erbil national dialogue kicks off in Baghdad' }).meeting, 'started');
+  assert.equal(classify({ title: 'انطلاق أعمال الحوار الوطني بين بغداد وأربيل' }).meeting, 'started');
+  assert.equal(classify({ title: 'گفتوگۆی نیشتمانی لە بەغدا دەستی پێکرد' }).meeting, 'started');
+  assert.equal(classify({ title: 'National dialogue between Baghdad and Erbil concludes with joint statement' }).meeting, 'ended');
+  assert.equal(classify({ title: 'اختتام الحوار الوطني بين بغداد وأربيل' }).meeting, 'ended');
+  assert.equal(classify({ title: 'تأجيل الحوار الوطني بين بغداد وأربيل إلى الأسبوع المقبل' }).meeting, 'postponed');
+  assert.equal(classify({ title: 'Masrour Barzani arrives in Baghdad for national dialogue' }).meeting, 'arrival');
+});
+
+test('no false meeting status', () => {
+  // future tense without a time is not a start time, and never "started"
+  assert.equal(classify({ title: 'يبدأ الحوار الوطني بين بغداد وأربيل غداً' }).meeting, null);
+  assert.equal(classify({ title: 'انطلاق الحوار الوطني بين بغداد وأربيل ظهر اليوم' }).meeting, 'schedule');
+  // a clock time in the summary counts when the summary is about scheduling
+  const s = classify({ title: 'Baghdad national dialogue: Kurdish leaders gather', summary: 'The meeting is scheduled to begin at 11:30 local time.' });
+  assert.equal(s.meeting, 'schedule');
+  assert.equal(s.meetingTime, '11:30');
+  // side meetings and summary-only mentions (real headlines from 28–30 Nov)
+  assert.equal(classify({ title: 'KDP-PUK Meeting Concludes in Sulaimani With Key Decisions', summary: 'ahead of the national dialogue in Baghdad' }).meeting, null);
+  assert.equal(classify({ title: 'باجتماعه الـ303.. الإطار التنسيقي يناقش الموازنة والحوار الوطني بحضور الزيدي' }).meeting, null);
+  assert.equal(classify({ title: 'PUK President Talabani Arrives in Baghdad Ahead of Tuesday’s National Dialogue' }).meeting, 'arrival');
+  assert.equal(classify({ title: 'Masrour Barzani arrived in Baghdad' }).meeting, 'arrival');
+  // other meetings / reached-agreement wording
+  assert.equal(classify({ title: 'PUK and KDP leaders conclude high-level meeting in Slemani' }).meeting, null);
+  assert.equal(classify({ title: 'توصل بغداد وأربيل الى تفاهم بشأن الرواتب' }).meeting, null);
+  assert.equal(classify({ title: 'Real Madrid match starts at 9 pm' }).meeting, null);
+  assert.equal(extractTime('خلال الساعة المقبلة'), null);
+});

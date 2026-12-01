@@ -148,12 +148,12 @@ export const ACTORS = [
     ],
   },
   {
-    id: 'fedgov', name: 'Federal Govt', full: 'Federal government (PM Ali al-Zaidi, Oil & Finance ministries, SOMO)',
+    id: 'fedgov', name: 'Federal Govt', full: 'Federal government (PM Ali al-Zaidi, spokesman Haider al-Aboudi, Oil & Finance ministries, SOMO)',
     aliases: [
-      'zaidi', 'iraqi prime minister', 'iraqi pm', 'federal government', 'baghdad government',
+      'zaidi', 'aboudi', 'iraqi prime minister', 'iraqi pm', 'federal government', 'baghdad government',
       'iraqi government', 'oil ministry', 'finance ministry', 'somo',
-      'الزيدي', 'الحكومة الاتحادية', 'الحكومة العراقية', 'حكومة بغداد', 'وزارة النفط', 'وزارة المالية', 'سومو',
-      'زەیدی', 'حکوومەتی فیدراڵ', 'حکوومەتی عێراق', 'حکوومەتی بەغدا', 'وەزارەتی نەوت', 'وەزارەتی دارایی', 'سۆمۆ',
+      'الزيدي', 'العبودي', 'الحكومة الاتحادية', 'الحكومة العراقية', 'حكومة بغداد', 'وزارة النفط', 'وزارة المالية', 'سومو',
+      'زەیدی', 'عەبوودی', 'حکوومەتی فیدراڵ', 'حکوومەتی عێراق', 'حکوومەتی بەغدا', 'وەزارەتی نەوت', 'وەزارەتی دارایی', 'سۆمۆ',
       'zeydî', 'hikûmeta federal', 'hikûmeta iraqê',
     ],
   },
@@ -204,4 +204,70 @@ export const ACTORS = [
       'îran', 'tehran',
     ],
   },
+];
+
+// ── Meeting status (start time, arrivals, start, end, postponement) ─────────
+// Only applied to relevant items that are clearly about THE dialogue
+// (MEETING_CONTEXT), so a KDP–PUK meeting in Slemani does not trigger it.
+
+export const MEETING_CONTEXT = [
+  'national dialogue', 'dialogue', 'zaidan', 'baghdad meeting', 'baghdad talks', 'meeting in baghdad',
+  'talks in baghdad', 'baghdad summit', 'four presidencies', 'heads of the four',
+  'الحوار الوطني', 'الحوار', 'حوار', 'زيدان', 'اجتماع بغداد', 'الاجتماع في بغداد', 'اجتماع الرئاسات',
+  'الرئاسات الأربع', 'الرئاسات الاربع',
+  'گفتوگۆی نیشتمانی', 'گفتوگۆ', 'دیالۆگ', 'زەیدان', 'کۆبوونەوەی بەغدا', 'سەرۆکایەتییە چوارەکە',
+  'diyaloga niştimanî', 'diyalog', 'zeydan', 'civîna bexdayê',
+  // arrivals in Baghdad on the day are about the meeting too
+  'arrives in baghdad', 'arrived in baghdad', 'lands in baghdad', 'landed in baghdad',
+  'يصل إلى بغداد', 'وصل إلى بغداد', 'يصل الى بغداد', 'وصل الى بغداد', 'يصل بغداد', 'وصل بغداد',
+  'گەیشتە بەغدا', 'گەیشتنە بەغدا', 'gihîşt bexdayê',
+];
+
+// Time-of-day phrases that count as a reported start time even without digits.
+export const MEETING_TIMING = [
+  'noon', 'midday', 'this morning', 'this afternoon', 'this evening', 'later today', 'within hours', 'start time', 'o clock',
+  'ظهرا', 'ظهراً', 'ظهر اليوم', 'صباح اليوم', 'مساء اليوم', 'عصر اليوم', 'بعد ساعات', 'موعد انطلاق', 'موعد بدء', 'موعد عقد',
+  'نیوەڕۆ', 'ئەمڕۆ بەیانی', 'دوای چەند کاتژمێرێک', 'nîvro', 'îro sibê',
+];
+
+// A clock time or an explicit scheduling phrase → "start time reported".
+export const MEETING_SCHEDULE = [
+  'set to begin', 'set to start', 'scheduled to begin', 'scheduled to start', 'scheduled for', 'will begin at',
+  'will start at', 'begins at', 'starts at', 'start at', 'kick off at', 'kicks off at', 'convene at',
+  'to be held at', 'start time', 'o clock', 'noon', 'midday',
+  'موعد', 'الساعة', 'ظهرا', 'ظهر اليوم', 'صباح اليوم', 'مساء اليوم', 'سينطلق', 'ستنطلق', 'تنطلق', 'ينطلق',
+  'سيبدأ', 'ستبدأ', 'يبدأ', 'تبدأ', 'سيعقد', 'ستعقد', 'في تمام',
+  'کاتژمێر', 'دەست پێدەکات', 'دەستپێدەکات', 'دەست پێ دەکات', 'بەڕێوەدەچێت', 'دەبەسترێت', 'نیوەڕۆ',
+  'saet', 'dest pê dike', 'destpêdike', 'nîvro',
+];
+
+export const MEETING_ARRIVAL = [
+  'arrive', 'arrives', 'arrived', 'landed', 'lands in', 'heads to baghdad', 'head to baghdad', 'en route',
+  'وصل إلى بغداد', 'وصل الى بغداد', 'يصل إلى بغداد', 'يصل الى بغداد', 'وصول', 'يتوجه', 'تتوجه', 'متوجها',
+  'گەیشتە', 'گەیشتنە', 'دەگاتە', 'بەڕێکەوت', 'ڕۆیشت بۆ بەغدا',
+  'gihîşt', 'gihişt', 'diçe bexdayê',
+];
+
+export const MEETING_STARTED = [
+  'began', 'begins', 'has begun', 'kicked off', 'kicks off', 'underway', 'under way', 'got under way',
+  'opened', 'opens', 'started', 'commenced', 'convened', 'convenes', 'is meeting now',
+  'انطلقت', 'انطلاق أعمال', 'انطلاق اعمال', 'بدأت', 'بدء أعمال', 'افتتاح', 'انعقد', 'انعقاد',
+  'يعقد الآن', 'جارية', 'جاري',
+  'دەستی پێکرد', 'دەستیپێکرد', 'دەست پێکرا', 'دەستپێکرا', 'دەستی پێ کرد', 'بەسترا',
+  'dest pê kir', 'destpêkir', 'dest pê bû',
+];
+
+export const MEETING_ENDED = [
+  'ended', 'ends', 'concluded', 'concludes', 'wrapped up', 'wraps up', 'final statement', 'closing statement',
+  'adjourned', 'after the meeting', 'post meeting',
+  'انتهى', 'انتهت', 'انتهاء', 'اختتام', 'اختتم', 'اختتمت', 'البيان الختامي', 'بعد انتهاء',
+  'کۆتایی هات', 'کۆتایی پێهات', 'تەواو بوو', 'بەیاننامەی کۆتایی', 'ڕاگەیەندراوی کۆتایی', 'دوای کۆتایی',
+  'bi dawî bû', 'daxuyaniya dawî', 'piştî civînê',
+];
+
+export const MEETING_POSTPONED = [
+  'postpone', 'rescheduled', 'put off', 'called off', 'cancelled', 'canceled',
+  'تأجيل', 'تأجل', 'تاجيل', 'أرجئ', 'إرجاء', 'إلغاء', 'ألغي',
+  'دواخرا', 'دواخستن', 'هەڵوەشایەوە', 'هەڵوەشێندرایەوە',
+  'hate paşxistin', 'paşxistin', 'betal',
 ];

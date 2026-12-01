@@ -300,3 +300,33 @@ button { font: inherit; color: inherit; }
 .st-critical { --c: var(--critical); }
 .st-pending { --c: var(--line-strong); }
 .notes { margin: 12px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); display: grid; gap: 6px; }
+
+/* ── Meeting status card ───────────────────────────────────────────────── */
+
+.meeting {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 14px; margin-bottom: 12px; display: grid; gap: 8px;
+  box-shadow: inset 4px 0 0 var(--mc, var(--line-strong));
+}
+.meeting[data-state="schedule"] { --mc: var(--warning); }
+.meeting[data-state="started"] { --mc: var(--good); }
+.meeting[data-state="ended"] { --mc: var(--ink-2); }
+.meeting[data-state="postponed"] { --mc: var(--serious); }
+.meeting.flash { animation: mflash 1.2s ease-in-out 3; }
+@keyframes mflash { 50% { background: var(--fresh); } }
+.meeting-main { display: flex; flex-direction: column; gap: 2px; }
+.meeting-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2); font-weight: 700; }
+.meeting-status { font-size: 20px; line-height: 1.25; }
+.meeting-status .mdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--mc, var(--line-strong)); vertical-align: 1px; }
+.meeting-sub { font-size: 13px; color: var(--ink-2); }
+.meeting-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.meeting-log:empty { display: none; }
+.meeting-log li { font-size: 13px; border-top: 1px solid var(--line); padding-top: 5px; }
+.meeting-log a { text-decoration: none; }
+.meeting-log a:hover .mt { text-decoration: underline; }
+.mk { font-size: 11px; font-weight: 800; letter-spacing: 0.03em; margin-right: 6px; }
+.flag-meet { font-size: 11px; font-weight: 800; letter-spacing: 0.03em; color: var(--ink); background: color-mix(in srgb, var(--warning) 30%, transparent); padding: 1px 6px; border-radius: 4px; }
+
+.sub-h { font-size: 14px; margin-top: 14px; }
+#tg-status a { color: var(--accent); }
+.warn-text { color: var(--critical-ink); }

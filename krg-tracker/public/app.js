@@ -79,7 +79,7 @@ function insertSorted(it) {
 function passes(it) {
   const f = state.filters;
   if (f.view === 'relevant' && !(it.relevant || it.priority)) return false;
-  if (f.view === 'breaking' && !it.breaking) return false;
+  if (f.view === 'breaking' && !it.breaking && !it.meeting) return false;
   if (!f.langs.includes(it.lang)) return false;
   if (!f.groups.includes(it.group)) return false;
   if (f.q) {
@@ -118,6 +118,7 @@ function itemHTML(it) {
     <span class="src"><span class="gdot" style="background:var(--g-${it.group})" aria-hidden="true"></span>${esc(it.sourceName)}</span>
     ${it.via ? `<span>via ${esc(it.via)}</span>` : ''}
     <span class="lang">${LANG_SHORT[it.lang] || ''}</span>
+    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTime)}</bdi>` : ''}</span>` : ''}
     ${it.breaking ? '<span class="flag">⚠ BREAKING</span>' : ''}
     ${it.priority ? '<span class="flag-prio">★ Priority source</span>' : ''}
     ${lag}
@@ -212,6 +213,58 @@ function tick() {
   for (const el of document.querySelectorAll('[data-ago]')) el.textContent = agoShort(n - Number(el.dataset.ago));
   renderKpis();
   renderSourceTimes();
+  tickMeeting();
+}
+
+// ── Meeting status card ────────────────────────────────────────────────────
+
+const MEETING_KIND = {
+  schedule: { icon: '⏰', label: 'Start time' },
+  arrival: { icon: '🛬', label: 'Arrival' },
+  started: { icon: '▶', label: 'Started' },
+  ended: { icon: '⏹', label: 'Ended' },
+  postponed: { icon: '⏸', label: 'Postponed?' },
+};
+let meetingSig = '';
+let startedAt = null;
+
+function renderMeeting() {
+  const list = state.items.filter((it) => it.meeting); // ts desc
+  const latest = (k) => list.find((it) => it.meeting === k);
+  const earliest = (k) => { let e = null; for (const it of list) if (it.meeting === k) e = it; return e; };
+  const ended = latest('ended');
+  const started = earliest('started');
+  const postponed = latest('postponed');
+  const timed = list.find((it) => it.meeting === 'schedule' && it.meetingTime);
+  const sched = timed || latest('schedule');
+  const card = $('#meeting');
+  const by = (it) => `reported ${it.undated ? 'earlier' : fmtHM.format(it.ts)} by ${it.sourceName}`;
+  let st = 'waiting';
+  let status = 'No start time reported yet';
+  let sub = 'Watching every source; the moment any outlet reports a start time you get a top-priority push.';
+  if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `${by(ended)} · “${ended.title}”`; }
+  else if (started) { st = 'started'; status = 'Meeting underway'; sub = `first ${by(started)}`; }
+  else if (postponed && (!sched || postponed.ts >= sched.ts)) { st = 'postponed'; status = 'Postponed?'; sub = `${by(postponed)} · “${postponed.title}”`; }
+  else if (sched) { st = 'schedule'; status = sched.meetingTime ? `Start time: ${sched.meetingTime}` : 'Start timing reported'; sub = `${by(sched)} · “${sched.title}”`; }
+  startedAt = st === 'started' ? started.ts : null;
+  card.dataset.state = st;
+  $('#meeting-status').innerHTML = `<span class="mdot" aria-hidden="true"></span><span id="meeting-text" dir="auto">${esc(status)}</span>`;
+  $('#meeting-sub').textContent = sub;
+  $('#meeting-sub').dir = 'auto';
+  $('#meeting-log').innerHTML = list.slice(0, 6).map((it) => `<li><a href="${esc(it.link)}" target="_blank" rel="noopener">
+      <span class="mk">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTime)}</bdi>` : ''}</span>
+      <bdi class="muted">${esc(it.undated ? 'earlier' : fmtHM.format(it.ts))} · ${esc(it.sourceName)}</bdi><br>
+      <span class="mt" dir="auto" lang="${HTML_LANG[it.lang] || 'en'}">${esc(it.title)}</span></a></li>`).join('');
+  const sig = list.length ? list[0].id : '';
+  if (meetingSig && sig && sig !== meetingSig) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+  meetingSig = sig;
+  tickMeeting();
+}
+
+function tickMeeting() {
+  if (!startedAt) return;
+  const el = $('#meeting-text');
+  if (el) el.textContent = `Meeting underway · ${ago(now() - startedAt)}`;
 }
 
 // ── Stakeholders ───────────────────────────────────────────────────────────
@@ -363,10 +416,18 @@ function renderPush() {
   if (!p) return;
   $('#topic').textContent = p.topic;
   for (const b of document.querySelectorAll('#push-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === p.mode));
-  const bits = [`Server: ${p.server.replace('https://', '')}`, `${p.sent} sent since restart`];
+  const bits = [`Server: ${p.server.replace('https://', '')}`, `${p.sentToday}/${p.dailyLimit} sent today`, p.digestEverySec ? `digest every ${p.digestEverySec >= 60 ? `${p.digestEverySec / 60} min` : `${p.digestEverySec}s`}` : 'digests paused (budget)'];
+  if (p.queued) bits.push(`${p.queued} waiting for next digest`);
   if (p.lastSentAt) bits.push(`last at ${fmtHM.format(p.lastSentAt)}`);
-  if (p.lastError) bits.push(`last error: ${p.lastError}`);
   $('#push-status').textContent = bits.join(' · ');
+  if (p.lastError) $('#push-status').insertAdjacentHTML('beforeend', `<br><span class="warn-text">ntfy: ${esc(p.lastError)}</span>`);
+  const t = state.settings.telegram;
+  let tgHTML;
+  if (!t || !t.enabled) tgHTML = 'Not set up. Takes 2 minutes: create a bot with <strong>@BotFather</strong> in Telegram, add its token as <code>TELEGRAM_BOT_TOKEN</code> in Render → Environment, then send the bot your dashboard password. Keeps working even if ntfy\'s free quota runs out.';
+  else if (!t.chats) tgHTML = `Bot ${t.username ? `<a href="https://t.me/${esc(t.username)}" target="_blank" rel="noopener">@${esc(t.username)}</a>` : ''} is running. Open it in Telegram and <strong>send your dashboard password</strong> to connect.`;
+  else tgHTML = `Connected to ${t.chats} chat${t.chats === 1 ? '' : 's'}${t.username ? ` via @${esc(t.username)}` : ''} · ${t.sent} sent${t.lastSentAt ? ` · last ${fmtHM.format(t.lastSentAt)}` : ''}`;
+  if (t && t.lastError) tgHTML += `<br><span class="warn-text">${esc(t.lastError)}</span>`;
+  $('#tg-status').innerHTML = tgHTML;
 }
 
 async function post(url, body) {
@@ -433,7 +494,10 @@ $('#test-push').addEventListener('click', async (e) => {
   e.target.disabled = true;
   $('#test-result').textContent = 'Sending…';
   const r = await post('/api/test-push');
-  $('#test-result').textContent = r.ok ? 'Sent. Check your phone.' : `Failed: ${r.error || 'unknown error'}`;
+  const parts = [];
+  if (r.ntfy) parts.push(r.ntfy.ok ? 'ntfy ✓' : `ntfy ✗ (${r.ntfy.error || 'error'})`);
+  if (r.telegram) parts.push(r.telegram.ok ? 'Telegram ✓' : `Telegram ✗ (${r.telegram.error || 'error'})`);
+  $('#test-result').textContent = parts.join(' · ') || 'Failed';
   e.target.disabled = false;
 });
 $('#copy-topic').addEventListener('click', async () => {
@@ -504,6 +568,7 @@ function connect() {
     state.settings = d.settings;
     setConn('live', 'Live');
     renderFeed();
+    renderMeeting();
     renderActors();
     renderSources();
     renderNotes();
@@ -526,6 +591,7 @@ function connect() {
     if (shownLive && window.scrollY > 120) state.newAbove += shownLive;
     scheduleRender();
     scheduleActors();
+    if (items.some((i) => i.meeting)) renderMeeting();
     updateTitle();
     showNewPill();
   });

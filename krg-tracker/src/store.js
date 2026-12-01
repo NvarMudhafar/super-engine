@@ -43,7 +43,9 @@ export class Store {
     if (item.link && this.links.has(item.link)) return null;
     const key = titleN.trim();
     const tk = tokens(titleN);
-    const dup = this.findSimilar(item, key, tk);
+    let dup = this.findSimilar(item, key, tk);
+    // Never fold new meeting information (a different status or a clock time) into an older card.
+    if (dup && item.meeting && (item.meeting !== dup.meeting || (item.meetingTime && item.meetingTime !== dup.meetingTime))) dup = null;
     if (dup) {
       // An undated story (Rudaw homepage) borrows the publication time of a dated copy.
       const adoptDate = dup.undated && item.published != null;
