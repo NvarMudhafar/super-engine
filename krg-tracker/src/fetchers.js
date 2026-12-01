@@ -105,7 +105,12 @@ export function parseTelegram(body, handle) {
     if (!post) continue;
     const m = part.match(/<div class="tgme_widget_message_text js-message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
     if (!m) continue; // media-only post
-    const text = stripHtml(m[1]);
+    // Drop bare links and "Read more:" lines that channels append to every post.
+    const text = stripHtml(m[1])
+      .replace(/(?:read more|المزيد|التفاصيل|زیاتر بخوێنەوە|زیاتر)\s*[:：]?\s*https?:\/\/\S+/gi, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .trim();
     if (!text) continue;
     const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
     let title = lines[0] || text;

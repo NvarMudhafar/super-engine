@@ -350,3 +350,13 @@ button { font: inherit; color: inherit; }
   .countdown { width: 100%; flex-direction: row; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 6px 12px; }
   .cd-v { font-size: 22px; }
 }
+
+/* ── Decluttering ──────────────────────────────────────────────────────── */
+.more-filters { width: 100%; }
+.more-filters summary { cursor: pointer; font-size: 13px; color: var(--ink-2); font-weight: 600; padding: 2px 0; }
+.more-filters[open] summary { margin-bottom: 8px; }
+.more-filters .chips + .chips { margin-top: 6px; }
+@media (max-width: 1000px) {
+  .kpis .kpi:nth-child(2), .kpis .kpi:nth-child(4) { display: none; }
+  .kpis { justify-content: flex-start; gap: 22px; }
+}

@@ -44,7 +44,7 @@
 
   <main class="layout">
     <section class="col col-feed" aria-label="Live feed">
-      <div class="meeting" id="meeting" data-state="waiting">
+      <div class="meeting" id="meeting" data-state="waiting" hidden>
         <div class="meeting-main">
           <span class="meeting-label">Baghdad dialogue · status</span>
           <strong class="meeting-status" id="meeting-status">No start time reported yet</strong>
@@ -59,9 +59,12 @@
           <button type="button" data-view="breaking">Breaking</button>
           <button type="button" data-view="all">Everything</button>
         </div>
-        <div class="chips" role="group" aria-label="Languages" id="f-langs"></div>
-        <div class="chips" role="group" aria-label="Source types" id="f-groups"></div>
-        <input type="search" id="f-q" placeholder="Filter: Zaidan, نفط, بەغدا…" aria-label="Filter feed by text" dir="auto">
+        <input type="search" id="f-q" placeholder="Search: Zaidan, نفط, بەغدا…" aria-label="Filter feed by text" dir="auto">
+        <details class="more-filters">
+          <summary>Filters</summary>
+          <div class="chips" role="group" aria-label="Languages" id="f-langs"></div>
+          <div class="chips" role="group" aria-label="Source types" id="f-groups"></div>
+        </details>
       </div>
       <div class="feed-meta"><span id="feed-count"></span></div>
       <button type="button" class="newpill" id="newpill" hidden>↑ <span id="newpill-n">0</span> new</button>
@@ -71,7 +74,7 @@
     <section class="col col-actors" aria-label="Stakeholders">
       <div class="col-head">
         <h2>Stakeholder scoreboard</h2>
-        <p class="hint">Mentions and stance from the last 12 h of relevant headlines. Stance is read automatically from headline wording, attributed to whoever the headline names first. Tap a stance to set it yourself; tap through to “auto” to undo.</p>
+        <p class="hint">Last 12 h of headlines. Stance is read from headline wording; tap it to set your own.</p>
       </div>
       <div id="actors" class="actors"></div>
     </section>
@@ -95,7 +98,7 @@
         <p class="small" id="tg-status">…</p>
         <h3 class="sub-h">English translation</h3>
         <p class="small" id="tr-status">…</p>
-        <p class="muted small"><strong>Always pushed at once, top priority:</strong> start time reported, arrivals, meeting started, ended, postponed. <strong>Everything relevant:</strong> every item about the dialogue or the disputed files (oil, crossings, budget, salaries, constitution): breaking items and Kurdistan Watch within seconds, the rest bundled into a digest every minute. Off-topic Kurdistan news (markets, health, culture, forums) stays on the dashboard only; the <strong>Dialogue</strong> view shows exactly what alerts. Digests slow down only if the day's ntfy budget (≈250 messages) runs low. Near-duplicate stories are pushed once. <strong>Breaking only:</strong> skips the digests.</p>
+        <p class="muted small">Alerts cover only the dialogue and the disputed files (what the <strong>Dialogue</strong> view shows). Started, ended and arrivals alert only once two outlets confirm them.</p>
       </div>
 
       <div class="card">
