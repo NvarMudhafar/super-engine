@@ -127,8 +127,8 @@ test('start time reported (English, Arabic, Sorani)', () => {
 });
 
 test('meeting started / ended / postponed / arrival', () => {
-  assert.equal(classify({ title: 'Baghdad-Erbil national dialogue kicks off in Baghdad' }).meeting, 'started');
-  assert.equal(classify({ title: 'انطلاق أعمال الحوار الوطني بين بغداد وأربيل' }).meeting, 'started');
+  assert.equal(classify({ title: 'Baghdad-Erbil national dialogue kicked off in Baghdad' }).meeting, 'started');
+  assert.equal(classify({ title: 'انطلقت أعمال الحوار الوطني بين بغداد وأربيل' }).meeting, 'started');
   assert.equal(classify({ title: 'گفتوگۆی نیشتمانی لە بەغدا دەستی پێکرد' }).meeting, 'started');
   assert.equal(classify({ title: 'National dialogue between Baghdad and Erbil concludes with joint statement' }).meeting, 'ended');
   assert.equal(classify({ title: 'اختتام الحوار الوطني بين بغداد وأربيل' }).meeting, 'ended');
@@ -201,4 +201,13 @@ test('phone alerts only for items about the dialogue (real headlines from 1 Dec)
   // dispute words that imply Baghdad need no Baghdad word
   assert.equal(classify({ title: 'أحزاب معارضة: مكافحة التهريب يجب ألا تكون ذريعة للمساس بالحقوق الدستورية لإقليم كوردستان' }).core, true);
   assert.equal(classify({ title: 'فيديو | رئيس الوزراء يستقبل ممثلي الشركات النفطية في الإقليم بحضور براك' }).core, true);
+});
+
+test('loose wording is not a start (real posts from 1 Dec)', () => {
+  // Kurdistan24 Arabic 12:05: "...if the national dialogue underway (الجاري) in Baghdad fails"
+  assert.equal(classify({ title: '● شدد عضو البرلمان العراقي زيرك زيباري على أن حقوق إقليم كوردستان الدستورية خط أحمر، مؤكداً أن الإقليم سيلجأ إلى المحكمة الاتحادية في حال فشل الحوار الوطني الجاري في بغداد.' }).meeting, null);
+  // PUKmedia 10:32: "is held/will be held" (يعقد)
+  assert.equal(classify({ title: 'اجتماع الحوار الوطني يعقد في بغداد بمشاركة الرئيس بافل جلال طالباني' }).meeting, null);
+  assert.equal(classify({ title: 'Baghdad national dialogue begins Tuesday with Kurdish leaders' }).meeting, null);
+  assert.equal(classify({ title: 'انطلاق أعمال الحوار الوطني بين بغداد وأربيل اليوم' }).meeting, null);
 });

@@ -296,13 +296,16 @@ export const MEETING_ARRIVAL = [
 ];
 
 export const MEETING_STARTED = [
-  'began', 'begins', 'has begun', 'kicked off', 'kicks off', 'underway', 'under way', 'got under way',
-  'opened', 'opens', 'started', 'commenced', 'convened', 'convenes', 'is meeting now',
-  'انطلقت', 'انطلاق أعمال', 'انطلاق اعمال', 'بدأت', 'بدء أعمال', 'افتتاح', 'انعقد', 'انعقاد',
-  'يعقد الآن', 'جارية', 'جاري',
+  // Past/perfect forms only: present tense ("begins", "kicks off") and nouns ("انطلاق أعمال",
+  // "افتتاح") are often future in headlines, and "الجاري" ("ongoing") is used loosely.
+  'began', 'has begun', 'have begun', 'kicked off', 'got under way', 'got underway', 'is under way', 'is underway',
+  'started', 'commenced', 'convened', 'is meeting now',
+  '^انطلقت أعمال', '^انطلقت اعمال', '^بدأت أعمال', '^بدأت اعمال', '^انطلق الحوار', '^بدأ الحوار', '^انعقد', '^انعقدت',
+  '^وانطلقت', '^وبدأت', '^وبدأ الحوار',
+  'يعقد الآن', 'تعقد الآن',
   'دەستی پێکرد', 'دەستیپێکرد', 'دەست پێکرا', 'دەستپێکرا', 'دەستی پێ کرد', 'بەسترا',
-  'dest pê kir', 'destpêkir', 'dest pê bû',
-];
+  'dest pê kir', 'destpêkir',
+]
 
 export const MEETING_ENDED = [
   'ended', 'ends', 'concluded', 'concludes', 'wrapped up', 'wraps up', 'final statement', 'closing statement',

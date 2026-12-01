@@ -5,6 +5,10 @@ A live news tracker and dashboard for the **Baghdad–Erbil national dialogue** 
 outlets. It shows each new headline on the dashboard the moment it is seen and pushes every relevant
 item to your phone.
 
+- **Accuracy rule**: "started", "ended" and "postponed" alert only after **two independent outlets** report them
+  (language editions and Telegram channels of one outlet count once). A single report shows as "unconfirmed".
+  Start-time and arrival alerts name their source ("per Kurdistan24"). Only explicit past-tense wording counts as a
+  start ("began", "kicked off", "انطلقت أعمال", "دەستی پێکرد"); "ongoing", "is held" and "begins" do not.
 - **Meeting status**: a card at the top of the feed. The moment any source reports the **start time**
   ("الساعة الحادية عشرة", "11 am", "کاتژمێر 11"), an arrival, that the meeting **started**, **ended** or
   was **postponed**, you get a top-priority push with the time and the headline. An underway meeting

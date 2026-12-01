@@ -119,7 +119,7 @@ function itemHTML(it) {
     <span class="src"><span class="gdot" style="background:var(--g-${it.group})" aria-hidden="true"></span>${esc(it.sourceName)}</span>
     ${it.via ? `<span>via ${esc(it.via)}</span>` : ''}
     <span class="lang">${LANG_SHORT[it.lang] || ''}</span>
-    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>` : ''}
+    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${['started', 'ended', 'postponed'].includes(it.meeting) && (state.settings?.meetingStatus?.[it.meeting] || []).length < 2 ? ' · UNCONFIRMED' : ''}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>` : ''}
     ${it.breaking ? '<span class="flag">⚠ BREAKING</span>' : ''}
     ${it.priority ? '<span class="flag-prio">★ Priority source</span>' : ''}
     ${lag}
@@ -250,30 +250,44 @@ function renderMeeting() {
   const list = state.items.filter((it) => it.meeting); // ts desc
   const latest = (k) => list.find((it) => it.meeting === k);
   const earliest = (k) => { let e = null; for (const it of list) if (it.meeting === k) e = it; return e; };
-  const ended = latest('ended');
-  const started = earliest('started');
-  const postponed = latest('postponed');
+  // Status claims count only when two independent outlets report them (server-side tally).
+  const ms = state.settings?.meetingStatus || {};
+  const outlets = (k) => ms[k] || [];
+  const confirmed = (k) => outlets(k).length >= 2;
+  const ended = confirmed('ended') && latest('ended');
+  const started = confirmed('started') && earliest('started');
+  const postponed = confirmed('postponed') && latest('postponed');
   const timed = list.find((it) => it.meeting === 'schedule' && it.meetingTime);
   const sched = timed || latest('schedule');
   const card = $('#meeting');
-  const by = (it) => `reported ${it.undated ? 'earlier' : fmtHM.format(it.ts)} by ${it.sourceName}`;
-  let st = 'waiting';
-  let status = 'No start time reported yet';
-  let sub = 'Watching every source; the moment any outlet reports a start time you get a top-priority push.';
   const headline = (it) => (it.en ? it.en.title : it.title);
-  if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `${by(ended)} · “${headline(ended)}”`; }
-  else if (started) { st = 'started'; status = 'Meeting underway'; sub = `first ${by(started)}`; }
-  else if (postponed && (!sched || postponed.ts >= sched.ts)) { st = 'postponed'; status = 'Postponed?'; sub = `${by(postponed)} · “${headline(postponed)}”`; }
-  else if (sched) { st = 'schedule'; status = sched.meetingTime ? `Start time: ${sched.meetingTimeEn || sched.meetingTime}${sched.meetingTimeEn && sched.meetingTimeEn !== sched.meetingTime ? ' (Baghdad)' : ''}` : 'Start timing reported'; sub = `${by(sched)} · “${headline(sched)}”`; }
+  const at = (it) => (it.undated ? 'earlier' : fmtHM.format(it.ts));
+  let st = 'waiting';
+  let status = 'Not started · no start time reported yet';
+  let sub = 'You get a top-priority push when an outlet reports a start time, and when two outlets confirm the meeting started or ended.';
+  if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `confirmed by ${outlets('ended').join(', ')} · first report ${at(ended)}`; }
+  else if (started) { st = 'started'; status = 'Meeting underway'; sub = `confirmed by ${outlets('started').join(', ')} · first report ${at(started)}`; }
+  else if (postponed) { st = 'postponed'; status = 'Postponed'; sub = `confirmed by ${outlets('postponed').join(', ')} · “${headline(postponed)}”`; }
+  else if (sched) {
+    st = 'schedule';
+    status = sched.meetingTime ? `Start time reported: ${sched.meetingTimeEn || sched.meetingTime}${sched.meetingTimeEn && sched.meetingTimeEn !== sched.meetingTime ? ' (Baghdad)' : ''}` : 'Start timing reported';
+    sub = `per ${sched.sourceName} at ${at(sched)} · “${headline(sched)}”`;
+  }
+  const unconfirmed = ['started', 'ended', 'postponed'].filter((k) => outlets(k).length === 1);
+  if (unconfirmed.length) sub += ` · Not confirmed: ${unconfirmed.map((k) => `“${k}” reported only by ${outlets(k)[0]}`).join('; ')}`;
   startedAt = st === 'started' ? started.ts : null;
   card.dataset.state = st;
   $('#meeting-status').innerHTML = `<span class="mdot" aria-hidden="true"></span><span id="meeting-text" dir="auto">${esc(status)}</span>`;
   $('#meeting-sub').textContent = sub;
   $('#meeting-sub').dir = 'auto';
-  $('#meeting-log').innerHTML = list.slice(0, 6).map((it) => `<li><a href="${esc(it.link)}" target="_blank" rel="noopener">
-      <span class="mk">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>
-      <bdi class="muted">${esc(it.undated ? 'earlier' : fmtHM.format(it.ts))} · ${esc(it.sourceName)}</bdi><br>
-      <span class="mt" dir="auto" lang="${it.en ? 'en' : HTML_LANG[it.lang] || 'en'}">${esc(it.en ? it.en.title : it.title)}</span></a></li>`).join('');
+  $('#meeting-log').innerHTML = list.slice(0, 6).map((it) => {
+    const strict = ['started', 'ended', 'postponed'].includes(it.meeting);
+    const label = strict && !confirmed(it.meeting) ? `${MEETING_KIND[it.meeting].label.toUpperCase()} · UNCONFIRMED` : MEETING_KIND[it.meeting].label.toUpperCase();
+    return `<li><a href="${esc(it.link)}" target="_blank" rel="noopener">
+      <span class="mk">${esc(MEETING_KIND[it.meeting].icon)} ${esc(label)}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>
+      <bdi class="muted">${esc(at(it))} · ${esc(it.sourceName)}</bdi><br>
+      <span class="mt" dir="auto" lang="${it.en ? 'en' : HTML_LANG[it.lang] || 'en'}">${esc(headline(it))}</span></a></li>`;
+  }).join('');
   const sig = list.length ? list[0].id : '';
   if (meetingSig && sig && sig !== meetingSig) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
   meetingSig = sig;
@@ -653,6 +667,7 @@ function connect() {
   es.addEventListener('settings', (e) => {
     state.settings = JSON.parse(e.data);
     renderPush();
+    renderMeeting();
   });
 }
 

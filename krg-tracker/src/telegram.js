@@ -8,12 +8,13 @@
 // TELEGRAM_CHAT_ID (comma-separated) can be set to skip the handshake.
 
 const KIND = {
-  schedule: '⏰ START TIME REPORTED',
-  started: '▶️ MEETING HAS STARTED',
+  schedule: '⏰ START TIME',
+  started: '▶️ MEETING STARTED',
   ended: '⏹ MEETING ENDED',
-  postponed: '⏸ MEETING POSTPONED?',
+  postponed: '⏸ MEETING POSTPONED',
   arrival: '🛬 ARRIVAL',
 };
+const STRICT = new Set(['started', 'ended', 'postponed']);
 const h = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 export class TelegramPusher {
@@ -81,20 +82,21 @@ export class TelegramPusher {
   consider(item) {
     if (!this.enabled || this.mode === 'off' || item.backlog || !(item.relevant || item.priority)) return;
     const link = `<a href="${h(item.link)}">${h(item.sourceName)}${item.via ? ` via ${h(item.via)}` : ''}</a>`;
-    if (item.meeting) {
+    if (item.meeting && (!STRICT.has(item.meeting) || item.meetingConfirmed)) {
       const key = `${item.meeting}|${item.meetingTime || ''}`;
       if (Date.now() - (this.meetingKeys.get(key) || 0) > 2 * 3600e3) {
         this.meetingKeys.set(key, Date.now());
-        this.queue.unshift({ text: `<b>${KIND[item.meeting]}${item.meetingTimeEn || item.meetingTime ? ` · ${h(item.meetingTimeEn || item.meetingTime)}` : ''}</b>\n\n${this.body(item)}\n— ${link}`, preview: true });
+        const who = item.meetingConfirmed ? `confirmed by ${item.meetingConfirmed.join(', ')}` : `per ${item.sourceName}`;
+        this.queue.unshift({ text: `<b>${KIND[item.meeting]}${item.meetingTimeEn || item.meetingTime ? ` ${h(item.meetingTimeEn || item.meetingTime)}` : ''}</b> · ${h(who)}\n\n${this.body(item)}\n— ${link}`, preview: true });
         return;
       }
     }
     if (!item.core) return; // only items about the dialogue / disputed files
     if (!this.langs.includes(item.lang)) return;
     if (item.breaking || item.priority) {
-      this.queue.push({ text: `${item.breaking ? '🚨 <b>BREAKING</b>\n' : '★ '}${this.body(item, true)}\n— ${link}`, preview: true });
+      this.queue.push({ text: `${STRICT.has(item.meeting) ? `<b>UNCONFIRMED ${item.meeting.toUpperCase()} REPORT</b> (one outlet)\n` : item.breaking ? '🚨 <b>BREAKING</b>\n' : '★ '}${this.body(item, true)}\n— ${link}`, preview: true });
     } else if (this.mode === 'relevant') {
-      this.pending.push(`• ${h(item.en ? item.en.title : item.title)} — ${link}`);
+      this.pending.push(`• ${STRICT.has(item.meeting) ? '(unconfirmed) ' : ''}${h(item.en ? item.en.title : item.title)} — ${link}`);
     }
   }
 

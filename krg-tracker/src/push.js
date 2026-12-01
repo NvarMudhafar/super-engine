@@ -2,11 +2,19 @@ import { jaccard } from './text.js';
 
 const LANG_LABEL = { en: 'EN', ar: 'AR', ku: 'KU' };
 const MEETING_LABEL = {
-  schedule: { title: '⏰ START TIME REPORTED', tag: 'alarm_clock' },
-  started: { title: '▶️ MEETING HAS STARTED', tag: 'arrow_forward' },
+  schedule: { title: '⏰ START TIME', tag: 'alarm_clock' },
+  started: { title: '▶️ MEETING STARTED', tag: 'arrow_forward' },
   ended: { title: '⏹ MEETING ENDED', tag: 'stop_button' },
-  postponed: { title: '⏸ MEETING POSTPONED?', tag: 'warning' },
+  postponed: { title: '⏸ MEETING POSTPONED', tag: 'warning' },
   arrival: { title: '🛬 ARRIVAL', tag: 'airplane' },
+};
+// Status claims need two outlets (server.js sets meetingConfirmed); start time and arrivals are attributed.
+const STRICT = new Set(['started', 'ended', 'postponed']);
+const meetingTitle = (it) => {
+  const lab = MEETING_LABEL[it.meeting];
+  const time = it.meetingTimeEn || it.meetingTime;
+  const who = it.meetingConfirmed ? `confirmed by ${it.meetingConfirmed.join(', ')}` : `per ${it.sourceName}`;
+  return `${lab.title}${time ? ` ${time}` : ''} · ${who}`;
 };
 
 /**
@@ -58,7 +66,7 @@ export class Pusher {
   consider(item, tokens) {
     if (this.mode === 'off' || item.backlog || !(item.relevant || item.priority)) return;
     const now = Date.now();
-    if (item.meeting) {
+    if (item.meeting && (!STRICT.has(item.meeting) || item.meetingConfirmed)) {
       const key = `${item.meeting}|${item.meetingTime || ''}`;
       if (now - (this.meetingKeys.get(key) || 0) > 2 * 3600e3) {
         this.meetingKeys.set(key, now);
@@ -91,7 +99,7 @@ export class Pusher {
       const it = this.meetingQ.shift();
       const lab = MEETING_LABEL[it.meeting];
       await this.publish({
-        title: `${lab.title}${it.meetingTimeEn || it.meetingTime ? ` · ${it.meetingTimeEn || it.meetingTime}` : ''}`,
+        title: meetingTitle(it),
         message: `${it.en ? `${it.en.title}\n(${it.title})` : it.title}\n— ${it.sourceName}${it.via ? ` via ${it.via}` : ''}`,
         click: it.link,
         priority: 5,
@@ -107,7 +115,7 @@ export class Pusher {
       if (batch.length === 1) {
         const it = batch[0];
         await this.publish({
-          title: `${it.breaking ? 'BREAKING · ' : ''}${it.sourceName} · ${LANG_LABEL[it.lang] || ''}`.trim(),
+          title: `${STRICT.has(it.meeting) ? `UNCONFIRMED ${it.meeting.toUpperCase()} REPORT · ` : it.breaking ? 'BREAKING · ' : ''}${it.sourceName} · ${LANG_LABEL[it.lang] || ''}`.trim(),
           message: it.en ? `${it.en.title}\n\n${it.en.summary.slice(0, 200)}\n\n(${it.title})`.replace(/\n\n\n\n/, '\n\n') : it.summary ? `${it.title}\n\n${it.summary.slice(0, 200)}` : it.title,
           click: it.link,
           priority: it.breaking ? 5 : 4,
@@ -131,7 +139,7 @@ export class Pusher {
       if (batch.length === 1) {
         const it = batch[0];
         await this.publish({
-          title: `${it.sourceName} · ${LANG_LABEL[it.lang] || ''}`,
+          title: `${STRICT.has(it.meeting) ? `UNCONFIRMED ${it.meeting.toUpperCase()} REPORT · ` : ''}${it.sourceName} · ${LANG_LABEL[it.lang] || ''}`,
           message: it.en ? `${it.en.title}\n\n(${it.title})` : it.summary ? `${it.title}\n\n${it.summary.slice(0, 160)}` : it.title,
           click: it.link,
           priority: 3,
@@ -150,7 +158,7 @@ export class Pusher {
   }
 
   lines(batch, max) {
-    const out = batch.slice(0, max).map((b) => `• [${b.sourceName}] ${(b.en ? b.en.title : b.title).slice(0, 180)}`).join('\n');
+    const out = batch.slice(0, max).map((b) => `• [${b.sourceName}]${STRICT.has(b.meeting) ? ' (unconfirmed)' : ''} ${(b.en ? b.en.title : b.title).slice(0, 180)}`).join('\n');
     return (batch.length > max ? `${out}\n…and ${batch.length - max} more on the dashboard` : out).slice(0, 3800);
   }
 

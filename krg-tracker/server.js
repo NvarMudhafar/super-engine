@@ -61,6 +61,37 @@ if (process.env.PUSH_LANGS) {
 }
 const startedAt = Date.now();
 
+// ── Meeting status confirmation ─────────────────────────────────────────────
+// "Started", "ended" and "postponed" are claims about the meeting, so they only
+// alert once two independent outlets report them. Language editions and Telegram
+// channels of one outlet (Kurdistan24 Arabic/Sorani/English…) count as one.
+const STRICT = new Set(['started', 'ended', 'postponed']);
+const FAMILIES = [
+  [/kurdistan ?24|كوردستان ?24|k24/i, 'Kurdistan24'], [/rudaw|رووداو|روداو/i, 'Rudaw'], [/shafaq|شفق/i, 'Shafaq'],
+  [/baghdad ?today|بغداد اليوم/i, 'Baghdad Today'], [/pukmedia/i, 'PUKmedia'], [/964/, '964'], [/المعلومة|maalomah/i, 'Al-Maalomah'],
+  [/الحدث|hadath/i, 'Al Hadath'], [/^العربية|al arabiya/i, 'Al Arabiya'], [/الجزيرة|jazeera/i, 'Al Jazeera'],
+  [/الشرق للأخبار|asharq news/i, 'Asharq News'], [/الشرق الأوسط|aawsat|asharq al/i, 'Asharq Al-Awsat'],
+  [/الأناضول|anadolu/i, 'Anadolu'], [/basnews|باسنیوز|باسنيوز/i, 'BasNews'], [/kurdistan watch/i, 'Kurdistan Watch'],
+];
+const outletOf = (name) => { for (const [re, f] of FAMILIES) if (re.test(name)) return f; return String(name).replace(/\s*\(TG\)\s*/i, '').trim(); };
+const statusReports = new Map(); // kind -> Map(outlet -> sourceName)
+const statusAlerted = new Set();
+
+/** Record an outlet reporting a status; returns true when this report confirms it (2nd outlet, live). */
+function confirmStatus(kind, sourceName, live) {
+  if (!STRICT.has(kind)) return false;
+  const m = statusReports.get(kind) || new Map();
+  statusReports.set(kind, m);
+  m.set(outletOf(sourceName), sourceName);
+  if (m.size >= 2 && live && !statusAlerted.has(kind)) {
+    statusAlerted.add(kind);
+    log(`MEETING ${kind.toUpperCase()} CONFIRMED by ${[...m.keys()].join(', ')}`);
+    return true;
+  }
+  return false;
+}
+const meetingStatus = () => Object.fromEntries([...statusReports].map(([k, m]) => [k, [...m.keys()]]));
+
 // ── Polling ──────────────────────────────────────────────────────────────────
 
 const states = SOURCES.map((src) => ({
@@ -72,6 +103,7 @@ function ingest(st, raws) {
   const now = Date.now();
   const added = [];
   const merged = [];
+  let statusChanged = false;
   let maxSeq = st.maxSeq;
   raws.forEach((r, i) => {
     if (!r.title) return;
@@ -120,6 +152,14 @@ function ingest(st, raws) {
     };
     const res = store.add(item, c.titleN);
     if (!res) return;
+    if (item.meeting && STRICT.has(item.meeting)) {
+      const target = res.merged && res.merged.meeting === item.meeting ? res.merged : item;
+      if (confirmStatus(item.meeting, item.sourceName, !backlog)) {
+        target.meetingConfirmed = [...statusReports.get(item.meeting).keys()];
+        if (target !== item) { pusher.consider(target); tg.consider(target); }
+      }
+      statusChanged = true;
+    }
     if (res.added) {
       added.push(item);
       const deliver = () => { if (!backlog) { pusher.consider(item, res.tokens); tg.consider(item); } };
@@ -149,6 +189,7 @@ function ingest(st, raws) {
   st.total += added.length;
   if (added.length) broadcast('items', added);
   if (merged.length) broadcast('update', merged);
+  if (statusChanged) broadcast('settings', settings());
 }
 
 async function poll(st) {
@@ -198,7 +239,7 @@ function broadcast(event, data) {
 }
 
 function settings() {
-  return { push: pusher.status(), telegram: tg.status(), translate: translator.status(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
+  return { push: pusher.status(), telegram: tg.status(), translate: translator.status(), meetingStatus: meetingStatus(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
 }
 
 function initPayload() {

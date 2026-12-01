@@ -53,10 +53,13 @@ export function compileTerms(terms) {
   const seen = new Set();
   const out = [];
   for (const raw of terms) {
-    const n = normalize(raw).trim();
+    // A leading "^" makes an Arabic-script term match only at the start of a word
+    // (so "بدأ الحوار" = "began" does not match inside "يبدأ الحوار" = "begins").
+    const wordStart = raw.startsWith('^');
+    const n = normalize(wordStart ? raw.slice(1) : raw).trim();
     if (!n || seen.has(n)) continue;
     seen.add(n);
-    out.push({ raw, needle: LATIN_TERM.test(n) ? ` ${n}` : n });
+    out.push({ raw: wordStart ? raw.slice(1) : raw, needle: LATIN_TERM.test(n) || wordStart ? ` ${n}` : n });
   }
   return out;
 }
