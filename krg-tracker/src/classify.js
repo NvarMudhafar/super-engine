@@ -41,6 +41,35 @@ export function extractTime(text) {
   return null;
 }
 
+// Spelled-out Arabic hour words (longest first so "الثانية عشرة" beats "الثانية").
+const AR_HOURS = [
+  ['الحادية عشرة', 11], ['الحادية عشر', 11], ['الثانية عشرة', 12], ['الثانية عشر', 12], ['الأولى', 1], ['الاولى', 1],
+  ['الواحدة', 1], ['الثانية', 2], ['الثالثة', 3], ['الرابعة', 4], ['الخامسة', 5], ['السادسة', 6], ['السابعة', 7],
+  ['الثامنة', 8], ['التاسعة', 9], ['العاشرة', 10],
+];
+
+/** "الساعة الحادية عشرة صباحاً" → "11 a.m.", "کاتژمێر 2ی دوانیوەڕۆ" → "2 p.m.", "11:30" → "11:30". */
+export function timeToEnglish(t) {
+  if (!t) return null;
+  const s = asciiDigits(t);
+  if (/^[\x00-\x7F]*$/.test(s)) return s.replace(/\s+/g, ' ').trim(); // already English/digits
+  let h = null;
+  let m = 0;
+  const d = s.match(/(\d{1,2})(?:[:.](\d{2}))?/);
+  if (d) { h = Number(d[1]); m = d[2] ? Number(d[2]) : 0; } else {
+    for (const [w, n] of AR_HOURS) if (s.includes(w)) { h = n; break; }
+  }
+  if (h == null) return null;
+  if (/والنصف/.test(s)) m = 30;
+  else if (/والربع/.test(s)) m = 15;
+  else if (/(?:إلا|الا) ربعا/.test(s)) { h -= 1; m = 45; }
+  let period = '';
+  if (/صباح|بەیانی/.test(s)) period = 'a.m.';
+  else if (/ظهر|نیوەڕۆ|دوانیوەڕۆ|عصر|مساء|ئێوارە/.test(s)) period = h === 12 ? 'noon' : 'p.m.';
+  const hm = m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`;
+  return period === 'noon' && !m ? '12 noon' : `${hm}${period ? ` ${period}` : m ? '' : ':00'}`.trim();
+}
+
 /**
  * Meeting status, judged on the HEADLINE (the headline must be about the Baghdad
  * dialogue; side meetings such as KDP–PUK in Slemani don't count):
@@ -61,7 +90,7 @@ function meetingStatus(relevant, title, summary) {
   else if (time || findTerms(M_TIMING, titleN).length) meeting = 'schedule';
   else if (findTerms(M_START, titleN).length) meeting = 'started';
   else if (findTerms(M_ARR, titleN).length) meeting = 'arrival';
-  return { meeting, meetingTime: meeting ? time : null };
+  return { meeting, meetingTime: meeting ? time : null, meetingTimeEn: meeting ? timeToEnglish(time) : null };
 }
 
 export const ACTOR_INFO = L.ACTORS.map(({ id, name, full }) => ({ id, name, full }));
@@ -115,7 +144,7 @@ export function classify({ title = '', summary = '' }) {
   const tone = conc > hard ? 1 : hard > conc ? -1 : 0;
 
   const matched = [...new Set([...strong, ...brk, ...fed, ...topic].map((h) => h.term))].slice(0, 6);
-  const { meeting, meetingTime } = meetingStatus(relevant, cleanTitle, cleanSummary);
+  const { meeting, meetingTime, meetingTimeEn } = meetingStatus(relevant, cleanTitle, cleanSummary);
 
-  return { relevant, breaking, actors, toneActor, tone, matched, titleN, meeting, meetingTime };
+  return { relevant, breaking, actors, toneActor, tone, matched, titleN, meeting, meetingTime, meetingTimeEn };
 }

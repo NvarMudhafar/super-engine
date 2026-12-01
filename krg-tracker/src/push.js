@@ -89,8 +89,8 @@ export class Pusher {
       const it = this.meetingQ.shift();
       const lab = MEETING_LABEL[it.meeting];
       await this.publish({
-        title: `${lab.title}${it.meetingTime ? ` · ${it.meetingTime}` : ''}`,
-        message: `${it.title}\n— ${it.sourceName}${it.via ? ` via ${it.via}` : ''}`,
+        title: `${lab.title}${it.meetingTimeEn || it.meetingTime ? ` · ${it.meetingTimeEn || it.meetingTime}` : ''}`,
+        message: `${it.en ? `${it.en.title}\n(${it.title})` : it.title}\n— ${it.sourceName}${it.via ? ` via ${it.via}` : ''}`,
         click: it.link,
         priority: 5,
         tags: [lab.tag],
@@ -106,7 +106,7 @@ export class Pusher {
         const it = batch[0];
         await this.publish({
           title: `${it.breaking ? 'BREAKING · ' : ''}${it.sourceName} · ${LANG_LABEL[it.lang] || ''}`.trim(),
-          message: it.summary ? `${it.title}\n\n${it.summary.slice(0, 200)}` : it.title,
+          message: it.en ? `${it.en.title}\n\n${it.en.summary.slice(0, 200)}\n\n(${it.title})`.replace(/\n\n\n\n/, '\n\n') : it.summary ? `${it.title}\n\n${it.summary.slice(0, 200)}` : it.title,
           click: it.link,
           priority: it.breaking ? 5 : 4,
           tags: [it.breaking ? 'rotating_light' : 'star'],
@@ -130,7 +130,7 @@ export class Pusher {
         const it = batch[0];
         await this.publish({
           title: `${it.sourceName} · ${LANG_LABEL[it.lang] || ''}`,
-          message: it.summary ? `${it.title}\n\n${it.summary.slice(0, 160)}` : it.title,
+          message: it.en ? `${it.en.title}\n\n(${it.title})` : it.summary ? `${it.title}\n\n${it.summary.slice(0, 160)}` : it.title,
           click: it.link,
           priority: 3,
           tags: ['newspaper'],
@@ -148,7 +148,7 @@ export class Pusher {
   }
 
   lines(batch, max) {
-    const out = batch.slice(0, max).map((b) => `• [${b.sourceName}] ${b.title.slice(0, 180)}`).join('\n');
+    const out = batch.slice(0, max).map((b) => `• [${b.sourceName}] ${(b.en ? b.en.title : b.title).slice(0, 180)}`).join('\n');
     return (batch.length > max ? `${out}\n…and ${batch.length - max} more on the dashboard` : out).slice(0, 3800);
   }
 

@@ -15,6 +15,7 @@ import { detectLang } from './src/text.js';
 import { Store } from './src/store.js';
 import { Pusher } from './src/push.js';
 import { TelegramPusher } from './src/telegram.js';
+import { Translator } from './src/translate.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -53,6 +54,7 @@ const tg = new TelegramPusher({
   mode: pusher.mode,
   log,
 });
+const translator = new Translator({ log, langs: (process.env.TRANSLATE_LANGS || 'ar').split(',').map((x) => x.trim()) });
 const startedAt = Date.now();
 
 // ── Polling ──────────────────────────────────────────────────────────────────
@@ -104,6 +106,7 @@ function ingest(st, raws) {
       breaking: c.breaking,
       meeting: c.meeting && baghdadDate(published ?? now) === MEETING_DATE ? c.meeting : null,
       meetingTime: c.meetingTime,
+      meetingTimeEn: c.meetingTimeEn,
       matched: c.matched,
       actors: c.actors,
       toneActor: c.toneActor,
@@ -114,7 +117,13 @@ function ingest(st, raws) {
     if (!res) return;
     if (res.added) {
       added.push(item);
-      if (!backlog) { pusher.consider(item, res.tokens); tg.consider(item); }
+      const deliver = () => { if (!backlog) { pusher.consider(item, res.tokens); tg.consider(item); } };
+      if (translator.wants(item)) {
+        // Live items jump the queue; their push waits up to 10 s for the English version.
+        const done = translator.request(item, { urgent: !backlog });
+        done.then((ok) => { if (ok) broadcast('update', [item]); });
+        if (backlog) deliver(); else Promise.race([done, new Promise((r) => setTimeout(r, 10000))]).then(deliver);
+      } else deliver();
     } else if (res.merged) merged.push(res.merged);
   });
   st.maxSeq = maxSeq;
@@ -184,7 +193,7 @@ function broadcast(event, data) {
 }
 
 function settings() {
-  return { push: pusher.status(), telegram: tg.status(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
+  return { push: pusher.status(), telegram: tg.status(), translate: translator.status(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
 }
 
 function initPayload() {

@@ -84,7 +84,7 @@ function passes(it) {
   if (!f.groups.includes(it.group)) return false;
   if (f.q) {
     const q = f.q.trim().toLowerCase();
-    if (q && !`${it.title} ${it.summary} ${it.sourceName}`.toLowerCase().includes(q)) return false;
+    if (q && !`${it.title} ${it.summary} ${it.sourceName} ${it.en ? `${it.en.title} ${it.en.summary}` : ''}`.toLowerCase().includes(q)) return false;
   }
   return true;
 }
@@ -118,14 +118,18 @@ function itemHTML(it) {
     <span class="src"><span class="gdot" style="background:var(--g-${it.group})" aria-hidden="true"></span>${esc(it.sourceName)}</span>
     ${it.via ? `<span>via ${esc(it.via)}</span>` : ''}
     <span class="lang">${LANG_SHORT[it.lang] || ''}</span>
-    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTime)}</bdi>` : ''}</span>` : ''}
+    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>` : ''}
     ${it.breaking ? '<span class="flag">⚠ BREAKING</span>' : ''}
     ${it.priority ? '<span class="flag-prio">★ Priority source</span>' : ''}
     ${lag}
   </div>
-  <a class="title" href="${esc(it.link)}" target="_blank" rel="noopener" dir="auto" lang="${lang}">${esc(it.title)}</a>
-  ${it.summary ? `<p class="snip" dir="auto" lang="${lang}">${esc(it.summary)}</p>` : ''}
-  ${actors || kws || also ? `<div class="foot">${actors}${kws}${also}</div>` : ''}
+  ${it.en
+    ? `<a class="title" href="${esc(it.link)}" target="_blank" rel="noopener" lang="en">${esc(it.en.title)}</a>
+  <p class="orig" dir="auto" lang="${lang}">${esc(it.title)}</p>
+  ${it.en.summary ? `<p class="snip" lang="en">${esc(it.en.summary)}</p>` : ''}`
+    : `<a class="title" href="${esc(it.link)}" target="_blank" rel="noopener" dir="auto" lang="${lang}">${esc(it.title)}</a>
+  ${it.summary ? `<p class="snip" dir="auto" lang="${lang}">${esc(it.summary)}</p>` : ''}`}
+  ${actors || kws || also || it.lang !== 'en' ? `<div class="foot">${translateLinks(it)}${actors}${kws}${also}</div>` : ''}
 </article>`;
 }
 
@@ -216,6 +220,19 @@ function tick() {
   tickMeeting();
 }
 
+// Links that open an Arabic/Kurdish item in Google Translate (in the viewer's own browser).
+function translateLinks(it) {
+  if (it.lang === 'en') return '';
+  const text = `${it.title}\n\n${it.summary || ''}`.slice(0, 1500);
+  const textUrl = `https://translate.google.com/?sl=auto&tl=en&op=translate&text=${encodeURIComponent(text)}`;
+  let host = '';
+  try { host = new URL(it.link).hostname; } catch { /* ignore */ }
+  const pageable = host && !/(^|\.)(t\.me|news\.google\.com|bing\.com)$/.test(host);
+  const pageUrl = `https://translate.google.com/translate?sl=auto&tl=en&u=${encodeURIComponent(it.link)}`;
+  return `<a class="tag tag-tr" href="${esc(textUrl)}" target="_blank" rel="noopener">Translate ↗</a>`
+    + (pageable ? `<a class="tag tag-tr" href="${esc(pageUrl)}" target="_blank" rel="noopener">Full article in English ↗</a>` : '');
+}
+
 // ── Meeting status card ────────────────────────────────────────────────────
 
 const MEETING_KIND = {
@@ -242,19 +259,20 @@ function renderMeeting() {
   let st = 'waiting';
   let status = 'No start time reported yet';
   let sub = 'Watching every source; the moment any outlet reports a start time you get a top-priority push.';
-  if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `${by(ended)} · “${ended.title}”`; }
+  const headline = (it) => (it.en ? it.en.title : it.title);
+  if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `${by(ended)} · “${headline(ended)}”`; }
   else if (started) { st = 'started'; status = 'Meeting underway'; sub = `first ${by(started)}`; }
-  else if (postponed && (!sched || postponed.ts >= sched.ts)) { st = 'postponed'; status = 'Postponed?'; sub = `${by(postponed)} · “${postponed.title}”`; }
-  else if (sched) { st = 'schedule'; status = sched.meetingTime ? `Start time: ${sched.meetingTime}` : 'Start timing reported'; sub = `${by(sched)} · “${sched.title}”`; }
+  else if (postponed && (!sched || postponed.ts >= sched.ts)) { st = 'postponed'; status = 'Postponed?'; sub = `${by(postponed)} · “${headline(postponed)}”`; }
+  else if (sched) { st = 'schedule'; status = sched.meetingTime ? `Start time: ${sched.meetingTimeEn || sched.meetingTime}${sched.meetingTimeEn && sched.meetingTimeEn !== sched.meetingTime ? ' (Baghdad)' : ''}` : 'Start timing reported'; sub = `${by(sched)} · “${headline(sched)}”`; }
   startedAt = st === 'started' ? started.ts : null;
   card.dataset.state = st;
   $('#meeting-status').innerHTML = `<span class="mdot" aria-hidden="true"></span><span id="meeting-text" dir="auto">${esc(status)}</span>`;
   $('#meeting-sub').textContent = sub;
   $('#meeting-sub').dir = 'auto';
   $('#meeting-log').innerHTML = list.slice(0, 6).map((it) => `<li><a href="${esc(it.link)}" target="_blank" rel="noopener">
-      <span class="mk">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTime)}</bdi>` : ''}</span>
+      <span class="mk">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>
       <bdi class="muted">${esc(it.undated ? 'earlier' : fmtHM.format(it.ts))} · ${esc(it.sourceName)}</bdi><br>
-      <span class="mt" dir="auto" lang="${HTML_LANG[it.lang] || 'en'}">${esc(it.title)}</span></a></li>`).join('');
+      <span class="mt" dir="auto" lang="${it.en ? 'en' : HTML_LANG[it.lang] || 'en'}">${esc(it.en ? it.en.title : it.title)}</span></a></li>`).join('');
   const sig = list.length ? list[0].id : '';
   if (meetingSig && sig && sig !== meetingSig) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
   meetingSig = sig;
@@ -344,7 +362,7 @@ function renderActors() {
     const tally = `<span class="tone-up">+${s.conc}</span> / <span class="tone-down">−${s.hard}</span>`;
     const latest = s.latest.map((it) => `<li><a href="${esc(it.link)}" target="_blank" rel="noopener">
         <span class="lm">${esc(it.undated ? 'earlier' : fmtHM.format(it.ts))} · ${esc(it.sourceName)}${it.toneActor === s.a.id && it.tone ? (it.tone > 0 ? ' · <span class="tone-up">conciliatory</span>' : ' · <span class="tone-down">hardline</span>') : ''}</span>
-        <span class="lt" dir="auto" lang="${HTML_LANG[it.lang] || 'en'}">${esc(it.title)}</span></a></li>`).join('');
+        <span class="lt" dir="auto" lang="${it.en ? 'en' : HTML_LANG[it.lang] || 'en'}">${esc(it.en ? it.en.title : it.title)}</span></a></li>`).join('');
     return `<article class="actor">
       <header>
         <div><h3>${esc(s.a.name)}</h3><p class="full">${esc(s.a.full)}</p></div>
@@ -428,6 +446,12 @@ function renderPush() {
   else tgHTML = `Connected to ${t.chats} chat${t.chats === 1 ? '' : 's'}${t.username ? ` via @${esc(t.username)}` : ''} · ${t.sent} sent${t.lastSentAt ? ` · last ${fmtHM.format(t.lastSentAt)}` : ''}`;
   if (t && t.lastError) tgHTML += `<br><span class="warn-text">${esc(t.lastError)}</span>`;
   $('#tg-status').innerHTML = tgHTML;
+  const tr = state.settings.translate;
+  let trHTML;
+  if (!tr || !tr.enabled) trHTML = 'Automatic translation is off. Add <code>ANTHROPIC_API_KEY</code> in Render → Environment to show every relevant Arabic item in English. Without it, use the <strong>Translate ↗</strong> link on each item.';
+  else trHTML = `On (Claude) · ${tr.translated} translated${tr.queued ? ` · ${tr.queued} in queue` : ''}`;
+  if (tr && tr.lastError) trHTML += `<br><span class="warn-text">${esc(tr.lastError)}</span>`;
+  $('#tr-status').innerHTML = trHTML;
 }
 
 async function post(url, body) {

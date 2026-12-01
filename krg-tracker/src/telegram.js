@@ -84,16 +84,24 @@ export class TelegramPusher {
       const key = `${item.meeting}|${item.meetingTime || ''}`;
       if (Date.now() - (this.meetingKeys.get(key) || 0) > 2 * 3600e3) {
         this.meetingKeys.set(key, Date.now());
-        this.queue.unshift({ text: `<b>${KIND[item.meeting]}${item.meetingTime ? ` · ${h(item.meetingTime)}` : ''}</b>\n\n${h(item.title)}\n— ${link}`, preview: true });
+        this.queue.unshift({ text: `<b>${KIND[item.meeting]}${item.meetingTimeEn || item.meetingTime ? ` · ${h(item.meetingTimeEn || item.meetingTime)}` : ''}</b>\n\n${this.body(item)}\n— ${link}`, preview: true });
         return;
       }
     }
     if (!item.relevant) return;
     if (item.breaking || item.priority) {
-      this.queue.push({ text: `${item.breaking ? '🚨 <b>BREAKING</b>\n' : '★ '}${h(item.title)}${item.summary ? `\n<i>${h(item.summary.slice(0, 280))}</i>` : ''}\n— ${link}`, preview: true });
+      this.queue.push({ text: `${item.breaking ? '🚨 <b>BREAKING</b>\n' : '★ '}${this.body(item, true)}\n— ${link}`, preview: true });
     } else if (this.mode === 'relevant') {
-      this.pending.push(`• ${h(item.title)} — ${link}`);
+      this.pending.push(`• ${h(item.en ? item.en.title : item.title)} — ${link}`);
     }
+  }
+
+  // English first when a translation exists, original underneath in italics.
+  body(item, withSummary = false) {
+    if (item.en) {
+      return `${h(item.en.title)}${withSummary && item.en.summary ? `\n${h(item.en.summary.slice(0, 280))}` : ''}\n<i>${h(item.title)}</i>`;
+    }
+    return `${h(item.title)}${withSummary && item.summary ? `\n<i>${h(item.summary.slice(0, 280))}</i>` : ''}`;
   }
 
   async flush() {

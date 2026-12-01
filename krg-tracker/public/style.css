@@ -330,3 +330,7 @@ button { font: inherit; color: inherit; }
 .sub-h { font-size: 14px; margin-top: 14px; }
 #tg-status a { color: var(--accent); }
 .warn-text { color: var(--critical-ink); }
+
+.orig { margin: 3px 0 0; font-size: 14px; color: var(--ink-2); }
+.tag-tr { color: var(--accent); text-decoration: none; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.tag-tr:hover { text-decoration: underline; }

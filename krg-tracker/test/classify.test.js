@@ -164,3 +164,17 @@ test('sports headlines are not relevant', () => {
   assert.equal(classify({ title: 'برلماني فرنسي: قرارات بغداد تستهدف مستقبل كوردستان الاقتصادي والسياسي' }).relevant, true);
   assert.equal(classify({ title: 'شوان محمد طه: تصريحات الزيدي تجاه الإقليم غير دستورية والدستور وحده العقد الذي يربط أربيل ببغداد' }).relevant, true);
 });
+
+import { timeToEnglish } from '../src/classify.js';
+
+test('clock times are converted to English', () => {
+  assert.equal(timeToEnglish('الساعة الحادية عشرة صباحاً'), '11 a.m.');
+  assert.equal(timeToEnglish('الساعة الثانية عشرة ظهراً'), '12 noon');
+  assert.equal(timeToEnglish('الساعة الثانية ظهرا'), '2 p.m.');
+  assert.equal(timeToEnglish('الساعة العاشرة والنصف صباحا'), '10:30 a.m.');
+  assert.equal(timeToEnglish('الساعة ١١:٠٠'), '11:00');
+  assert.equal(timeToEnglish('کاتژمێر 11ی بەیانی'), '11 a.m.');
+  assert.equal(timeToEnglish('11 am'), '11 am');
+  const c = classify({ title: 'انطلاق الحوار الوطني بين بغداد وأربيل الساعة الحادية عشرة صباحاً' });
+  assert.equal(c.meetingTimeEn, '11 a.m.');
+});

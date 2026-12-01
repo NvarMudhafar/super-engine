@@ -68,6 +68,18 @@ You then get:
 Alternatively, keep ntfy but give it its own quota: sign up at ntfy.sh, create an access token (Account →
 Access tokens) and set `NTFY_TOKEN`.
 
+## English translation of Arabic items
+
+- **Always on, no key:** every Arabic or Kurdish item has a **Translate ↗** link, which opens its text in Google
+  Translate. Web articles also get **Full article in English ↗**, which opens the whole page translated.
+  Both run in your own browser.
+- **Automatic, inline:** set `ANTHROPIC_API_KEY` (Render → Environment) and every relevant Arabic item is translated
+  by Claude (model `claude-opus-5-5`, low effort). The English text appears on the dashboard above the Arabic original
+  and in phone alerts. Live items are translated first, and an alert waits at most 10 s for its translation.
+  Refusal fallbacks are enabled (`fallbacks: "default"`), so a declined request is retried on another model. Set
+  `TRANSLATE_LANGS=ar,ku` to translate Kurdish too.
+- Reported start times are always converted to English ("الساعة الحادية عشرة صباحاً" → "11 a.m."), with or without a key.
+
 ## Settings (environment variables)
 
 | Variable | Default | Meaning |
@@ -80,6 +92,8 @@ Access tokens) and set `NTFY_TOKEN`.
 | `NTFY_SERVER` / `NTFY_TOKEN` | `https://ntfy.sh` / — | For a self-hosted ntfy or an ntfy account (own quota instead of the shared IP's). |
 | `TELEGRAM_BOT_TOKEN` | — | Enables Telegram alerts (see above). |
 | `TELEGRAM_CHAT_ID` | — | Optional: chat ids to send to without the password handshake. |
+| `ANTHROPIC_API_KEY` | — | Enables automatic English translation (see above). |
+| `TRANSLATE_LANGS` / `TRANSLATE_MODEL` | `ar` / `claude-opus-5-5` | Languages to translate; model used. |
 | `SOURCES_JSON` | — | Path to a JSON file that replaces the built-in source list. |
 
 ## Customize
