@@ -7,7 +7,7 @@
  */
 export const CKB: Record<string, string> = {
   // Short words and labels
-  " (agreed rate)": " (نرخی ڕێککەوتوو)",
+  " (agreed rate)": " (نرخی دیاریکراو)",
   " (today’s rate)": " (نرخی ئەمڕۆ)",
   "(done)": "(تەواو)",
   "+ Add a note or reference": "+ تێبینی یان ژمارەی ئاماژە زیاد بکە",
@@ -42,7 +42,7 @@ export const CKB: Record<string, string> = {
   "All bookings": "هەموو حجزەکان",
   "All movements": "هەموو جووڵەکان",
   "All services": "هەموو خزمەتگوزارییەکان",
-  "All settled": "هەمووی یەکلاکراوەتەوە",
+  "All settled": "هەمووی ساف کراوە",
   "All your payments": "هەموو پارەدانەکانت",
   "Already have an account? ": "پێشتر حسابت هەیە؟ ",
   "Altogether": "بە گشتی",
@@ -71,7 +71,7 @@ export const CKB: Record<string, string> = {
   "Bill to": "بە ناوی",
   "Booking": "حجز",
   "Booking date": "بەرواری حجز",
-  "Booking saved": "حجزەکە پاشەکەوت کرا",
+  "Booking saved": "حجزەکە سەیڤ کرا",
   "Booking {ref} deleted: {reason}": "حجزی {ref} سڕایەوە: {reason}",
   "Booking {ref} edited": "حجزی {ref} دەستکاری کرا",
   "Bookings": "حجزەکان",
