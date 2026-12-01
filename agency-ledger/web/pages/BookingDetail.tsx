@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SERVICES, voucherRef } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
-import { Link } from '../lib/router.tsx';
+import { Link, PrintLink } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
 import { RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
@@ -40,9 +40,9 @@ export function BookingPage({ id }: { id: number }) {
       }
       actions={
         <>
-          <a className="btn" href={`/print/booking/${b.id}`} target="_blank" rel="noreferrer">
+          <PrintLink className="btn" to={`/print/booking/${b.id}`}>
             <Icon name="print" size={16} /> Invoice
-          </a>
+          </PrintLink>
           {active && can('receipts.write') && (
             <button className="btn primary" onClick={() => setModal('receive')}>
               Receive payment

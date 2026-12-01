@@ -3,6 +3,7 @@ import { qs, useQuery } from '../lib/api.ts';
 import { date, money, monthName, monthStartIso, type Balances } from '../lib/format.ts';
 import { Link, navigate, setQuery, useLocation } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
+import { DEMO } from '../lib/env.ts';
 import type { PartySummary } from '../lib/types.ts';
 import { BalanceList, Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 
@@ -42,6 +43,7 @@ function usePeriod() {
 }
 
 function PrintButton() {
+  if (DEMO) return null;
   return (
     <button className="btn no-print" onClick={() => window.print()}>
       <Icon name="print" size={16} /> Print

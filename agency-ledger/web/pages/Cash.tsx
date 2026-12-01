@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MONEY_KINDS, VOUCHER_LABELS, voucherRef, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
 import { date, dateTime, money, monthStartIso } from '../lib/format.ts';
-import { Link, navigate, setQuery, useLocation } from '../lib/router.tsx';
+import { Link, PrintLink, navigate, setQuery, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { Account, StatementSection, Voucher } from '../lib/types.ts';
 import { OpeningBalanceForm, VoidForm, VoucherForm } from '../components/forms.tsx';
@@ -312,9 +312,9 @@ export function VoucherPage({ id }: { id: number }) {
       }
       actions={
         <>
-          <a className="btn" href={`/print/voucher/${v.id}`} target="_blank" rel="noreferrer">
+          <PrintLink className="btn" to={`/print/voucher/${v.id}`}>
             <Icon name="print" size={16} /> Print
-          </a>
+          </PrintLink>
           {v.status === 'active' && can('cash.write') && (
             <button className="btn danger" onClick={() => setVoiding(true)}>
               Void

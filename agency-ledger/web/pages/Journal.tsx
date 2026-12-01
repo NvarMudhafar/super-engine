@@ -45,16 +45,7 @@ export function JournalPage() {
   const [creating, setCreating] = useState(false);
   const q = useQuery<{ count: number; entries: Entry[] }>(`/journal${qs({ from, to, kind, limit })}`);
 
-  const reverse = async (e: Entry) => {
-    if (!confirm(`Reverse J-${e.number}? This posts an equal and opposite entry.`)) return;
-    try {
-      await post(`/journal/${e.id}/reverse`);
-      toast(`J-${e.number} reversed`);
-      q.reload();
-    } catch (err) {
-      toast((err as Error).message, 'bad');
-    }
-  };
+  const [reversing, setReversing] = useState<Entry | null>(null);
 
   return (
     <Page
@@ -108,7 +99,7 @@ export function JournalPage() {
                 can('journal.write') &&
                 (e.kind === 'journal' || e.kind === 'opening') &&
                 !e.reversedById && (
-                  <button className="btn sm ghost" onClick={() => reverse(e)}>
+                  <button className="btn sm ghost" onClick={() => setReversing(e)}>
                     Reverse
                   </button>
                 )
@@ -154,6 +145,25 @@ export function JournalPage() {
             </div>
           )}
         </div>
+      )}
+      {reversing && (
+        <FormModal
+          title={`Reverse J-${reversing.number}`}
+          submitLabel="Reverse entry"
+          danger
+          onClose={() => setReversing(null)}
+          onSubmit={async () => {
+            await post(`/journal/${reversing.id}/reverse`);
+            toast(`J-${reversing.number} reversed`);
+            setReversing(null);
+            q.reload();
+          }}
+        >
+          <p className="muted">
+            This posts an equal and opposite entry on the same date, so the pair cancels out in every report. Both stay in the
+            journal.
+          </p>
+        </FormModal>
       )}
       {creating && (
         <JournalForm

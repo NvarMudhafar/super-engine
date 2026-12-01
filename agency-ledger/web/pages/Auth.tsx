@@ -2,6 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CURRENCIES, type Currency } from '../../shared/domain.ts';
 import { get, post } from '../lib/api.ts';
 import { ErrorNote, Field, Icon, Segmented } from '../components/ui.tsx';
+import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD } from '../lib/env.ts';
+
+/** The demo cannot change its own URL; the real app keeps /signup bookmarkable. */
+function setUrl(path: string) {
+  if (!DEMO) history.replaceState(null, '', path);
+}
 
 interface PublicConfig {
   appName: string;
@@ -14,7 +20,7 @@ const EXTRA: Currency[] = ['EUR', 'TRY', 'AED', 'SAR', 'GBP'];
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [cfg, setCfg] = useState<PublicConfig>({ appName: 'Agency Ledger', priceUsd: 15, trialDays: 14, allowSignup: true });
-  const [mode, setMode] = useState<'login' | 'signup'>(location.pathname === '/signup' ? 'signup' : 'login');
+  const [mode, setMode] = useState<'login' | 'signup'>(!DEMO && location.pathname === '/signup' ? 'signup' : 'login');
   useEffect(() => {
     get<PublicConfig>('/public-config').then(setCfg, () => {});
   }, []);
@@ -62,7 +68,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
                 onClick={(e) => {
                   e.preventDefault();
                   const next = mode === 'login' ? 'signup' : 'login';
-                  history.replaceState(null, '', next === 'signup' ? '/signup' : '/');
+                  setUrl(next === 'signup' ? '/signup' : '/');
                   setMode(next);
                 }}
               >
@@ -99,7 +105,7 @@ function Login({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [password, setPassword] = useState('');
   const { busy, error, submit } = useSubmit(async () => {
     await post('/auth/login', { email, password });
-    history.replaceState(null, '', '/');
+    setUrl('/');
     await onSignedIn();
   });
   return (
@@ -110,6 +116,7 @@ function Login({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           Welcome back.
         </p>
       </div>
+      {DEMO && <DemoSignIn onSignedIn={onSignedIn} />}
       <Field label="Email" htmlFor="login-email">
         <input id="login-email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
       </Field>
@@ -143,7 +150,7 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
       baseCurrency: base,
       currencies: ['USD', 'IQD', ...extra],
     });
-    history.replaceState(null, '', '/');
+    setUrl('/');
     await onSignedIn();
   });
   return (
@@ -200,5 +207,33 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
         {busy ? 'Creating your account…' : 'Create account'}
       </button>
     </form>
+  );
+}
+
+function DemoSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+  const [error, setError] = useState<string>();
+  const signIn = async (email: string) => {
+    try {
+      await post('/auth/login', { email, password: DEMO_PASSWORD });
+      await onSignedIn();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+  return (
+    <div className="callout stack" style={{ gap: 10 }}>
+      <div>
+        <strong>Live demo.</strong> A sample agency is loaded, and everything you do stays in this browser. Pick who to sign in
+        as:
+      </div>
+      <div className="row">
+        {DEMO_ACCOUNTS.map((a) => (
+          <button key={a.email} type="button" className="btn sm" onClick={() => signIn(a.email)}>
+            {a.role}
+          </button>
+        ))}
+      </div>
+      <ErrorNote error={error} />
+    </div>
   );
 }

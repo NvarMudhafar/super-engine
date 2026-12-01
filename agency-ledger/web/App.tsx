@@ -5,6 +5,7 @@ import { date } from './lib/format.ts';
 import { Link, match, navigate, useLocation } from './lib/router.tsx';
 import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
 import type { Me } from './lib/types.ts';
+import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SESSION_EVENT, demoHooks } from './lib/env.ts';
 import { Icon } from './components/ui.tsx';
 import { AuthScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
@@ -37,6 +38,9 @@ export function App() {
   useEffect(() => {
     setUnauthorizedHandler(() => setMe(null));
     void load();
+    const reload = () => void load();
+    window.addEventListener(SESSION_EVENT, reload);
+    return () => window.removeEventListener(SESSION_EVENT, reload);
   }, [load]);
 
   if (fatal && me === undefined) {
@@ -144,7 +148,8 @@ function Shell({ children }: { children: ReactNode }) {
   const signOut = async () => {
     await post('/auth/logout').catch(() => {});
     navigate('/', { replace: true });
-    location.reload();
+    if (DEMO) window.dispatchEvent(new Event(SESSION_EVENT));
+    else location.reload();
   };
 
   const initials = me.user.name
@@ -207,6 +212,7 @@ function Shell({ children }: { children: ReactNode }) {
           </button>
           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.company.name}</strong>
         </div>
+        {DEMO && <DemoBanner />}
         <SubscriptionBanner />
         <main className="content">{children}</main>
       </div>
@@ -260,4 +266,52 @@ function SubscriptionBanner() {
     );
   }
   return null;
+}
+
+/** Demo only: switch between the three roles, or start the demo agency again. */
+function DemoBanner() {
+  const { me } = useSession();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const switchTo = async (email: string) => {
+    await post('/auth/login', { email, password: DEMO_PASSWORD });
+    navigate('/', { replace: true });
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  };
+  return (
+    <div className="banner demo" role="region" aria-label="Demo controls">
+      <strong>Live demo</strong>
+      <span className="demo-note">Sample agency · your changes stay in this browser.</span>
+      <span className="spacer" />
+      <span className="demo-note">View as</span>
+      <div className="segmented" role="radiogroup" aria-label="View as">
+        {DEMO_ACCOUNTS.map((a) => (
+          <button
+            key={a.email}
+            type="button"
+            role="radio"
+            aria-checked={me.user.email === a.email}
+            className={me.user.email === a.email ? 'on' : ''}
+            onClick={() => switchTo(a.email)}
+          >
+            {a.role}
+          </button>
+        ))}
+      </div>
+      {confirmReset ? (
+        <span className="row">
+          <span className="demo-note">Start over with fresh sample data?</span>
+          <button type="button" className="btn sm danger solid" onClick={() => demoHooks.reset?.()}>
+            Reset
+          </button>
+          <button type="button" className="btn sm" onClick={() => setConfirmReset(false)}>
+            Keep
+          </button>
+        </span>
+      ) : (
+        <button type="button" className="btn sm ghost" onClick={() => setConfirmReset(true)}>
+          Reset demo
+        </button>
+      )}
+    </div>
+  );
 }

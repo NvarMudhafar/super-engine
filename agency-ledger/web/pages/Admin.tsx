@@ -33,7 +33,7 @@ export function AdminPage() {
   const toast = useToast();
   const q = useQuery<AdminData>(me.user.isPlatformAdmin ? '/admin/companies' : null);
   const [filter, setFilter] = useState('');
-  const [modal, setModal] = useState<{ kind: 'pay' | 'trial'; company: AdminCompany } | null>(null);
+  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend'; company: AdminCompany } | null>(null);
   if (!me.user.isPlatformAdmin) return <ErrorNote error="Not found." />;
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
@@ -43,11 +43,9 @@ export function AdminPage() {
     (c) => !f || c.name.toLowerCase().includes(f) || (c.ownerEmail ?? '').toLowerCase().includes(f) || (c.city ?? '').toLowerCase().includes(f),
   );
 
-  const toggleSuspend = async (c: AdminCompany) => {
-    const suspend = c.subscription.state !== 'suspended';
-    if (suspend && !confirm(`Suspend ${c.name}? They keep read-only access to their data.`)) return;
-    await post(`/admin/companies/${c.id}/suspend`, { suspended: suspend });
-    toast(suspend ? `${c.name} suspended` : `${c.name} restored`);
+  const setSuspended = async (c: AdminCompany, suspended: boolean) => {
+    await post(`/admin/companies/${c.id}/suspend`, { suspended });
+    toast(suspended ? `${c.name} suspended` : `${c.name} restored`);
     q.reload();
   };
 
@@ -108,7 +106,10 @@ export function AdminPage() {
                       <button className="btn sm" onClick={() => setModal({ kind: 'trial', company: c })}>
                         Extend trial
                       </button>{' '}
-                      <button className="btn sm ghost" onClick={() => toggleSuspend(c)}>
+                      <button
+                        className="btn sm ghost"
+                        onClick={() => (c.subscription.state === 'suspended' ? setSuspended(c, false) : setModal({ kind: 'suspend', company: c }))}
+                      >
                         {c.subscription.state === 'suspended' ? 'Restore' : 'Suspend'}
                       </button>
                     </td>
@@ -130,6 +131,23 @@ export function AdminPage() {
             q.reload();
           }}
         />
+      )}
+      {modal?.kind === 'suspend' && (
+        <FormModal
+          title={`Suspend ${modal.company.name}`}
+          submitLabel="Suspend"
+          danger
+          onClose={() => setModal(null)}
+          onSubmit={async () => {
+            await setSuspended(modal.company, true);
+            setModal(null);
+          }}
+        >
+          <p className="muted">
+            They keep read-only access to all their data, but can't save anything new until you restore the account or record a
+            payment.
+          </p>
+        </FormModal>
       )}
       {modal?.kind === 'trial' && (
         <TrialForm

@@ -1216,3 +1216,19 @@ a.list-item:hover {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------ demo banner */
+
+.banner.demo {
+  background: var(--surface);
+  color: var(--ink);
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.banner.demo .segmented button {
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+.demo-note {
+  color: var(--ink-2);
+}

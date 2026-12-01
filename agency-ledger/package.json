@@ -12,6 +12,7 @@
     "dev:server": "node --watch --disable-warning=ExperimentalWarning server/index.ts",
     "dev:web": "vite",
     "build": "vite build",
+    "build:demo": "vite build --config vite.demo.config.ts && node scripts/build-demo.mjs",
     "start": "node --disable-warning=ExperimentalWarning server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
@@ -31,6 +32,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sql.js": "^1.13.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

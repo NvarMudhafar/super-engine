@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CUSTOMER_CATEGORIES, SUPPLIER_CATEGORIES, type Currency } from '../../shared/domain.ts';
 import { patch, qs, useQuery } from '../lib/api.ts';
 import { addMonthsIso, date, money, monthStartIso } from '../lib/format.ts';
-import { Link, navigate, setQuery, useLocation } from '../lib/router.tsx';
+import { Link, PrintLink, navigate, setQuery, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingList, PartyDetail, PartySummary, StatementSection } from '../lib/types.ts';
 import { OpeningBalanceForm, VoucherForm } from '../components/forms.tsx';
@@ -309,9 +309,9 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
       <div className="filters">
         <DateRange today={today} value={{ from, to }} onChange={(r) => setQuery({ from: r.from, to: r.to })} />
         <span className="spacer" />
-        <a className="btn" href={`/print/statement/${id}${qs({ from, to })}`} target="_blank" rel="noreferrer">
+        <PrintLink className="btn" to={`/print/statement/${id}${qs({ from, to })}`}>
           <Icon name="print" size={16} /> Print statement
-        </a>
+        </PrintLink>
       </div>
       <ErrorNote error={q.error} />
       {!q.data ? (

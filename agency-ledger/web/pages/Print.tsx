@@ -3,6 +3,7 @@ import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
 import { useLocation } from '../lib/router.tsx';
+import { DEMO } from '../lib/env.ts';
 import { useSession } from '../lib/session.tsx';
 import type { BookingDetail, StatementSection, Voucher } from '../lib/types.ts';
 import { ErrorNote, Icon, Loading } from '../components/ui.tsx';
@@ -17,12 +18,25 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
   return (
     <div className="print-root" style={{ minHeight: '100vh', paddingBottom: 24 }}>
       <div className="print-toolbar no-print">
-        <button className="btn primary" onClick={() => window.print()}>
-          <Icon name="print" size={16} /> Print or save as PDF
-        </button>
-        <button className="btn" onClick={() => window.close()}>
-          Close
-        </button>
+        {DEMO ? (
+          <>
+            <button className="btn" onClick={() => history.back()}>
+              ← Back
+            </button>
+            <span className="muted small" style={{ alignSelf: 'center' }}>
+              In the installed app this opens in its own tab, ready to print or save as PDF.
+            </span>
+          </>
+        ) : (
+          <>
+            <button className="btn primary" onClick={() => window.print()}>
+              <Icon name="print" size={16} /> Print or save as PDF
+            </button>
+            <button className="btn" onClick={() => window.close()}>
+              Close
+            </button>
+          </>
+        )}
       </div>
       <article className="print-page">
         <header className="print-head">

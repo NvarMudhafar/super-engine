@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { VOUCHER_PREFIX, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { get, post, useQuery } from '../lib/api.ts';
 import { balancesText, convert, money, pair, rateText } from '../lib/format.ts';
+import { PrintLink } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { Account, PartyDetail } from '../lib/types.ts';
 import { PartyPicker } from './parties.tsx';
@@ -157,9 +158,9 @@ export function VoucherForm({
         onClose={onClose}
         footer={
           <>
-            <a className="btn" href={`/print/voucher/${saved.id}`} target="_blank" rel="noreferrer">
+            <PrintLink className="btn" to={`/print/voucher/${saved.id}`}>
               <Icon name="print" size={16} /> Print {type === 'receipt' ? 'receipt' : 'voucher'}
-            </a>
+            </PrintLink>
             <button type="button" className="btn primary" onClick={onClose} autoFocus>
               Done
             </button>

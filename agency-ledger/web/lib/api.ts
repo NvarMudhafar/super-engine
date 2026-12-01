@@ -8,6 +8,13 @@ export class ApiError extends Error {
   }
 }
 
+/** How a request reaches the API: the network normally, an in-page server in the demo. */
+export type Transport = (path: string, init: RequestInit) => Promise<Response>;
+let transport: Transport = (path, init) => fetch(`/api${path}`, init);
+export function setTransport(t: Transport) {
+  transport = t;
+}
+
 let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
@@ -21,7 +28,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   }
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, init);
+    res = await transport(path, init);
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your internet connection and try again.');
   }

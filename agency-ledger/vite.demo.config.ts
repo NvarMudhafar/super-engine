@@ -1,0 +1,49 @@
+/**
+ * Builds the in-browser demo: the web app plus the real server code, with the
+ * few Node-only modules swapped for browser stand-ins in web/demo/.
+ *
+ *   npm run build:demo   → dist-demo/agency-ledger-demo.html
+ */
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+
+process.env.VITE_DEMO = '1';
+
+const here = import.meta.dirname;
+const demo = (file: string) => resolve(here, 'web/demo', file);
+
+const BARE: Record<string, string> = {
+  'node:sqlite': demo('sqlite-shim.ts'),
+  'node:fs': demo('node-shims.ts'),
+  'node:path': demo('node-shims.ts'),
+  '@hono/node-server/conninfo': demo('node-shims.ts'),
+  'hono/cookie': demo('cookie-shim.ts'),
+};
+const FILES: Record<string, string> = {
+  [resolve(here, 'server/auth.ts')]: demo('auth-shim.ts'),
+};
+
+function browserStandIns(): Plugin {
+  return {
+    name: 'demo-browser-stand-ins',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (BARE[source]) return BARE[source];
+      if (!importer || !source.startsWith('.')) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return resolved && FILES[resolved.id] ? FILES[resolved.id] : null;
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [browserStandIns(), react()],
+  build: {
+    outDir: 'dist-demo',
+    emptyOutDir: true,
+    modulePreload: false,
+    cssCodeSplit: false,
+    rollupOptions: { input: resolve(here, 'demo.html') },
+  },
+});
