@@ -258,3 +258,8 @@ test('a scheduled time deep in the summary is found (Shafaq, 15:15 on 1 Dec)', (
   // a time that is not preceded by scheduling wording is ignored
   assert.equal(classify({ title: 'اجتماع بغداد وأربيل', summary: 'وأعلنت وزارة النفط في الساعة الثالثة عصراً ارتفاع الصادرات' }).meeting, null);
 });
+
+test('direction marks in Telegram text are removed (Al Hadath, 16:49 on 1 Dec)', async () => {
+  const { stripHtml } = await import('../src/text.js');
+  assert.equal(stripHtml('&rlm;مصادر عراقية للحدث'), 'مصادر عراقية للحدث');
+});
