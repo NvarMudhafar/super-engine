@@ -48,7 +48,7 @@ function agoShort(ms) {
 
 // ── State ──────────────────────────────────────────────────────────────────
 
-const defaultFilters = { view: 'relevant', langs: LANGS.map((l) => l.id), groups: GROUPS.map((g) => g.id), q: '' };
+const defaultFilters = { view: 'dialogue', langs: LANGS.map((l) => l.id), groups: GROUPS.map((g) => g.id), q: '' };
 const state = {
   items: [], // ts desc
   byId: new Map(),
@@ -78,6 +78,7 @@ function insertSorted(it) {
 
 function passes(it) {
   const f = state.filters;
+  if (f.view === 'dialogue' && !(it.core || it.meeting)) return false;
   if (f.view === 'relevant' && !(it.relevant || it.priority)) return false;
   if (f.view === 'breaking' && !it.breaking && !it.meeting) return false;
   if (!f.langs.includes(it.lang)) return false;
@@ -434,6 +435,8 @@ function renderPush() {
   if (!p) return;
   $('#topic').textContent = p.topic;
   for (const b of document.querySelectorAll('#push-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === p.mode));
+  const pl = p.langs || ['en', 'ar', 'ku'];
+  $('#push-langs').innerHTML = LANGS.map((l) => `<button type="button" class="chip" data-plang="${l.id}" aria-pressed="${pl.includes(l.id)}">${l.label}</button>`).join('');
   const bits = [`Server: ${p.server.replace('https://', '')}`, `${p.sentToday}/${p.dailyLimit} sent today`, p.digestEverySec ? `digest every ${p.digestEverySec >= 60 ? `${p.digestEverySec / 60} min` : `${p.digestEverySec}s`}` : 'digests paused (budget)'];
   if (p.queued) bits.push(`${p.queued} waiting for next digest`);
   if (p.lastSentAt) bits.push(`last at ${fmtHM.format(p.lastSentAt)}`);
@@ -512,6 +515,13 @@ $('#push-mode').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   const s = await post('/api/settings', { pushMode: b.dataset.mode });
+  if (s.push) { state.settings = s; renderPush(); }
+});
+$('#push-langs').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const cur = state.settings?.push?.langs || ['en', 'ar', 'ku'];
+  const s = await post('/api/settings', { pushLangs: toggleIn(cur, b.dataset.plang) });
   if (s.push) { state.settings = s; renderPush(); }
 });
 $('#test-push').addEventListener('click', async (e) => {

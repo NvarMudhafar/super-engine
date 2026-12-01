@@ -334,3 +334,5 @@ button { font: inherit; color: inherit; }
 .orig { margin: 3px 0 0; font-size: 14px; color: var(--ink-2); }
 .tag-tr { color: var(--accent); text-decoration: none; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .tag-tr:hover { text-decoration: underline; }
+
+.alert-langs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }

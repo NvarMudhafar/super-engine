@@ -55,6 +55,10 @@ const tg = new TelegramPusher({
   log,
 });
 const translator = new Translator({ log, langs: (process.env.TRANSLATE_LANGS || 'ar').split(',').map((x) => x.trim()) });
+if (process.env.PUSH_LANGS) {
+  pusher.langs = process.env.PUSH_LANGS.split(',').map((x) => x.trim());
+  tg.langs = pusher.langs;
+}
 const startedAt = Date.now();
 
 // ── Polling ──────────────────────────────────────────────────────────────────
@@ -103,6 +107,7 @@ function ingest(st, raws) {
       undated: backlog && published == null,
       priority: !!st.src.priority,
       relevant: c.relevant,
+      core: c.core,
       breaking: c.breaking,
       meeting: c.meeting && baghdadDate(published ?? now) === MEETING_DATE ? c.meeting : null,
       meetingTime: c.meetingTime,
@@ -245,6 +250,12 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/state') return json(res, 200, initPayload());
   if (url.pathname === '/api/settings' && req.method === 'POST') {
     const body = await readBody(req);
+    if (Array.isArray(body.pushLangs)) {
+      const langs = body.pushLangs.filter((l) => ['en', 'ar', 'ku'].includes(l));
+      pusher.langs = langs;
+      tg.langs = langs;
+      log(`push languages -> ${langs.join(',') || 'none (meeting status only)'}`);
+    }
     if (['breaking', 'relevant', 'off'].includes(body.pushMode)) {
       pusher.mode = body.pushMode;
       tg.mode = body.pushMode;

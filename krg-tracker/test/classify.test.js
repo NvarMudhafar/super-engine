@@ -178,3 +178,27 @@ test('clock times are converted to English', () => {
   const c = classify({ title: 'انطلاق الحوار الوطني بين بغداد وأربيل الساعة الحادية عشرة صباحاً' });
   assert.equal(c.meetingTimeEn, '11 a.m.');
 });
+
+test('phone alerts only for items about the dialogue (real headlines from 1 Dec)', () => {
+  const yes = [
+    'Mansour Barzani rejects Iraqi oil smuggling claims, demands impartial court hearing',
+    'اجتمع السيد بافل جلال طالباني رئيس الاتحاد الوطني الكوردستاني في بغداد، مع القاضي فائق زيدان رئيس مجلس القضاء الأعلى.',
+    "Hikma: Baghdad Talks Will Not Be About 'Winners and Losers'",
+    'Iraq PM meets Kurdistan oil companies with US envoy Barrack to discuss higher output',
+    'من المقرر أن يعقد اليوم الثلاثاء، اجتماع الحوار الوطني العراقي رفيع المستوى في العاصمة بغداد',
+  ];
+  const no = [
+    'بمشاركة كوردستانية واسعة.. اختتام فعاليات ملتقى السينما الكوردية في السليمانية',
+    'السليمانية تسجل 23 إصابة بفيروس الإيدز وتطمئن بشأن التهاب السحايا',
+    'USD/IQD exchange rate stabilizes in Baghdad, Erbil',
+    'أسعار الدولار في بغداد واربيل صباح الثلاثاء',
+    'ديندار زيباري: مواجهة خطاب الكراهية والتحريض ضد إقليم كوردستان مسؤولية دستورية ومؤسسية',
+    'Ahmet Karamus: Calls for democratic national unity agreement in Southern Kurdistan',
+    "Iraq envoy in Tehran condemns Iranian newspaper's comparison of Al Zaidi to Saddam",
+  ];
+  for (const t of yes) assert.equal(classify({ title: t, summary: 'Baghdad Erbil Kurdistan Region' }).core, true, t);
+  for (const t of no) assert.equal(classify({ title: t, summary: '' }).core, false, t);
+  // dispute words that imply Baghdad need no Baghdad word
+  assert.equal(classify({ title: 'أحزاب معارضة: مكافحة التهريب يجب ألا تكون ذريعة للمساس بالحقوق الدستورية لإقليم كوردستان' }).core, true);
+  assert.equal(classify({ title: 'فيديو | رئيس الوزراء يستقبل ممثلي الشركات النفطية في الإقليم بحضور براك' }).core, true);
+});

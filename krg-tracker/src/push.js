@@ -27,6 +27,7 @@ export class Pusher {
     this.token = token;
     this.dashboardUrl = dashboardUrl;
     this.mode = mode; // relevant | breaking | off
+    this.langs = ['en', 'ar', 'ku']; // languages that may alert (meeting status always alerts)
     this.dailyLimit = dailyLimit;
     this.log = log;
     this.meetingQ = [];
@@ -65,7 +66,8 @@ export class Pusher {
         return;
       }
     }
-    if (!item.relevant) return; // priority-source posts that are off-topic
+    if (!item.core) return; // only items about the dialogue / disputed files reach the phone
+    if (!this.langs.includes(item.lang)) return;
     if (this.mode === 'breaking' && !item.breaking && !item.priority) return;
     this.recent = this.recent.filter((r) => now - r.at < 30 * 60e3);
     if (tokens && tokens.size >= 3 && this.recent.some((r) => jaccard(r.tokens, tokens) >= 0.5)) return;
@@ -186,7 +188,7 @@ export class Pusher {
   status() {
     const iv = this.digestInterval();
     return {
-      server: this.server, topic: this.topic, mode: this.mode, sent: this.sent, sentToday: this.sentToday,
+      server: this.server, topic: this.topic, mode: this.mode, langs: this.langs, sent: this.sent, sentToday: this.sentToday,
       dailyLimit: this.dailyLimit, digestEverySec: Number.isFinite(iv) ? iv / 1000 : null,
       queued: this.digestQ.length, lastSentAt: this.lastSentAt, lastError: this.lastError,
     };

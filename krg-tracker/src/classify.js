@@ -7,6 +7,10 @@ const TOPIC = compileTerms(L.TOPIC);
 const STRONG = compileTerms(L.STRONG);
 const BREAKING = compileTerms(L.BREAKING);
 const SPORTS = compileTerms(L.SPORTS);
+const DISPUTE = compileTerms(L.DISPUTE);
+const NOISE = compileTerms(L.NOISE);
+const IRAQ = compileTerms(L.IRAQ);
+const DISPUTE_FEDERAL = compileTerms(L.DISPUTE_FEDERAL);
 const CONC = compileTerms(L.CONCILIATORY);
 const HARD = compileTerms(L.HARDLINE);
 const ACTORS = L.ACTORS.map((a) => ({ id: a.id, terms: compileTerms(a.aliases) }));
@@ -146,5 +150,14 @@ export function classify({ title = '', summary = '' }) {
   const matched = [...new Set([...strong, ...brk, ...fed, ...topic].map((h) => h.term))].slice(0, 6);
   const { meeting, meetingTime, meetingTimeEn } = meetingStatus(relevant, cleanTitle, cleanSummary);
 
-  return { relevant, breaking, actors, toneActor, tone, matched, titleN, meeting, meetingTime, meetingTimeEn };
+  // core = about the dialogue / the disputed files; only core items go to the phone.
+  const noise = findTerms(NOISE, titleN).length > 0;
+  const core = relevant && !noise && (
+    !!meeting
+    || findTerms(STRONG, titleN).length > 0
+    || (findTerms(DISPUTE_FEDERAL, titleN).length > 0 && (kurd.length > 0 || fed.length > 0))
+    || (findTerms(DISPUTE, titleN).length > 0 && kurd.length > 0 && (fed.length > 0 || findTerms(IRAQ, allN).length > 0))
+  );
+
+  return { relevant, core, breaking, actors, toneActor, tone, matched, titleN, meeting, meetingTime, meetingTimeEn };
 }

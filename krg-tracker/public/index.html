@@ -49,6 +49,7 @@
       </div>
       <div class="filters">
         <div class="seg" role="group" aria-label="Show" id="f-view">
+          <button type="button" data-view="dialogue" title="Only items about the dialogue and the disputed files: what reaches your phone">Dialogue</button>
           <button type="button" data-view="relevant">Relevant</button>
           <button type="button" data-view="breaking">Breaking</button>
           <button type="button" data-view="all">Everything</button>
@@ -78,6 +79,7 @@
           <button type="button" data-mode="breaking">Breaking only</button>
           <button type="button" data-mode="off">Off</button>
         </div>
+        <div class="alert-langs"><span class="small muted">Alert languages:</span> <span class="chips" id="push-langs"></span></div>
         <ol class="steps">
           <li>Install <strong>ntfy</strong>: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a></li>
           <li>Tap <strong>+</strong>, subscribe to topic<br><code id="topic">…</code> <button type="button" class="link-btn" id="copy-topic">Copy</button></li>
@@ -88,7 +90,7 @@
         <p class="small" id="tg-status">…</p>
         <h3 class="sub-h">English translation</h3>
         <p class="small" id="tr-status">…</p>
-        <p class="muted small"><strong>Always pushed at once, top priority:</strong> start time reported, arrivals, meeting started, ended, postponed. <strong>Everything relevant:</strong> breaking items and Kurdistan Watch within seconds; all other relevant items bundled into a digest every minute. Digests slow down only if the day's ntfy budget (≈250 messages) runs low. Near-duplicate stories are pushed once. <strong>Breaking only:</strong> skips the digests.</p>
+        <p class="muted small"><strong>Always pushed at once, top priority:</strong> start time reported, arrivals, meeting started, ended, postponed. <strong>Everything relevant:</strong> every item about the dialogue or the disputed files (oil, crossings, budget, salaries, constitution): breaking items and Kurdistan Watch within seconds, the rest bundled into a digest every minute. Off-topic Kurdistan news (markets, health, culture, forums) stays on the dashboard only; the <strong>Dialogue</strong> view shows exactly what alerts. Digests slow down only if the day's ntfy budget (≈250 messages) runs low. Near-duplicate stories are pushed once. <strong>Breaking only:</strong> skips the digests.</p>
       </div>
 
       <div class="card">

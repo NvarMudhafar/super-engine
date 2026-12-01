@@ -74,6 +74,44 @@ export const SPORTS = [
   'futbol',
 ]
 
+// ── Phone alerts: what counts as "about the dialogue" ──────────────────────
+// An alert needs a dialogue headline (STRONG terms or a meeting status), or a
+// headline about one of the disputed files plus a Kurdish or federal actor.
+
+export const DISPUTE = [
+  'dialogue', 'talks', 'negotiat', 'border crossing', 'crossings', 'customs', 'oil', 'crude', 'smuggl', 'somo',
+  'budget', 'salar', 'revenue', 'constitution', 'federal court', 'federalism', 'agreement', 'deal', 'decision',
+  'decree', 'legal action', 'lawsuit', 'barrack',
+  'الحوار', 'حوار', 'مفاوضات', 'المنافذ', 'منفذ', 'المعابر', 'الكمارك', 'الجمارك', 'النفط', 'نفط', 'تهريب', 'سومو',
+  'الموازنة', 'موازنة', 'الرواتب', 'رواتب', 'الإيرادات', 'الدستور', 'دستوري', 'الفيدرالية', 'المحكمة الاتحادية',
+  'اتفاق', 'تفاهم', 'قرارات', 'قرار', 'إجراءات قانونية', 'باراك', 'براك', 'المبعوث الأميركي', 'الملفات العالقة', 'الخلافات',
+  'گفتوگۆ', 'دیالۆگ', 'دانوستان', 'دەروازە', 'گومرگ', 'نەوت', 'قاچاخ', 'سۆمۆ', 'بودجە', 'مووچە', 'داهات',
+  'دەستوور', 'فیدراڵی', 'ڕێککەوتن', 'بڕیار', 'باراک', 'نێردەی', 'کێشە هەڵپەسێردراوەکان', 'کێشەکان',
+  'diyalog', 'danûstandin', 'deriyên sînor', 'gumrik', 'petrol', 'neft', 'qaçax', 'budce', 'mûçe', 'destûr',
+  'lihevkirin', 'biryar', 'barrack', 'pirsgirêk',
+];
+
+// Dispute words that are about the Baghdad–Erbil fight by themselves (no Baghdad word needed).
+export const DISPUTE_FEDERAL = [
+  'smuggl', 'somo', 'border crossing', 'crossings', 'barrack', 'federal court', 'national dialogue',
+  'تهريب', 'التهريب', 'سومو', 'المنافذ', 'المعابر', 'باراك', 'براك', 'المحكمة الاتحادية', 'الحوار الوطني',
+  'قاچاخ', 'سۆمۆ', 'دەروازە سنوورییەکان', 'باراک', 'بەڕاک', 'دادگای فیدراڵی', 'گفتوگۆی نیشتمانی',
+  'qaçax', 'barrack', 'diyaloga niştimanî',
+];
+
+// The federal side, for alerts: Baghdad terms or simply "Iraq/Iraqi".
+export const IRAQ = ['iraq', 'العراق', 'العراقي', 'العراقية', 'عێراق', 'iraq'];
+
+// Never alerted (still shown on the dashboard): markets, health, weather, culture, conferences.
+export const NOISE = [
+  'exchange rate', 'usd iqd', 'dollar', 'weather', 'rain', 'flood', 'meningitis', 'aids', 'cinema', 'film festival',
+  'festival', 'meps', 'forum', 'hate speech', 'newspaper',
+  'سعر الصرف', 'أسعار الدولار', 'الدولار', 'دولار العراق', 'أمطار', 'الطقس', 'سيول', 'السحايا', 'الإيدز', 'السينما',
+  'مهرجان', 'ملتقى', 'منتدى', 'خطاب الكراهية', 'التحريض', 'الحملات الموجهة', 'صحيفة',
+  'نرخی دۆلار', 'دۆلار', 'باران', 'کەشوهەوا', 'سەحایا', 'ئایدز', 'سینەما', 'فێستیڤاڵ', 'کۆڕبەندی', 'مێپس', 'هاندان', 'ڕق و کینە', 'رق و کینە', 'ڕۆژنامەی',
+  'dolar', 'baran', 'sînema', 'festîval', 'forûm', 'kîn û nefret',
+];
+
 // ── Breaking / push triggers (only applied to relevant items) ───────────────
 
 export const BREAKING = [
@@ -83,10 +121,9 @@ export const BREAKING = [
   'boycott', 'collapse', 'fail', 'deadlock', 'stalled', 'postpone', 'delayed', 'final statement',
   'joint statement', 'closing statement', 'breakthrough', 'ultimatum', 'clash', 'troops',
   'deploy', 'seize', 'takeover', 'take over', 'takes over', 'took over', 'ruling', 'rules that', 'decree', 'suspend', 'halt',
-  'sanction', 'ends without', 'conclud', 'outcome', 'signed', 'signing',
+  'sanction', 'ends without', 'signed', 'signing',
   'عاجل', 'اتفقوا', 'الاتفاق على', 'توصل', 'التوصل', 'انسحاب', 'انسحب', 'ينسحب', 'مقاطعة', 'يقاطع',
-  'فشل', 'انهيار', 'طريق مسدود', 'تأجيل', 'البيان الختامي', 'بيان ختامي', 'بيان مشترك', 'اختتام',
-  'اختتم', 'ختام', 'نتائج', 'انفراج', 'مهلة', 'اشتباك', 'نشر قوات', 'انتشار قوات', 'سيطرة', 'قرار',
+  'فشل', 'انهيار', 'طريق مسدود', 'تأجيل', 'البيان الختامي', 'بيان ختامي', 'بيان مشترك', 'انفراج', 'مهلة', 'اشتباك', 'نشر قوات', 'انتشار قوات', 'سيطرة', 'قرار',
   'تعليق', 'إيقاف', 'توقيع',
   'بەپەلە', 'گەیشتنە ڕێککەوتن', 'ڕێککەوتن کرا', 'کشانەوە', 'کشایەوە', 'بایکۆت', 'شکست',
   'سەرنەکەوتوو', 'دواخستن', 'دواخرا', 'ڕاگەیەندراوی کۆتایی', 'بەیاننامەی کۆتایی',
@@ -200,7 +237,7 @@ export const ACTORS = [
     aliases: [
       'united states', 'u.s.', 'washington', 'american', 'barrack', 'trump', 'state department',
       'us embassy', 'us envoy',
-      'واشنطن', 'الولايات المتحدة', 'الأمريكي', 'الأميركي', 'الأمريكية', 'الأميركية', 'باراك', 'ترامب',
+      'واشنطن', 'الولايات المتحدة', 'الأمريكي', 'الأميركي', 'الأمريكية', 'الأميركية', 'باراك', 'براك', 'ترامب',
       'ئەمریکا', 'واشنتن', 'باراک', 'ترەمپ',
       'amerîka', 'waşington', 'trump',
     ],

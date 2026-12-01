@@ -23,6 +23,7 @@ export class TelegramPusher {
     this.chats = new Set(chatIds.filter(Boolean).map(String));
     this.password = password;
     this.mode = mode;
+    this.langs = ['en', 'ar', 'ku'];
     this.log = log;
     this.username = null;
     this.queue = []; // {text, preview}
@@ -88,7 +89,8 @@ export class TelegramPusher {
         return;
       }
     }
-    if (!item.relevant) return;
+    if (!item.core) return; // only items about the dialogue / disputed files
+    if (!this.langs.includes(item.lang)) return;
     if (item.breaking || item.priority) {
       this.queue.push({ text: `${item.breaking ? '🚨 <b>BREAKING</b>\n' : '★ '}${this.body(item, true)}\n— ${link}`, preview: true });
     } else if (this.mode === 'relevant') {
