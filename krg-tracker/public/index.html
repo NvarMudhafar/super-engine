@@ -18,6 +18,11 @@
       <h1>KRG Meeting Tracker</h1>
       <span class="conn" id="conn" data-state="connecting"><span class="dot" aria-hidden="true"></span><span id="conn-label">Connecting…</span></span>
     </div>
+    <div class="countdown" id="countdown" hidden>
+      <span class="clock-l" id="cd-label">Meeting starts in</span>
+      <span class="cd-v" id="cd-v">--:--:--</span>
+      <span class="clock-l" id="cd-sub"></span>
+    </div>
     <div class="clocks">
       <div class="clock"><span class="clock-l">Baghdad</span><span class="clock-v" id="clock-bgw">--:--:--</span></div>
       <div class="clock"><span class="clock-l">Your time</span><span class="clock-v" id="clock-local">--:--:--</span></div>
@@ -91,6 +96,17 @@
         <h3 class="sub-h">English translation</h3>
         <p class="small" id="tr-status">…</p>
         <p class="muted small"><strong>Always pushed at once, top priority:</strong> start time reported, arrivals, meeting started, ended, postponed. <strong>Everything relevant:</strong> every item about the dialogue or the disputed files (oil, crossings, budget, salaries, constitution): breaking items and Kurdistan Watch within seconds, the rest bundled into a digest every minute. Off-topic Kurdistan news (markets, health, culture, forums) stays on the dashboard only; the <strong>Dialogue</strong> view shows exactly what alerts. Digests slow down only if the day's ntfy budget (≈250 messages) runs low. Near-duplicate stories are pushed once. <strong>Breaking only:</strong> skips the digests.</p>
+      </div>
+
+      <div class="card">
+        <h2>Scheduled start</h2>
+        <form class="start-form" id="start-form">
+          <label class="small" for="start-time">Baghdad time, 1 Dec</label>
+          <input type="time" id="start-time" required>
+          <button type="submit" class="btn">Save</button>
+          <button type="button" class="link-btn" id="start-clear">Clear</button>
+        </form>
+        <p class="muted small">Your own setting for the countdown. It is never shown as a reported time, and reaching it does not mark the meeting as started; that needs two outlets.</p>
       </div>
 
       <div class="card">

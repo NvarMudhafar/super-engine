@@ -91,6 +91,7 @@ Access tokens) and set `NTFY_TOKEN`.
 | `DASHBOARD_PASSWORD` | — | Password for the dashboard (any username). Strongly recommended. |
 | `PUSH_MODE` | `relevant` | `relevant`, `breaking` or `off`. Also switchable live on the dashboard. |
 | `PUSH_LANGS` | `en,ar,ku` | Languages that may alert (also switchable on the dashboard). Meeting-status alerts always go out. |
+| `MEETING_START` | `19:00` | Scheduled start for the header countdown, Baghdad time (or an ISO time). Editable on the dashboard; it is your setting, never shown as a reported time. |
 | `MEETING_DATE` | `2026-12-01` | Baghdad date of the dialogue. Meeting-status alerts only fire for items from this day. |
 | `NTFY_DAILY_LIMIT` | `240` | Push budget per day. Digests slow down as it is used up. Raise it if you have an ntfy plan. |
 | `NTFY_TOPIC` | derived from password | Use your own ntfy topic name. |

@@ -211,8 +211,37 @@ function renderKpis() {
   $('#k-last').textContent = last ? ago(n - last) : '—';
 }
 
+const fmtClock12 = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
+const startLabel = (t) => fmtClock12.format(t).replace('AM', 'a.m.').replace('PM', 'p.m.');
+function hms(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  return `${h}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// Countdown to the scheduled start the user set (not a reported time).
+function tickCountdown() {
+  const t = state.settings?.meetingStart;
+  const box = $('#countdown');
+  if (!t) { box.hidden = true; return; }
+  box.hidden = false;
+  const diff = t - now();
+  const confirmedStart = (state.settings?.meetingStatus?.started || []).length >= 2;
+  box.classList.toggle('passed', diff <= 0);
+  if (diff > 0) {
+    $('#cd-label').textContent = 'Meeting starts in';
+    $('#cd-v').textContent = hms(diff);
+    $('#cd-sub').textContent = `scheduled ${startLabel(t)} Baghdad (your setting)`;
+  } else {
+    $('#cd-label').textContent = confirmedStart ? 'Meeting underway (confirmed)' : 'Scheduled time passed';
+    $('#cd-v').textContent = `+${hms(-diff)}`;
+    $('#cd-sub').textContent = confirmedStart ? `since ${startLabel(t)} Baghdad` : `${startLabel(t)} Baghdad · start not yet confirmed by two outlets`;
+  }
+}
+
 function tick() {
   const n = now();
+  tickCountdown();
   $('#clock-bgw').textContent = fmtHMS.format(n);
   $('#clock-local').textContent = fmtLocal.format(n);
   for (const el of document.querySelectorAll('[data-ago]')) el.textContent = agoShort(n - Number(el.dataset.ago));
@@ -266,6 +295,10 @@ function renderMeeting() {
   let st = 'waiting';
   let status = 'Not started · no start time reported yet';
   let sub = 'You get a top-priority push when an outlet reports a start time, and when two outlets confirm an arrival, or that the meeting started or ended.';
+  if (state.settings?.meetingStart) {
+    const left = state.settings.meetingStart - now();
+    status = left > 0 ? `Not started · scheduled ${startLabel(state.settings.meetingStart)} (your setting)` : `Scheduled time ${startLabel(state.settings.meetingStart)} passed · start not confirmed`;
+  }
   if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `confirmed by ${outlets('ended').join(', ')} · first report ${at(ended)}`; }
   else if (started) { st = 'started'; status = 'Meeting underway'; sub = `confirmed by ${outlets('started').join(', ')} · first report ${at(started)}`; }
   else if (postponed) { st = 'postponed'; status = 'Postponed'; sub = `confirmed by ${outlets('postponed').join(', ')} · “${headline(postponed)}”`; }
@@ -448,6 +481,7 @@ function renderNotes() {
 function renderPush() {
   const p = state.settings?.push;
   if (!p) return;
+  renderStartForm();
   $('#topic').textContent = p.topic;
   for (const b of document.querySelectorAll('#push-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === p.mode));
   const pl = p.langs || ['en', 'ar', 'ku'];
@@ -531,6 +565,22 @@ $('#push-mode').addEventListener('click', async (e) => {
   if (!b) return;
   const s = await post('/api/settings', { pushMode: b.dataset.mode });
   if (s.push) { state.settings = s; renderPush(); }
+});
+function renderStartForm() {
+  const t = state.settings?.meetingStart;
+  const inp = $('#start-time');
+  if (document.activeElement !== inp) inp.value = t ? fmtHM.format(t) : '';
+}
+$('#start-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const v = $('#start-time').value;
+  if (!v) return;
+  const s = await post('/api/settings', { meetingStart: v });
+  if (s.push) { state.settings = s; renderPush(); renderMeeting(); tickCountdown(); }
+});
+$('#start-clear').addEventListener('click', async () => {
+  const s = await post('/api/settings', { meetingStart: null });
+  if (s.push) { state.settings = s; renderPush(); renderMeeting(); tickCountdown(); }
 });
 $('#push-langs').addEventListener('click', async (e) => {
   const b = e.target.closest('button');

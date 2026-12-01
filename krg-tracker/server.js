@@ -27,6 +27,15 @@ const STALE_MS = 60 * 60e3; // items first seen >60 min after publication are hi
 // meeting card only consider items from this day.
 const MEETING_DATE = process.env.MEETING_DATE || '2026-12-01';
 const baghdadDate = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
+// Scheduled start set by the user (not a reported time): drives the dashboard countdown.
+// MEETING_START accepts an ISO time or "HH:MM" (Baghdad time on MEETING_DATE); default 7:00 p.m.
+function parseStart(v) {
+  if (!v) return null;
+  const hm = String(v).trim().match(/^(\d{1,2}):(\d{2})$/);
+  const t = hm ? Date.parse(`${MEETING_DATE}T${hm[1].padStart(2, '0')}:${hm[2]}:00+03:00`) : Date.parse(v);
+  return Number.isFinite(t) ? t : null;
+}
+let meetingStart = parseStart(process.env.MEETING_START || '19:00');
 // Optional: SOURCES_JSON=/path/to/sources.json replaces the built-in list (same fields as src/sources.js).
 const SOURCES = process.env.SOURCES_JSON ? JSON.parse(readFileSync(process.env.SOURCES_JSON, 'utf8')) : DEFAULT_SOURCES;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -240,7 +249,7 @@ function broadcast(event, data) {
 }
 
 function settings() {
-  return { push: pusher.status(), telegram: tg.status(), translate: translator.status(), meetingStatus: meetingStatus(), publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
+  return { push: pusher.status(), telegram: tg.status(), translate: translator.status(), meetingStatus: meetingStatus(), meetingStart, publicUrl: PUBLIC_URL, passwordProtected: !!PASSWORD };
 }
 
 function initPayload() {
@@ -292,6 +301,13 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/state') return json(res, 200, initPayload());
   if (url.pathname === '/api/settings' && req.method === 'POST') {
     const body = await readBody(req);
+    if (body.meetingStart !== undefined) {
+      const t = body.meetingStart === null || body.meetingStart === '' ? null : parseStart(body.meetingStart);
+      if (t !== null || body.meetingStart === null || body.meetingStart === '') {
+        meetingStart = t;
+        log(`scheduled start -> ${t ? new Date(t).toISOString() : 'none'}`);
+      }
+    }
     if (Array.isArray(body.pushLangs)) {
       const langs = body.pushLangs.filter((l) => ['en', 'ar', 'ku'].includes(l));
       pusher.langs = langs;
