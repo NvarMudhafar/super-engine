@@ -10,11 +10,14 @@ import { OpeningBalanceForm, VoucherForm } from '../components/forms.tsx';
 import { PartyForm } from '../components/parties.tsx';
 import { BalanceList, Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { BookingTable } from './Bookings.tsx';
+import { memoText } from '../lib/labels.ts';
+import { ltr, t } from '../lib/i18n.tsx';
 
 type Kind = 'customer' | 'supplier';
 
 const categoryLabel = (kind: Kind, key: string | null) =>
-  (kind === 'customer' ? CUSTOMER_CATEGORIES : SUPPLIER_CATEGORIES).find((c) => c.key === key)?.label ?? '';
+  t(
+  (kind === 'customer' ? CUSTOMER_CATEGORIES : SUPPLIER_CATEGORIES).find((c) => c.key === key)?.label ?? '');
 
 export function PartiesPage({ kind }: { kind: Kind }) {
   const { can } = useSession();
@@ -26,8 +29,8 @@ export function PartiesPage({ kind }: { kind: Kind }) {
   const showBalances = kind === 'customer' || can('finance.view');
 
   useEffect(() => {
-    const t = setTimeout(() => setQuery({ q: search.trim() || null }), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setQuery({ q: search.trim() || null }), 250);
+    return () => clearTimeout(timer);
   }, [search]);
 
   const list = useQuery<{ parties: PartySummary[] }>(
@@ -38,38 +41,38 @@ export function PartiesPage({ kind }: { kind: Kind }) {
   for (const p of list.data?.parties ?? []) {
     for (const [cur, v] of Object.entries(p.balances) as [Currency, number][]) totals[cur] = (totals[cur] ?? 0) + v;
   }
-  const plural = kind === 'customer' ? 'Customers' : 'Suppliers';
+  const plural = kind === 'customer' ? t('Customers') : t('Suppliers');
 
   return (
     <Page
       title={plural}
       sub={
         kind === 'customer'
-          ? 'Travellers, companies and sub-agents you sell to.'
-          : 'Airlines, ticketing agents, hotels and visa providers you buy from.'
+          ? t("Travellers, companies and sub-agents you sell to.")
+          : t("Airlines, ticketing agents, hotels and visa providers you buy from.")
       }
       actions={
         can('parties.write') && (
           <button className="btn primary" onClick={() => setAdding(true)}>
-            <Icon name="plus" size={16} /> New {kind}
+            <Icon name="plus" size={16} /> {kind === 'customer' ? t('New customer') : t('New supplier')}
           </button>
         )
       }
     >
       <div className="filters">
         <div className="field grow">
-          <label htmlFor="p-search">Search</label>
-          <input id="p-search" className="input" type="search" value={search} placeholder="Name, phone or email" onChange={(e) => setSearch(e.target.value)} />
+          <label htmlFor="p-search">{t("Search")}</label>
+          <input id="p-search" className="input" type="search" value={search} placeholder={t("Name, phone or email")} onChange={(e) => setSearch(e.target.value)} />
         </div>
         {showBalances && (
           <label className="check" style={{ height: 36 }}>
             <input type="checkbox" checked={owing} onChange={(e) => setQuery({ owing: e.target.checked ? 1 : null })} />
-            Only with a balance
+            {t("Only with a balance")}
           </label>
         )}
         <label className="check" style={{ height: 36 }}>
           <input type="checkbox" checked={archived} onChange={(e) => setQuery({ archived: e.target.checked ? 1 : null })} />
-          Archived
+          {t("Archived")}
         </label>
       </div>
       <ErrorNote error={list.error} />
@@ -77,10 +80,10 @@ export function PartiesPage({ kind }: { kind: Kind }) {
         {!list.data ? (
           <Loading />
         ) : list.data.parties.length === 0 ? (
-          <Empty title={`No ${plural.toLowerCase()} here yet`}>
+          <Empty title={kind === 'customer' ? t('No customers here yet') : t('No suppliers here yet')}>
             {can('parties.write') && !query.get('q') && (
               <button className="btn primary" onClick={() => setAdding(true)}>
-                Add a {kind}
+                {kind === 'customer' ? t('Add a customer') : t('Add a supplier')}
               </button>
             )}
           </Empty>
@@ -89,10 +92,10 @@ export function PartiesPage({ kind }: { kind: Kind }) {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Phone</th>
-                  <th>Last activity</th>
-                  {showBalances && <th className="num">{kind === 'customer' ? 'Owes you' : 'You owe'}</th>}
+                  <th>{t("Name")}</th>
+                  <th>{t("Phone")}</th>
+                  <th>{t("Last activity")}</th>
+                  {showBalances && <th className="num">{kind === 'customer' ? t("Owes you") : t("You owe")}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -108,7 +111,7 @@ export function PartiesPage({ kind }: { kind: Kind }) {
                     <td className="nowrap">{date(p.lastActivity, true)}</td>
                     {showBalances && (
                       <td className="num">
-                        <BalanceList balances={p.balances} empty="Settled" />
+                        <BalanceList balances={p.balances} empty={t("Settled")} />
                       </td>
                     )}
                   </tr>
@@ -117,7 +120,7 @@ export function PartiesPage({ kind }: { kind: Kind }) {
               {showBalances && Object.keys(totals).length > 0 && (
                 <tfoot>
                   <tr>
-                    <td colSpan={3}>Total</td>
+                    <td colSpan={3}>{t("Total")}</td>
                     <td className="num">
                       <BalanceList balances={totals} />
                     </td>
@@ -156,7 +159,8 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
   if (p.kind !== kind) {
     return (
       <div className="callout">
-        {p.name} is a {p.kind}. <Link to={`/${p.kind}s/${p.id}`}>Open the {p.kind} page</Link>.
+        {p.kind === 'customer' ? t('{name} is a customer.', { name: p.name }) : t('{name} is a supplier.', { name: p.name })}{' '}
+        <Link to={`/${p.kind}s/${p.id}`}>{p.kind === 'customer' ? t('Open the customer page') : t('Open the supplier page')}</Link>
       </div>
     );
   }
@@ -165,39 +169,39 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
   return (
     <Page
       title={p.name}
-      crumb={{ to: `/${kind}s`, label: kind === 'customer' ? 'Customers' : 'Suppliers' }}
+      crumb={{ to: `/${kind}s`, label: kind === 'customer' ? t('Customers') : t('Suppliers') }}
       sub={
         <span className="row">
-          {[categoryLabel(kind, p.category), p.phone, p.email].filter(Boolean).join(' · ') || 'No contact details'}
-          {p.archived && <Badge>Archived</Badge>}
+          {[categoryLabel(kind, p.category), ltr(p.phone), ltr(p.email)].filter(Boolean).join(' · ') || t("No contact details")}
+          {p.archived && <Badge>{t("Archived")}</Badge>}
         </span>
       }
       actions={
         <>
           {kind === 'customer' && can('bookings.write') && (
             <Link to={`/bookings/new?customerId=${p.id}`} className="btn primary">
-              <Icon name="plus" size={16} /> New booking
+              <Icon name="plus" size={16} /> {t("New booking")}
             </Link>
           )}
           {kind === 'customer' && can('receipts.write') && (
             <button className="btn" onClick={() => setModal('money')}>
-              Customer paid
+              {t("Customer paid")}
             </button>
           )}
           {kind === 'supplier' && can('cash.write') && (
             <button className="btn primary" onClick={() => setModal('money')}>
-              Pay supplier
+              {t("Pay supplier")}
             </button>
           )}
           {can('journal.write') && (
             <button className="btn" onClick={() => setModal('opening')}>
-              Starting balance
+              {t("Starting balance")}
             </button>
           )}
           {can('parties.write') && (
             <>
               <button className="btn" onClick={() => setModal('edit')}>
-                Edit
+                {t("Edit")}
               </button>
               <button
                 className="btn ghost"
@@ -207,7 +211,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
                   q.reload();
                 }}
               >
-                {p.archived ? 'Restore' : 'Archive'}
+                {p.archived ? t("Restore") : t("Archive")}
               </button>
             </>
           )}
@@ -218,24 +222,24 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
         <div className="kpis">
           {balances.length === 0 ? (
             <div className="card stat">
-              <div className="stat-label">Balance</div>
-              <div className="stat-value">Settled</div>
-              <div className="stat-sub">Nothing outstanding in any currency.</div>
+              <div className="stat-label">{t("Balance")}</div>
+              <div className="stat-value">{t("Settled")}</div>
+              <div className="stat-sub">{t("Nothing outstanding in any currency.")}</div>
             </div>
           ) : (
             balances.map(([cur, v]) => (
               <div key={cur} className="card stat">
                 <div className="stat-label">
-                  {v > 0 ? (kind === 'customer' ? 'Owes you' : 'You owe') : kind === 'customer' ? 'Paid in advance (you owe them)' : 'Owes you back'} · {cur}
+                  {v > 0 ? (kind === 'customer' ? t("Owes you") : t("You owe")) : kind === 'customer' ? t("Paid in advance (you owe them)") : t("Owes you back")} · {cur}
                 </div>
                 <div className="stat-value">{money(Math.abs(v), cur)}</div>
               </div>
             ))
           )}
           <div className="card stat">
-            <div className="stat-label">Bookings</div>
+            <div className="stat-label">{t("Bookings")}</div>
             <div className="stat-value">{p.bookings}</div>
-            <div className="stat-sub">{p.lastBooking ? `Last on ${date(p.lastBooking)}` : 'None yet'}</div>
+            <div className="stat-sub">{p.lastBooking ? t('Last on {date}', { date: date(p.lastBooking) }) : t("None yet")}</div>
           </div>
         </div>
       )}
@@ -243,11 +247,11 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
       <div className="tabs" role="tablist">
         {canSeeMoney && (
           <button role="tab" aria-selected={tab === 'statement'} className={tab === 'statement' ? 'on' : ''} onClick={() => setQuery({ tab: null })}>
-            Statement
+            {t("Statement")}
           </button>
         )}
         <button role="tab" aria-selected={tab === 'bookings' || !canSeeMoney} className={tab === 'bookings' || !canSeeMoney ? 'on' : ''} onClick={() => setQuery({ tab: 'bookings' })}>
-          Bookings
+          {t("Bookings")}
         </button>
       </div>
 
@@ -258,7 +262,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
       )}
       {p.notes && (
         <p className="muted small" style={{ marginTop: 16 }}>
-          Notes: {p.notes}
+          {t('Notes: {notes}', { notes: p.notes })}
         </p>
       )}
 
@@ -269,7 +273,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            toast('Saved');
+            toast(t("Saved"));
             q.reload();
           }}
         />
@@ -288,7 +292,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            toast('Starting balance saved');
+            toast(t("Starting balance saved"));
             q.reload();
           }}
         />
@@ -309,7 +313,7 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
         <DateRange today={today} value={{ from, to }} onChange={(r) => setQuery({ from: r.from, to: r.to })} />
         <span className="spacer" />
         <PrintLink className="btn" to={`/print/statement/${id}${qs({ from, to })}`}>
-          <Icon name="print" size={16} /> {PRINT_VERB} statement
+          <Icon name="print" size={16} /> {t(`${PRINT_VERB} statement`)}
         </PrintLink>
       </div>
       <ErrorNote error={q.error} />
@@ -317,8 +321,8 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
         <Loading />
       ) : q.data.sections.length === 0 ? (
         <Card>
-          <Empty title="Nothing in this period">
-            <p>No charges or payments between {date(from)} and {date(to)}.</p>
+          <Empty title={t("Nothing in this period")}>
+            <p>{t('No charges or payments between {from} and {to}.', { from: date(from), to: date(to) })}</p>
           </Empty>
         </Card>
       ) : (
@@ -348,13 +352,13 @@ export function StatementTable({ section: s, kind, from, print }: { section: Sta
         <table className="table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Ref</th>
-              <th style={{ width: '45%' }}>Description</th>
-              <th className="num">{up}</th>
-              <th className="num">{down}</th>
+              <th>{t("Date")}</th>
+              <th>{t("Ref")}</th>
+              <th style={{ width: '45%' }}>{t("Description")}</th>
+              <th className="num">{t(up)}</th>
+              <th className="num">{t(down)}</th>
               <th className="num">
-                {owe} ({s.currency})
+                {t(owe)} ({s.currency})
               </th>
             </tr>
           </thead>
@@ -362,7 +366,7 @@ export function StatementTable({ section: s, kind, from, print }: { section: Sta
             <tr className="subtotal">
               <td className="nowrap">{date(from, true)}</td>
               <td />
-              <td>Balance at the start</td>
+              <td>{t("Balance at the start")}</td>
               <td />
               <td />
               <td className="num">{money(s.opening, s.currency)}</td>
@@ -371,7 +375,7 @@ export function StatementTable({ section: s, kind, from, print }: { section: Sta
               <tr key={i}>
                 <td className="nowrap">{date(l.date, true)}</td>
                 <td className="nowrap">{l.link && !print ? <Link to={l.link}>{l.ref}</Link> : l.ref}</td>
-                <td>{l.description}</td>
+                <td>{memoText(l.description)}</td>
                 <td className="num">{l.increase ? money(l.increase, s.currency) : ''}</td>
                 <td className="num">{l.decrease ? money(l.decrease, s.currency) : ''}</td>
                 <td className={`num ${l.balance < 0 ? 'neg' : ''}`}>{money(l.balance, s.currency)}</td>
@@ -380,7 +384,7 @@ export function StatementTable({ section: s, kind, from, print }: { section: Sta
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={3}>Balance at the end</td>
+              <td colSpan={3}>{t("Balance at the end")}</td>
               <td className="num">{money(s.increase, s.currency)}</td>
               <td className="num">{money(s.decrease, s.currency)}</td>
               <td className={`num ${s.closing < 0 ? 'neg' : ''}`}>{money(s.closing, s.currency)}</td>
@@ -400,7 +404,7 @@ function PartyBookings({ id, kind }: { id: number; kind: Kind }) {
   if (q.data.rows.length === 0) {
     return (
       <Card>
-        <Empty title="No bookings yet" />
+        <Empty title={t("No bookings yet")} />
       </Card>
     );
   }

@@ -8,6 +8,8 @@ import { useSession, useToast } from '../lib/session.tsx';
 import type { Account, StatementSection, Voucher } from '../lib/types.ts';
 import { OpeningBalanceForm, VoidForm, VoucherForm } from '../components/forms.tsx';
 import { Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+import { accountName, memoText } from '../lib/labels.ts';
+import { forwardArrow, t } from '../lib/i18n.tsx';
 
 export function CashPage() {
   const { me, can } = useSession();
@@ -29,25 +31,25 @@ export function CashPage() {
 
   return (
     <Page
-      title={finance ? 'Cash & bank' : 'Your payments'}
-      sub={finance ? 'Cash boxes, bank accounts and wallets, and every movement of money.' : 'Customer payments you recorded yourself.'}
+      title={finance ? t("Cash & bank") : t("Your payments")}
+      sub={finance ? t("Cash boxes, bank accounts and wallets, and every movement of money.") : t("Customer payments you recorded yourself.")}
       actions={
         <>
           {can('receipts.write') && (
             <button className="btn primary" onClick={() => setForm('receipt')}>
-              Customer paid
+              {t("Customer paid")}
             </button>
           )}
           {can('cash.write') && (
             <>
               <button className="btn" onClick={() => setForm('payment')}>
-                Pay a supplier
+                {t("Pay a supplier")}
               </button>
               <button className="btn" onClick={() => setForm('expense')}>
-                Pay an expense
+                {t("Pay an expense")}
               </button>
               <button className="btn" onClick={() => setForm('transfer')}>
-                <Icon name="swap" size={16} /> Exchange or move money
+                <Icon name="swap" size={16} /> {t("Exchange or move money")}
               </button>
             </>
           )}
@@ -68,18 +70,18 @@ export function CashPage() {
                   navigate(`/cash/accounts/${a.id}`);
                 }}
               >
-                <div className="stat-label">{a.name}</div>
+                <div className="stat-label">{accountName(a.name)}</div>
                 <div className={`stat-value ${(a.balances?.[a.currency!] ?? 0) < 0 ? 'neg' : ''}`}>
                   {money(a.balances?.[a.currency!] ?? 0, a.currency!)}
                 </div>
-                <div className="stat-sub">{MONEY_KINDS.find((k) => k.key === a.moneyKind)?.label ?? ''}</div>
+                <div className="stat-sub">{t(MONEY_KINDS.find((k) => k.key === a.moneyKind)?.label ?? '')}</div>
               </a>
             ))}
           </div>
           {money_.length > 1 && (
             <p className="muted" style={{ marginTop: -6, marginBottom: 16 }}>
-              Altogether <strong className="num">{money(totalBase, me.company.baseCurrency)}</strong> at today's rates.{' '}
-              {can('settings.manage') && <Link to="/settings?tab=accounts">Add a bank account or wallet</Link>}
+              {t("Altogether")} <strong className="num">{money(totalBase, me.company.baseCurrency)}</strong> {t("at today's rates.")}{' '}
+              {can('settings.manage') && <Link to="/settings?tab=accounts">{t("Add a bank account or wallet")}</Link>}
             </p>
           )}
         </>
@@ -89,12 +91,12 @@ export function CashPage() {
         <DateRange today={me.today} value={{ from, to }} onChange={(r) => setQuery({ from: r.from, to: r.to })} />
         {finance && (
           <div className="field">
-            <label htmlFor="v-type">Type</label>
+            <label htmlFor="v-type">{t("Type")}</label>
             <select id="v-type" className="select" value={type} onChange={(e) => setQuery({ type: e.target.value || null })}>
-              <option value="">Everything</option>
-              {(Object.keys(VOUCHER_LABELS) as VoucherType[]).map((t) => (
-                <option key={t} value={t}>
-                  {VOUCHER_LABELS[t]}
+              <option value="">{t("Everything")}</option>
+              {(Object.keys(VOUCHER_LABELS) as VoucherType[]).map((vt) => (
+                <option key={vt} value={vt}>
+                  {t(VOUCHER_LABELS[vt])}
                 </option>
               ))}
             </select>
@@ -106,7 +108,7 @@ export function CashPage() {
         {!vouchers.data ? (
           <Loading />
         ) : vouchers.data.rows.length === 0 ? (
-          <Empty title="No money movements in this period" />
+          <Empty title={t("No money movements in this period")} />
         ) : (
           <div className="table-wrap" style={{ opacity: vouchers.loading ? 0.6 : 1 }}>
             <VoucherTable rows={vouchers.data.rows} />
@@ -120,8 +122,8 @@ export function CashPage() {
 }
 
 function counterparty(v: Voucher) {
-  if (v.type === 'expense') return v.counterAccountName ?? '—';
-  if (v.type === 'transfer') return `→ ${v.counterAccountName ?? ''}`;
+  if (v.type === 'expense') return v.counterAccountName ? accountName(v.counterAccountName) : '—';
+  if (v.type === 'transfer') return `${forwardArrow()} ${accountName(v.counterAccountName ?? '')}`;
   return v.partyName ?? '—';
 }
 
@@ -130,13 +132,13 @@ function VoucherTable({ rows }: { rows: Voucher[] }) {
     <table className="table">
       <thead>
         <tr>
-          <th>Ref</th>
-          <th>Date</th>
-          <th>Type</th>
-          <th>Who / what</th>
-          <th>Account</th>
-          <th className="num">In</th>
-          <th className="num">Out</th>
+          <th>{t("Ref")}</th>
+          <th>{t("Date")}</th>
+          <th>{t("Type")}</th>
+          <th>{t("Who / what")}</th>
+          <th>{t("Account")}</th>
+          <th className="num">{t("In")}</th>
+          <th className="num">{t("Out")}</th>
         </tr>
       </thead>
       <tbody>
@@ -151,27 +153,27 @@ function VoucherTable({ rows }: { rows: Voucher[] }) {
               </td>
               <td className="nowrap">{date(v.date, true)}</td>
               <td className="nowrap">
-                {VOUCHER_LABELS[v.type]} {v.status === 'void' && <Badge tone="bad">Deleted</Badge>}
+                {t(VOUCHER_LABELS[v.type])} {v.status === 'void' && <Badge tone="bad">{t("Deleted")}</Badge>}
               </td>
               <td>
                 {counterparty(v)}
-                {v.bookingNumber && <div className="cell-sub">for B-{v.bookingNumber}</div>}
+                {v.bookingNumber && <div className="cell-sub">{t('for B-{n}', { n: v.bookingNumber })}</div>}
                 {v.memo && <div className="cell-sub">{v.memo}</div>}
               </td>
-              <td>{v.moneyAccountName}</td>
+              <td>{accountName(v.moneyAccountName)}</td>
               <td className="num">
                 {inflow ? money(v.amount, v.currency) : ''}
                 {inflow && v.appliedCurrency && v.appliedCurrency !== v.currency && (
-                  <div className="cell-sub">pays off {money(v.appliedAmount, v.appliedCurrency)}</div>
+                  <div className="cell-sub">{t('pays off {amount}', { amount: money(v.appliedAmount, v.appliedCurrency) })}</div>
                 )}
               </td>
               <td className="num">
                 {!inflow ? money(v.amount, v.currency) : ''}
                 {v.type === 'payment' && v.appliedCurrency && v.appliedCurrency !== v.currency && (
-                  <div className="cell-sub">pays off {money(v.appliedAmount, v.appliedCurrency)}</div>
+                  <div className="cell-sub">{t('pays off {amount}', { amount: money(v.appliedAmount, v.appliedCurrency) })}</div>
                 )}
                 {v.type === 'transfer' && v.counterCurrency && v.counterCurrency !== v.currency && (
-                  <div className="cell-sub">became {money(v.counterAmount, v.counterCurrency)}</div>
+                  <div className="cell-sub">{t('became {amount}', { amount: money(v.counterAmount, v.counterCurrency) })}</div>
                 )}
               </td>
             </tr>
@@ -203,14 +205,14 @@ export function AccountLedgerPage({ id }: { id: number }) {
 
   return (
     <Page
-      title={a.name}
-      crumb={isMoney ? { to: '/cash', label: 'Cash & bank' } : { to: '/reports?tab=trial', label: 'Trial balance' }}
-      sub={`Account ${a.code}${a.currency ? ` · ${a.currency}` : ''}`}
+      title={accountName(a.name)}
+      crumb={isMoney ? { to: '/cash', label: t("Cash & bank") } : { to: '/reports?tab=trial', label: t("Trial balance") }}
+      sub={a.currency ? t('Account {code} · {currency}', { code: a.code, currency: a.currency }) : t('Account {code}', { code: a.code })}
       actions={
         isMoney &&
         can('journal.write') && (
           <button className="btn" onClick={() => setOpening(true)}>
-            Starting balance
+            {t("Starting balance")}
           </button>
         )
       }
@@ -220,7 +222,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
       </div>
       {q.data.sections.length === 0 ? (
         <Card>
-          <Empty title="No movements in this period" />
+          <Empty title={t("No movements in this period")} />
         </Card>
       ) : (
         <div className="stack" style={{ opacity: q.loading ? 0.6 : 1 }}>
@@ -230,19 +232,19 @@ export function AccountLedgerPage({ id }: { id: number }) {
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Ref</th>
-                      <th style={{ width: '45%' }}>Description</th>
-                      <th className="num">{isMoney ? 'In' : 'Increase'}</th>
-                      <th className="num">{isMoney ? 'Out' : 'Decrease'}</th>
-                      <th className="num">Balance ({s.currency})</th>
+                      <th>{t("Date")}</th>
+                      <th>{t("Ref")}</th>
+                      <th style={{ width: '45%' }}>{t("Description")}</th>
+                      <th className="num">{isMoney ? t("In") : t("Increase")}</th>
+                      <th className="num">{isMoney ? t("Out") : t("Decrease")}</th>
+                      <th className="num">{t('Balance ({currency})', { currency: s.currency })}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="subtotal">
                       <td className="nowrap">{date(from, true)}</td>
                       <td />
-                      <td>Balance at the start</td>
+                      <td>{t("Balance at the start")}</td>
                       <td />
                       <td />
                       <td className="num">{money(s.opening, s.currency)}</td>
@@ -251,7 +253,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
                       <tr key={i}>
                         <td className="nowrap">{date(l.date, true)}</td>
                         <td className="nowrap">{l.link ? <Link to={l.link}>{l.ref}</Link> : l.ref}</td>
-                        <td>{l.description}</td>
+                        <td>{memoText(l.description)}</td>
                         <td className="num">{l.increase ? money(l.increase, s.currency) : ''}</td>
                         <td className="num">{l.decrease ? money(l.decrease, s.currency) : ''}</td>
                         <td className={`num ${l.balance < 0 ? 'neg' : ''}`}>{money(l.balance, s.currency)}</td>
@@ -260,7 +262,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={3}>Balance at the end</td>
+                      <td colSpan={3}>{t("Balance at the end")}</td>
                       <td className="num">{money(s.increase, s.currency)}</td>
                       <td className="num">{money(s.decrease, s.currency)}</td>
                       <td className="num">{money(s.closing, s.currency)}</td>
@@ -278,7 +280,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
           onClose={() => setOpening(false)}
           onSaved={() => {
             setOpening(false);
-            toast('Starting balance saved');
+            toast(t("Starting balance saved"));
             q.reload();
           }}
         />
@@ -304,33 +306,33 @@ export function VoucherPage({ id }: { id: number }) {
 
   return (
     <Page
-      title={`${ref} · ${v.label}`}
-      crumb={can('finance.view') ? { to: '/cash', label: 'Cash & bank' } : { to: '/', label: 'Home' }}
+      title={`${ref} · ${t(v.label)}`}
+      crumb={can('finance.view') ? { to: '/cash', label: t("Cash & bank") } : { to: '/', label: t("Home") }}
       sub={
         <span className="row">
-          {date(v.date)} {v.status === 'void' && <Badge tone="bad">Deleted</Badge>}
+          {date(v.date)} {v.status === 'void' && <Badge tone="bad">{t("Deleted")}</Badge>}
         </span>
       }
       actions={
         <>
           <PrintLink className="btn" to={`/print/voucher/${v.id}`}>
-            <Icon name="print" size={16} /> {PRINT_VERB}
+            <Icon name="print" size={16} /> {t(PRINT_VERB)}
           </PrintLink>
           {v.status === 'active' && can('cash.write') && (
             <button className="btn danger" onClick={() => setVoiding(true)}>
-              Delete
+              {t("Delete")}
             </button>
           )}
         </>
       }
     >
-      {v.status === 'void' && v.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>Deleted: {v.voidReason}</div>}
+      {v.status === 'void' && v.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>{t('Deleted: {reason}', { reason: v.voidReason })}</div>}
       <div className="grid-2" style={{ alignItems: 'start' }}>
-        <Card title="Details">
+        <Card title={t("Details")}>
           <dl className="dl">
             {v.partyName && (
               <>
-                <dt>{v.type === 'receipt' ? 'Received from' : 'Paid to'}</dt>
+                <dt>{v.type === 'receipt' ? t("Received from") : t("Paid to")}</dt>
                 <dd>
                   <Link to={`/${v.partyKind}s/${v.partyId}`}>{v.partyName}</Link>
                 </dd>
@@ -338,34 +340,34 @@ export function VoucherPage({ id }: { id: number }) {
             )}
             {v.type === 'expense' && (
               <>
-                <dt>Expense</dt>
-                <dd>{v.counterAccountName}</dd>
+                <dt>{t("Expense")}</dt>
+                <dd>{accountName(v.counterAccountName ?? '')}</dd>
               </>
             )}
-            <dt>{v.type === 'receipt' ? 'Into' : 'From'}</dt>
-            <dd>{v.moneyAccountName}</dd>
-            <dt>Amount</dt>
+            <dt>{v.type === 'receipt' ? t("Into") : t("From")}</dt>
+            <dd>{accountName(v.moneyAccountName)}</dd>
+            <dt>{t("Amount")}</dt>
             <dd className="num">
               <strong>{money(v.amount, v.currency)}</strong>
             </dd>
             {cross && (
               <>
-                <dt>Pays off</dt>
-                <dd className="num">{money(v.appliedAmount, v.appliedCurrency!)} of what is owed in {v.appliedCurrency}</dd>
+                <dt>{t("Pays off")}</dt>
+                <dd className="num">{t('{amount} of what is owed in {currency}', { amount: money(v.appliedAmount, v.appliedCurrency!), currency: v.appliedCurrency! })}</dd>
               </>
             )}
             {v.type === 'transfer' && (
               <>
-                <dt>To</dt>
+                <dt>{t("To")}</dt>
                 <dd>
-                  {v.counterAccountName}
-                  {v.counterCurrency !== v.currency && <span className="num"> · received {money(v.counterAmount, v.counterCurrency!)}</span>}
+                  {accountName(v.counterAccountName ?? '')}
+                  {v.counterCurrency !== v.currency && <span className="num"> · {t('received {amount}', { amount: money(v.counterAmount, v.counterCurrency!) })}</span>}
                 </dd>
               </>
             )}
             {v.bookingId && (
               <>
-                <dt>For booking</dt>
+                <dt>{t("For booking")}</dt>
                 <dd>
                   <Link to={`/bookings/${v.bookingId}`}>B-{v.bookingNumber}</Link>
                 </dd>
@@ -373,38 +375,38 @@ export function VoucherPage({ id }: { id: number }) {
             )}
             {v.reference && (
               <>
-                <dt>Reference</dt>
+                <dt>{t("Reference")}</dt>
                 <dd>{v.reference}</dd>
               </>
             )}
             {v.memo && (
               <>
-                <dt>Note</dt>
+                <dt>{t("Note")}</dt>
                 <dd>{v.memo}</dd>
               </>
             )}
-            <dt>Recorded by</dt>
+            <dt>{t("Recorded by")}</dt>
             <dd className="muted">
               {v.createdBy ?? '—'} · {dateTime(v.createdAt)}
             </dd>
           </dl>
         </Card>
         {tools && (
-          <Card title="Accounting entries" flush>
+          <Card title={t("Accounting entries")} flush>
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Account</th>
-                    <th className="num">Debit</th>
-                    <th className="num">Credit</th>
+                    <th>{t("Account")}</th>
+                    <th className="num">{t("Debit")}</th>
+                    <th className="num">{t("Credit")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {q.data.lines.map((l, i) => (
                     <tr key={i}>
                       <td>
-                        <span className="faint">{l.code}</span> {l.account}
+                        <span className="faint">{l.code}</span> {accountName(l.account)}
                         {l.party && <span className="muted"> · {l.party}</span>}
                       </td>
                       <td className="num">{l.amount > 0 ? money(l.amount, l.currency) : ''}</td>
@@ -415,7 +417,7 @@ export function VoucherPage({ id }: { id: number }) {
               </table>
             </div>
             <p className="faint small" style={{ padding: '8px 16px 12px', margin: 0 }}>
-              Each currency balances on its own; base currency is {me.company.baseCurrency}.
+              {t('Each currency balances on its own; base currency is {currency}.', { currency: me.company.baseCurrency })}
             </p>
           </Card>
         )}

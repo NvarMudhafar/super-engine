@@ -4,6 +4,7 @@ import { get, patch, post } from '../lib/api.ts';
 import { balancesText } from '../lib/format.ts';
 import type { PartyDetail, PartySummary } from '../lib/types.ts';
 import { Field, FormModal } from './ui.tsx';
+import { ltr, t } from '../lib/i18n.tsx';
 
 type Kind = 'customer' | 'supplier';
 
@@ -66,7 +67,7 @@ export function PartyPicker({
     if (!open) return;
     const q = text === selectedName ? '' : text.trim();
     const id = ++seq.current;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       get<{ parties: PartySummary[] }>(`/parties?kind=${kind}&limit=30${q ? `&q=${encodeURIComponent(q)}` : ''}`).then(
         (r) => {
           if (id === seq.current) {
@@ -77,7 +78,7 @@ export function PartyPicker({
         () => {},
       );
     }, 150);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [text, open, kind, selectedName]);
 
   const typed = text.trim();
@@ -112,7 +113,7 @@ export function PartyPicker({
         role="combobox"
         aria-expanded={open}
         aria-autocomplete="list"
-        placeholder={placeholder ?? `Search ${kindLabel(kind)}s…`}
+        placeholder={placeholder ?? (kind === 'customer' ? t('Search customers…') : t('Search suppliers…'))}
         value={text}
         onFocus={(e) => {
           e.target.select();
@@ -127,7 +128,7 @@ export function PartyPicker({
             // Typed something but never chose: put the real selection back.
             // Read the ref, not state — a choice may have landed since the blur.
             const name = selected.current?.name ?? '';
-            setText((t) => (t !== name ? name : t));
+            setText((cur) => (cur !== name ? name : cur));
           }, 150);
         }}
         onChange={(e) => {
@@ -169,7 +170,7 @@ export function PartyPicker({
               }}
             >
               <span>{o.name}</span>
-              <span className="sub num">{Object.keys(o.balances).length ? balancesText(o.balances) : o.phone ?? ''}</span>
+              <span className="sub num">{Object.keys(o.balances).length ? balancesText(o.balances) : ltr(o.phone)}</span>
             </div>
           ))}
           {showCreate && (
@@ -183,8 +184,8 @@ export function PartyPicker({
                 pick(options.length);
               }}
             >
-              <strong>+ Add “{typed}”</strong>
-              <span className="sub">new {kindLabel(kind)}</span>
+              <strong>{t('+ Add “{name}”', { name: typed })}</strong>
+              <span className="sub">{kind === 'customer' ? t('new customer') : t('new supplier')}</span>
             </div>
           )}
         </div>
@@ -226,7 +227,9 @@ export function PartyForm({
 
   return (
     <FormModal
-      title={party ? `Edit ${kindLabel(kind)}` : `New ${kindLabel(kind)}`}
+      title={
+        kind === 'customer' ? (party ? t('Edit customer') : t('New customer')) : party ? t('Edit supplier') : t('New supplier')
+      }
       onClose={onClose}
       onSubmit={async () => {
         const body = { name, category, phone, email, notes };
@@ -240,26 +243,26 @@ export function PartyForm({
       }}
     >
       <div className="form-grid">
-        <Field label="Name" className="full" htmlFor="party-name">
+        <Field label={t("Name")} className="full" htmlFor="party-name">
           <input id="party-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         </Field>
-        <Field label="Type" htmlFor="party-cat">
+        <Field label={t("Type")} htmlFor="party-cat">
           <select id="party-cat" className="select" value={category} onChange={(e) => setCategory(e.target.value)}>
             {categories.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.label}
+                {t(c.label)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Phone" htmlFor="party-phone">
+        <Field label={t("Phone")} htmlFor="party-phone">
           <input id="party-phone" className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0750 123 4567" />
         </Field>
-        <Field label="Email" className="full" htmlFor="party-email">
+        <Field label={t("Email")} className="full" htmlFor="party-email">
           <input id="party-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Notes" className="full" htmlFor="party-notes">
-          <textarea id="party-notes" className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Passport details stay out of here — notes are visible to all staff." />
+        <Field label={t("Notes")} className="full" htmlFor="party-notes">
+          <textarea id="party-notes" className="textarea" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("Passport details stay out of here — notes are visible to all staff.")} />
         </Field>
       </div>
     </FormModal>

@@ -8,6 +8,8 @@ import { useSession } from '../lib/session.tsx';
 import type { BookingDetail, StatementSection, Voucher } from '../lib/types.ts';
 import { ErrorNote, Icon, Loading } from '../components/ui.tsx';
 import { StatementTable } from './Parties.tsx';
+import { accountName } from '../lib/labels.ts';
+import { ltr, t } from '../lib/i18n.tsx';
 
 function PrintFrame({ title, docTitle, meta, children }: { title: string; docTitle: string; meta: ReactNode; children: ReactNode }) {
   const { me } = useSession();
@@ -21,19 +23,19 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
         {DEMO ? (
           <>
             <button className="btn" onClick={() => history.back()}>
-              ← Back
+              {t("← Back")}
             </button>
             <span className="muted small" style={{ alignSelf: 'center' }}>
-              In the installed app this opens in its own tab, ready to print or save as PDF.
+              {t("In the installed app this opens in its own tab, ready to print or save as PDF.")}
             </span>
           </>
         ) : (
           <>
             <button className="btn primary" onClick={() => window.print()}>
-              <Icon name="print" size={16} /> Print or save as PDF
+              <Icon name="print" size={16} /> {t("Print or save as PDF")}
             </button>
             <button className="btn" onClick={() => window.close()}>
-              Close
+              {t("Close")}
             </button>
           </>
         )}
@@ -45,12 +47,12 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
             <div style={{ color: '#555', fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>
               {[c.address, c.city].filter(Boolean).join(', ')}
               {(c.address || c.city) && <br />}
-              {[c.phone, c.email].filter(Boolean).join(' · ')}
+              {[ltr(c.phone), ltr(c.email)].filter(Boolean).join(' · ')}
             </div>
           </div>
           <div>
             <div className="print-title">{docTitle}</div>
-            <div style={{ textAlign: 'right', color: '#555', fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>{meta}</div>
+            <div style={{ textAlign: 'end', color: '#555', fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>{meta}</div>
           </div>
         </header>
         {children}
@@ -73,26 +75,26 @@ export function PrintBooking({ id }: { id: number }) {
   const due = b.price - b.refundedPrice;
   return (
     <PrintFrame
-      title={`Invoice ${ref}`}
-      docTitle={b.status === 'void' ? 'INVOICE — CANCELLED' : 'INVOICE'}
+      title={t('Invoice {ref}', { ref })}
+      docTitle={b.status === 'void' ? t('INVOICE — CANCELLED') : t('INVOICE')}
       meta={
         <>
-          No. {ref}
+          {t('No. {ref}', { ref })}
           <br />
-          Date {date(b.date)}
+          {t('Date {date}', { date: date(b.date) })}
         </>
       }
     >
       <section style={{ marginBottom: 20 }}>
-        <div style={{ color: '#777', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Bill to</div>
+        <div style={{ color: '#777', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t("Bill to")}</div>
         <div style={{ fontWeight: 650, fontSize: 15, marginTop: 4 }}>{customer.name}</div>
-        <div style={{ color: '#555', fontSize: 13 }}>{[customer.phone, customer.email].filter(Boolean).join(' · ')}</div>
+        <div style={{ color: '#555', fontSize: 13 }}>{[ltr(customer.phone), ltr(customer.email)].filter(Boolean).join(' · ')}</div>
       </section>
       <table className="table">
         <thead>
           <tr>
-            <th>Description</th>
-            <th className="num">Amount</th>
+            <th>{t("Description")}</th>
+            <th className="num">{t("Amount")}</th>
           </tr>
         </thead>
         <tbody>
@@ -102,11 +104,11 @@ export function PrintBooking({ id }: { id: number }) {
                 {service}
                 {b.description ? ` — ${b.description}` : ''}
               </div>
-              {pax.length > 0 && <div style={{ marginTop: 4 }}>Passengers: {pax.join(', ')}</div>}
-              {b.reference && <div>Reference: {b.reference}</div>}
+              {pax.length > 0 && <div style={{ marginTop: 4 }}>{t('Passengers: {names}', { names: pax.join(', ') })}</div>}
+              {b.reference && <div>{t('Reference: {ref}', { ref: b.reference })}</div>}
               {(b.travelDate || b.returnDate) && (
                 <div>
-                  Travel: {date(b.travelDate)}
+                  {t('Travel: {date}', { date: date(b.travelDate) })}
                   {b.returnDate ? ` – ${date(b.returnDate)}` : ''}
                 </div>
               )}
@@ -116,7 +118,7 @@ export function PrintBooking({ id }: { id: number }) {
           {q.data.refunds.map((r) => (
             <tr key={r.id}>
               <td>
-                Refund {date(r.date)}
+                {t('Refund {date}', { date: date(r.date) })}
                 {r.note ? ` — ${r.note}` : ''}
               </td>
               <td className="num">−{money(r.customerAmount, b.priceCurrency)}</td>
@@ -125,7 +127,7 @@ export function PrintBooking({ id }: { id: number }) {
         </tbody>
         <tfoot>
           <tr>
-            <td style={{ textAlign: 'right' }}>Total</td>
+            <td style={{ textAlign: 'end' }}>{t("Total")}</td>
             <td className="num" style={{ fontSize: 16 }}>
               {money(due, b.priceCurrency)}
             </td>
@@ -134,8 +136,8 @@ export function PrintBooking({ id }: { id: number }) {
       </table>
       {me.company.invoiceNote && <p style={{ marginTop: 24, whiteSpace: 'pre-line', color: '#444' }}>{me.company.invoiceNote}</p>}
       <div className="signatures">
-        <div>Issued by</div>
-        <div>Customer signature</div>
+        <div>{t("Issued by")}</div>
+        <div>{t("Customer signature")}</div>
       </div>
     </PrintFrame>
   );
@@ -154,46 +156,46 @@ export function PrintVoucher({ id }: { id: number }) {
   return (
     <PrintFrame
       title={`${ref}`}
-      docTitle={v.status === 'void' ? `${title} — CANCELLED` : title}
+      docTitle={v.status === 'void' ? t('{title} — CANCELLED', { title: t(title) }) : t(title)}
       meta={
         <>
-          No. {ref}
+          {t('No. {ref}', { ref })}
           <br />
-          Date {date(v.date)}
+          {t('Date {date}', { date: date(v.date) })}
         </>
       }
     >
       <table className="table" style={{ fontSize: 15 }}>
         <tbody>
           {v.partyName && (
-            <Row label={v.type === 'receipt' ? 'Received from' : 'Paid to'}>
+            <Row label={v.type === 'receipt' ? t("Received from") : t("Paid to")}>
               <strong>{v.partyName}</strong>
             </Row>
           )}
-          {v.type === 'expense' && <Row label="For">{v.counterAccountName}</Row>}
-          <Row label="Amount">
+          {v.type === 'expense' && <Row label={t("For")}>{accountName(v.counterAccountName ?? '')}</Row>}
+          <Row label={t("Amount")}>
             <strong style={{ fontSize: 20 }}>{money(v.amount, v.currency)}</strong>
           </Row>
           {cross && (
-            <Row label="Pays off">
-              {money(v.appliedAmount, v.appliedCurrency as Currency)} of the {v.appliedCurrency} balance
+            <Row label={t("Pays off")}>
+              {t('{amount} of the {currency} balance', { amount: money(v.appliedAmount, v.appliedCurrency as Currency), currency: v.appliedCurrency ?? '' })}
             </Row>
           )}
           {v.type === 'transfer' && (
-            <Row label="To">
-              {v.counterAccountName}
+            <Row label={t("To")}>
+              {accountName(v.counterAccountName ?? '')}
               {v.counterCurrency !== v.currency && ` · ${money(v.counterAmount, v.counterCurrency as Currency)}`}
             </Row>
           )}
-          <Row label={v.type === 'receipt' ? 'Into' : 'From'}>{v.moneyAccountName}</Row>
-          {v.bookingNumber && <Row label="Booking">B-{v.bookingNumber}</Row>}
-          {v.reference && <Row label="Reference">{v.reference}</Row>}
-          {v.memo && <Row label="Note">{v.memo}</Row>}
+          <Row label={v.type === 'receipt' ? t("Into") : t("From")}>{accountName(v.moneyAccountName)}</Row>
+          {v.bookingNumber && <Row label={t("Booking")}>B-{v.bookingNumber}</Row>}
+          {v.reference && <Row label={t("Reference")}>{v.reference}</Row>}
+          {v.memo && <Row label={t("Note")}>{v.memo}</Row>}
         </tbody>
       </table>
       <div className="signatures">
-        <div>{v.type === 'receipt' ? 'Received by' : 'Paid by'}</div>
-        <div>{v.type === 'receipt' ? 'Paid by' : 'Received by'}</div>
+        <div>{v.type === 'receipt' ? t("Received by") : t("Paid by")}</div>
+        <div>{v.type === 'receipt' ? t("Paid by") : t("Received by")}</div>
       </div>
     </PrintFrame>
   );
@@ -220,8 +222,8 @@ export function PrintStatement({ id }: { id: number }) {
   const { party, from, to, sections } = q.data;
   return (
     <PrintFrame
-      title={`Statement · ${party.name}`}
-      docTitle="STATEMENT"
+      title={t('Statement · {name}', { name: party.name })}
+      docTitle={t("STATEMENT")}
       meta={
         <>
           {date(from)} – {date(to)}
@@ -230,13 +232,13 @@ export function PrintStatement({ id }: { id: number }) {
     >
       <section style={{ marginBottom: 20 }}>
         <div style={{ color: '#777', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          {party.kind === 'customer' ? 'Customer' : 'Supplier'}
+          {party.kind === 'customer' ? t("Customer") : t("Supplier")}
         </div>
         <div style={{ fontWeight: 650, fontSize: 15, marginTop: 4 }}>{party.name}</div>
-        {party.phone && <div style={{ color: '#555', fontSize: 13 }}>{party.phone}</div>}
+        {party.phone && <div style={{ color: '#555', fontSize: 13 }}>{ltr(party.phone)}</div>}
       </section>
       {sections.length === 0 ? (
-        <p>No transactions in this period.</p>
+        <p>{t("No transactions in this period.")}</p>
       ) : (
         <div className="stack">
           {sections.map((s) => (
@@ -246,7 +248,7 @@ export function PrintStatement({ id }: { id: number }) {
             </div>
           ))}
           <p style={{ fontWeight: 650 }}>
-            {party.kind === 'customer' ? `Balance due from ${party.name}` : `Balance due to ${party.name}`}:{' '}
+            {party.kind === 'customer' ? t('Balance due from {name}:', { name: party.name }) : t('Balance due to {name}:', { name: party.name })}{' '}
             {sections.map((s) => money(s.closing, s.currency)).join(' · ')}
           </p>
         </div>

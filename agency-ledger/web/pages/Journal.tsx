@@ -7,6 +7,8 @@ import { useSession, useToast } from '../lib/session.tsx';
 import type { Account } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
 import { Badge, Card, DateRange, Empty, ErrorNote, Field, FormModal, Icon, Loading, MoneyInput, Page } from '../components/ui.tsx';
+import { accountName, memoText } from '../lib/labels.ts';
+import { t } from '../lib/i18n.tsx';
 
 interface Entry {
   id: number;
@@ -38,8 +40,8 @@ export function JournalPage() {
   const { tools } = useSession();
   if (!tools) {
     return (
-      <Page title="Journal">
-        <div className="callout">The journal is one of the accountant tools in the Pro plan. Ask the owner to upgrade under Subscription.</div>
+      <Page title={t("Journal")}>
+        <div className="callout">{t("The journal is one of the accountant tools in the Pro plan. Ask the owner to upgrade under Subscription.")}</div>
       </Page>
     );
   }
@@ -61,12 +63,12 @@ function Journal() {
 
   return (
     <Page
-      title="Journal"
-      sub="Every accounting entry, newest first. Bookings and vouchers post here automatically."
+      title={t("Journal")}
+      sub={t("Every accounting entry, newest first. Bookings and vouchers post here automatically.")}
       actions={
         can('journal.write') && (
           <button className="btn primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" size={16} /> Manual entry
+            <Icon name="plus" size={16} /> {t("Manual entry")}
           </button>
         )
       }
@@ -74,12 +76,12 @@ function Journal() {
       <div className="filters">
         <DateRange today={me.today} value={{ from, to }} onChange={(r) => setQuery({ from: r.from, to: r.to })} />
         <div className="field">
-          <label htmlFor="j-kind">Kind</label>
+          <label htmlFor="j-kind">{t("Kind")}</label>
           <select id="j-kind" className="select" value={kind} onChange={(e) => setQuery({ kind: e.target.value || null })}>
-            <option value="">All</option>
+            <option value="">{t("All")}</option>
             {Object.entries(KINDS).map(([k, label]) => (
               <option key={k} value={k}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
@@ -90,7 +92,7 @@ function Journal() {
         <Loading />
       ) : q.data.entries.length === 0 ? (
         <Card>
-          <Empty title="No entries in this period" />
+          <Empty title={t("No entries in this period")} />
         </Card>
       ) : (
         <div className="stack" style={{ opacity: q.loading ? 0.6 : 1 }}>
@@ -101,10 +103,10 @@ function Journal() {
                 <span className="row" style={{ fontSize: 14 }}>
                   <span>J-{e.number}</span>
                   <span className="muted" style={{ fontWeight: 400 }}>
-                    {date(e.date)} · {KINDS[e.kind] ?? e.kind}
+                    {date(e.date)} · {t(KINDS[e.kind] ?? e.kind)}
                   </span>
                   {e.ref && e.link && <Link to={e.link}>{e.ref}</Link>}
-                  {e.reversedById && <Badge tone="warn">Reversed</Badge>}
+                  {e.reversedById && <Badge tone="warn">{t("Reversed")}</Badge>}
                 </span>
               }
               actions={
@@ -112,7 +114,7 @@ function Journal() {
                 (e.kind === 'journal' || e.kind === 'opening') &&
                 !e.reversedById && (
                   <button className="btn sm ghost" onClick={() => setReversing(e)}>
-                    Reverse
+                    {t("Reverse")}
                   </button>
                 )
               }
@@ -120,24 +122,24 @@ function Journal() {
             >
               {e.memo && (
                 <p className="muted small" style={{ padding: '0 16px', margin: '0 0 8px' }}>
-                  {e.memo}
-                  {e.createdBy && <span className="faint"> · by {e.createdBy}</span>}
+                  {memoText(e.memo)}
+                  {e.createdBy && <span className="faint"> · {t('by {name}', { name: e.createdBy })}</span>}
                 </p>
               )}
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Account</th>
-                      <th className="num">Debit</th>
-                      <th className="num">Credit</th>
+                      <th>{t("Account")}</th>
+                      <th className="num">{t("Debit")}</th>
+                      <th className="num">{t("Credit")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {e.lines.map((l, i) => (
                       <tr key={i}>
                         <td>
-                          <span className="faint">{l.code}</span> {l.account}
+                          <span className="faint">{l.code}</span> {accountName(l.account)}
                           {l.party && <span className="muted"> · {l.party}</span>}
                         </td>
                         <td className="num">{l.debit ? money(l.debit, l.currency) : ''}</td>
@@ -152,7 +154,7 @@ function Journal() {
           {q.data.count > q.data.entries.length && (
             <div className="row" style={{ justifyContent: 'center' }}>
               <button className="btn" onClick={() => setLimit((l) => l + 50)}>
-                Show more
+                {t("Show more")}
               </button>
             </div>
           )}
@@ -160,8 +162,8 @@ function Journal() {
       )}
       {reversing && (
         <FormModal
-          title={`Reverse J-${reversing.number}`}
-          submitLabel="Reverse entry"
+          title={t('Reverse J-{n}', { n: reversing.number })}
+          submitLabel={t("Reverse entry")}
           danger
           onClose={() => setReversing(null)}
           onSubmit={async () => {
@@ -172,8 +174,7 @@ function Journal() {
           }}
         >
           <p className="muted">
-            This posts an equal and opposite entry on the same date, so the pair cancels out in every report. Both stay in the
-            journal.
+            {t("This posts an equal and opposite entry on the same date, so the pair cancels out in every report. Both stay in the journal.")}
           </p>
         </FormModal>
       )}
@@ -182,7 +183,7 @@ function Journal() {
           onClose={() => setCreating(false)}
           onSaved={() => {
             setCreating(false);
-            toast('Entry posted');
+            toast(t("Entry posted"));
             q.reload();
           }}
         />
@@ -217,8 +218,8 @@ function JournalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
 
   return (
     <FormModal
-      title="Manual journal entry"
-      submitLabel="Post entry"
+      title={t("Manual journal entry")}
+      submitLabel={t("Post entry")}
       wide
       onClose={onClose}
       onSubmit={async () => {
@@ -233,28 +234,27 @@ function JournalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
       }}
     >
       <p className="muted small">
-        For things no other screen covers: owner's capital or drawings, loans, corrections. Each currency must balance on its own
-        — to move value between currencies, use Cash &amp; bank → Transfer / exchange.
+        {t("For things no other screen covers: owner's capital or drawings, loans, corrections. Each currency must balance on its own — to move value between currencies, use Cash & bank → Transfer / exchange.")}
       </p>
       <div className="form-grid">
-        <Field label="Date" htmlFor="j-date">
+        <Field label={t("Date")} htmlFor="j-date">
           <input id="j-date" type="date" className="input" value={date_} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Description" htmlFor="j-memo">
-          <input id="j-memo" className="input" value={memo} onChange={(e) => setMemo(e.target.value)} required placeholder="e.g. Owner adds capital" />
+        <Field label={t("Description")} htmlFor="j-memo">
+          <input id="j-memo" className="input" value={memo} onChange={(e) => setMemo(e.target.value)} required placeholder={t("e.g. Owner adds capital")} />
         </Field>
       </div>
       <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
-              <th style={{ minWidth: 200 }}>Account</th>
-              <th style={{ minWidth: 80 }}>Currency</th>
+              <th style={{ minWidth: 200 }}>{t("Account")}</th>
+              <th style={{ minWidth: 80 }}>{t("Currency")}</th>
               <th className="num" style={{ minWidth: 120 }}>
-                Debit
+                {t("Debit")}
               </th>
               <th className="num" style={{ minWidth: 120 }}>
-                Credit
+                {t("Credit")}
               </th>
               <th />
             </tr>
@@ -268,17 +268,17 @@ function JournalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
                   <td>
                     <select
                       className="select"
-                      aria-label={`Line ${i + 1} account`}
+                      aria-label={t('Line {n} account', { n: i + 1 })}
                       value={l.accountId ?? ''}
                       onChange={(e) => {
                         const a = byId.get(Number(e.target.value));
                         update(i, { accountId: a?.id ?? null, partyId: null, currency: (a?.currency as Currency) ?? l.currency });
                       }}
                     >
-                      <option value="">Choose…</option>
+                      <option value="">{t("Choose…")}</option>
                       {list.map((a) => (
                         <option key={a.id} value={a.id}>
-                          {a.code} · {a.name}
+                          {a.code} · {accountName(a.name)}
                         </option>
                       ))}
                     </select>
@@ -291,7 +291,7 @@ function JournalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
                   <td>
                     <select
                       className="select"
-                      aria-label={`Line ${i + 1} currency`}
+                      aria-label={t('Line {n} currency', { n: i + 1 })}
                       value={l.currency}
                       disabled={acct?.role === 'money'}
                       onChange={(e) => update(i, { currency: e.target.value as Currency })}
@@ -309,7 +309,7 @@ function JournalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
                   </td>
                   <td>
                     {lines.length > 2 && (
-                      <button type="button" className="btn ghost icon" aria-label="Remove line" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                      <button type="button" className="btn ghost icon" aria-label={t("Remove line")} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                         <Icon name="x" size={16} />
                       </button>
                     )}
@@ -322,15 +322,15 @@ function JournalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
       </div>
       <div className="row">
         <button type="button" className="btn sm" onClick={() => setLines((ls) => [...ls, blank()])}>
-          <Icon name="plus" size={14} /> Add line
+          <Icon name="plus" size={14} /> {t("Add line")}
         </button>
         <span className="spacer" />
         {off.length === 0 ? (
-          <Badge tone="good">Balanced</Badge>
+          <Badge tone="good">{t("Balanced")}</Badge>
         ) : (
           off.map(([c, v]) => (
             <Badge key={c} tone="warn">
-              {c} off by {money(Math.abs(v), c)}
+              {t('{currency} off by {amount}', { currency: c, amount: money(Math.abs(v), c) })}
             </Badge>
           ))
         )}

@@ -6,7 +6,7 @@ import { Link, match, navigate, useLocation } from './lib/router.tsx';
 import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
 import type { Me } from './lib/types.ts';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SESSION_EVENT, demoHooks } from './lib/env.ts';
-import { Icon } from './components/ui.tsx';
+import { Icon, LanguageSwitch } from './components/ui.tsx';
 import { AuthScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { BookingsPage } from './pages/Bookings.tsx';
@@ -20,8 +20,11 @@ import { SettingsPage } from './pages/Settings.tsx';
 import { BillingPage } from './pages/Billing.tsx';
 import { AdminPage } from './pages/Admin.tsx';
 import { PrintBooking, PrintStatement, PrintVoucher } from './pages/Print.tsx';
+import { t, tp, useLang } from './lib/i18n.tsx';
 
 export function App() {
+  // Re-render everything when the language changes.
+  const lang = useLang();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [fatal, setFatal] = useState<string>();
 
@@ -46,20 +49,20 @@ export function App() {
   if (fatal && me === undefined) {
     return (
       <div className="empty">
-        <h3>Could not load the app</h3>
+        <h3>{t("Could not load the app")}</h3>
         <p>{fatal}</p>
         <button className="btn" onClick={() => void load()}>
-          Try again
+          {t("Try again")}
         </button>
       </div>
     );
   }
-  if (me === undefined) return <div className="empty faint">Loading…</div>;
-  if (me === null) return <AuthScreen onSignedIn={load} />;
+  if (me === undefined) return <div className="empty faint">{t("Loading…")}</div>;
+  if (me === null) return <AuthScreen key={lang} onSignedIn={load} />;
   return (
     <ToastProvider>
       <SessionProvider me={me} reload={load}>
-        <Routes />
+        <Routes key={lang} />
       </SessionProvider>
     </ToastProvider>
   );
@@ -95,8 +98,8 @@ function screen(path: string): ReactNode {
   if (path === '/admin') return <AdminPage />;
   return (
     <div className="empty">
-      <h3>Page not found</h3>
-      <Link to="/">Back to the dashboard</Link>
+      <h3>{t("Page not found")}</h3>
+      <Link to="/">{t("Back to the dashboard")}</Link>
     </div>
   );
 }
@@ -160,7 +163,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={`shell ${open ? 'nav-open' : ''}`}>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
-      <aside className="sidebar" aria-label="Main navigation">
+      <aside className="sidebar" aria-label={t("Main navigation")}>
         <div className="brand">
           <div className="brand-name">{me.product.appName}</div>
           <div className="brand-company" title={me.company.name}>
@@ -173,11 +176,11 @@ function Shell({ children }: { children: ReactNode }) {
             if (items.length === 0) return null;
             return (
               <div key={i} style={{ display: 'contents' }}>
-                {group.section && <div className="nav-section">{group.section}</div>}
+                {group.section && <div className="nav-section">{t(group.section)}</div>}
                 {items.map((it) => (
                   <Link key={it.to} to={it.to} className={isActive(it.to, path) ? 'active' : ''} aria-current={isActive(it.to, path) ? 'page' : undefined}>
                     <Icon name={it.icon} />
-                    {it.label}
+                    {t(it.label)}
                   </Link>
                 ))}
               </div>
@@ -185,6 +188,7 @@ function Shell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="sidebar-foot">
+          <LanguageSwitch />
           <div className="user-chip">
             <div className="avatar" aria-hidden="true">
               {initials}
@@ -193,9 +197,9 @@ function Shell({ children }: { children: ReactNode }) {
               <div className="cell-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {me.user.name}
               </div>
-              <div className="cell-sub">{ROLE_LABELS[me.user.role]}</div>
+              <div className="cell-sub">{t(ROLE_LABELS[me.user.role])}</div>
             </div>
-            <button className="btn ghost icon" onClick={signOut} title="Sign out" aria-label="Sign out">
+            <button className="btn ghost icon" onClick={signOut} title={t("Sign out")} aria-label={t("Sign out")}>
               <Icon name="logout" />
             </button>
           </div>
@@ -203,7 +207,7 @@ function Shell({ children }: { children: ReactNode }) {
       </aside>
       <div className="main">
         <div className="topbar">
-          <button className="btn ghost icon" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button className="btn ghost icon" onClick={() => setOpen(true)} aria-label={t("Open menu")}>
             <Icon name="menu" />
           </button>
           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.company.name}</strong>
@@ -220,13 +224,13 @@ function SubscriptionBanner() {
   const { me, can } = useSession();
   const s = me.subscription;
   const link = can('company.manage') ? (
-    <Link to="/billing">See subscription</Link>
+    <Link to="/billing">{t("See subscription")}</Link>
   ) : null;
   if (s.state === 'suspended') {
     return (
       <div className="banner bad" role="status">
         <Icon name="alert" size={16} />
-        <span>This account is suspended and read-only. Your data is safe — contact us to restore it.</span> {link}
+        <span>{t("This account is suspended and read-only. Your data is safe — contact us to restore it.")}</span> {link}
       </div>
     );
   }
@@ -235,8 +239,9 @@ function SubscriptionBanner() {
       <div className="banner bad" role="status">
         <Icon name="alert" size={16} />
         <span>
-          Your subscription ended on {date(s.accessUntil)}. Everything is still readable, but nothing new can be saved until it is
-          renewed.
+          {t('Your subscription ended on {date}. Everything is still readable, but nothing new can be saved until it is renewed.', {
+            date: date(s.accessUntil),
+          })}
         </span>{' '}
         {link}
       </div>
@@ -246,8 +251,14 @@ function SubscriptionBanner() {
     return (
       <div className="banner info" role="status">
         <span>
-          Free trial — {s.daysLeft <= 0 ? 'last day today' : `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`} (until{' '}
-          {date(s.trialEndsAt)}). After that, ${me.product.prices.basic} a month.
+          {s.daysLeft <= 0
+            ? t('Free trial: last day today. After that, ${price} a month.', { price: me.product.prices.basic })
+            : tp(
+                'Free trial: {n} day left (until {date}). After that, ${price} a month.',
+                'Free trial: {n} days left (until {date}). After that, ${price} a month.',
+                s.daysLeft,
+                { date: date(s.trialEndsAt), price: me.product.prices.basic },
+              )}
         </span>{' '}
         {link}
       </div>
@@ -257,7 +268,7 @@ function SubscriptionBanner() {
     return (
       <div className="banner warn" role="status">
         <Icon name="alert" size={16} />
-        <span>Your subscription is paid until {date(s.accessUntil)}. Renew soon to avoid interruption.</span> {link}
+        <span>{t('Your subscription is paid until {date}. Renew soon to avoid interruption.', { date: date(s.accessUntil) })}</span> {link}
       </div>
     );
   }
@@ -282,12 +293,13 @@ function DemoBanner() {
     window.dispatchEvent(new Event(SESSION_EVENT));
   };
   return (
-    <div className="banner demo" role="region" aria-label="Demo controls">
-      <strong>Live demo</strong>
-      <span className="demo-note">Sample agency · your changes stay in this browser.</span>
+    <div className="banner demo" role="region" aria-label={t("Demo controls")}>
+      <strong>{t("Live demo")}</strong>
+      <LanguageSwitch compact />
+      <span className="demo-note">{t("Sample agency · your changes stay in this browser.")}</span>
       <span className="spacer" />
-      <span className="demo-note">Plan</span>
-      <div className="segmented" role="radiogroup" aria-label="Plan">
+      <span className="demo-note">{t("Plan")}</span>
+      <div className="segmented" role="radiogroup" aria-label={t("Plan")}>
         {(['basic', 'pro'] as const).map((plan) => (
           <button
             key={plan}
@@ -297,12 +309,12 @@ function DemoBanner() {
             className={me.company.plan === plan ? 'on' : ''}
             onClick={() => setPlan(plan)}
           >
-            {PLAN_LABELS[plan]}
+            {t(PLAN_LABELS[plan])}
           </button>
         ))}
       </div>
-      <span className="demo-note">View as</span>
-      <div className="segmented" role="radiogroup" aria-label="View as">
+      <span className="demo-note">{t("View as")}</span>
+      <div className="segmented" role="radiogroup" aria-label={t("View as")}>
         {DEMO_ACCOUNTS.map((a) => (
           <button
             key={a.email}
@@ -312,25 +324,27 @@ function DemoBanner() {
             className={me.user.email === a.email ? 'on' : ''}
             onClick={() => switchTo(a.email)}
           >
-            {a.role}
+            {t(a.role)}
           </button>
         ))}
       </div>
       {confirmReset ? (
         <span className="row">
-          <span className="demo-note">Start over with fresh sample data?</span>
+          <span className="demo-note">{t("Start over with fresh sample data?")}</span>
           <button type="button" className="btn sm danger solid" onClick={() => demoHooks.reset?.()}>
-            Reset
+            {t("Reset")}
           </button>
           <button type="button" className="btn sm" onClick={() => setConfirmReset(false)}>
-            Keep
+            {t("Keep")}
           </button>
         </span>
       ) : (
         <button type="button" className="btn sm ghost" onClick={() => setConfirmReset(true)}>
-          Reset demo
+          {t("Reset demo")}
         </button>
       )}
     </div>
   );
 }
+
+/** English / کوردی, kept per browser. */

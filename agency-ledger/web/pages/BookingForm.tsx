@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { SERVICES, type Currency, type Service } from '../../shared/domain.ts';
 import { post, put, useQuery } from '../lib/api.ts';
-import { money, rateText, toBase } from '../lib/format.ts';
+import { money, rateText, toBase, usdRate } from '../lib/format.ts';
 import { navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, UserRow } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
 import { Card, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
+import { t } from '../lib/i18n.tsx';
 
 interface FormState {
   date: string;
@@ -101,8 +102,8 @@ export function BookingFormPage({ id }: { id?: number }) {
 
   if (id && !can('bookings.manage')) {
     return (
-      <Page title="Edit booking" crumb={{ to: `/bookings/${id}`, label: 'Back to booking' }}>
-        <div className="callout">Only owners and accountants can change a booking once it is saved.</div>
+      <Page title={t("Edit booking")} crumb={{ to: `/bookings/${id}`, label: t("Back to booking") }}>
+        <div className="callout">{t("Only owners and accountants can change a booking once it is saved.")}</div>
       </Page>
     );
   }
@@ -140,8 +141,8 @@ export function BookingFormPage({ id }: { id?: number }) {
     e.preventDefault();
     if (saving) return;
     setError(undefined);
-    if (!form.customerId) return setError('Choose the customer.');
-    if (form.price == null) return setError('Enter what the customer pays you.');
+    if (!form.customerId) return setError(t("Choose the customer."));
+    if (form.price == null) return setError(t("Enter what the customer pays you."));
     setSaving(true);
     const body = {
       ...form,
@@ -157,11 +158,11 @@ export function BookingFormPage({ id }: { id?: number }) {
     try {
       if (id) {
         await put(`/bookings/${id}`, body);
-        toast(`B-${existing.data!.booking.number} updated`);
+        toast(t('B-{n} updated', { n: existing.data!.booking.number }));
         navigate(`/bookings/${id}`);
       } else {
         const { id: newId } = await post('/bookings', body);
-        toast('Booking saved');
+        toast(t("Booking saved"));
         navigate(`/bookings/${newId}`);
       }
     } catch (err) {
@@ -174,12 +175,12 @@ export function BookingFormPage({ id }: { id?: number }) {
 
   return (
     <Page
-      title={id ? `Edit B-${existing.data?.booking.number}` : 'New booking'}
-      crumb={id ? { to: `/bookings/${id}`, label: 'Back to booking' } : { to: '/bookings', label: 'Bookings' }}
+      title={id ? t('Edit B-{n}', { n: existing.data?.booking.number ?? '' }) : t("New booking")}
+      crumb={id ? { to: `/bookings/${id}`, label: t("Back to booking") } : { to: '/bookings', label: t("Bookings") }}
     >
       <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
-        <Card title="What did you sell?">
-          <div className="service-picker" role="radiogroup" aria-label="Service">
+        <Card title={t("What did you sell?")}>
+          <div className="service-picker" role="radiogroup" aria-label={t("Service")}>
             {SERVICES.map((sv) => (
               <button
                 key={sv.key}
@@ -189,29 +190,29 @@ export function BookingFormPage({ id }: { id?: number }) {
                 className={form.service === sv.key ? 'on' : ''}
                 onClick={() => set('service', sv.key)}
               >
-                {sv.short}
+                {t(sv.short)}
               </button>
             ))}
           </div>
           <div className="form-grid" style={{ marginTop: 16 }}>
-            <Field label="Customer" htmlFor="bf-customer" className="full" hint="Type a name. New customers can be added right here.">
+            <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
               <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />
             </Field>
-            <Field label="Description" htmlFor="bf-desc" className="full">
-              <input id="bf-desc" className="input" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder={hints.description} />
+            <Field label={t("Description")} htmlFor="bf-desc" className="full">
+              <input id="bf-desc" className="input" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder={t(hints.description)} />
             </Field>
-            <Field label="Passenger names" htmlFor="bf-pax" hint="One per line, as on the passport." className="full">
+            <Field label={t("Passenger names")} htmlFor="bf-pax" hint={t("One per line, as on the passport.")} className="full">
               <textarea id="bf-pax" className="textarea" rows={2} value={form.passengers} onChange={(e) => set('passengers', e.target.value)} />
             </Field>
-            <Field label={hints.reference} htmlFor="bf-ref">
+            <Field label={t(hints.reference)} htmlFor="bf-ref">
               <input id="bf-ref" className="input" value={form.reference} onChange={(e) => set('reference', e.target.value)} />
             </Field>
             <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
-              <Field label={hints.travel} htmlFor="bf-travel" className="spacer">
+              <Field label={t(hints.travel)} htmlFor="bf-travel" className="spacer">
                 <input id="bf-travel" type="date" className="input" value={form.travelDate} onChange={(e) => set('travelDate', e.target.value)} />
               </Field>
               {hints.ret && (
-                <Field label={hints.ret} htmlFor="bf-return" className="spacer">
+                <Field label={t(hints.ret)} htmlFor="bf-return" className="spacer">
                   <input id="bf-return" type="date" className="input" value={form.returnDate} min={form.travelDate || undefined} onChange={(e) => set('returnDate', e.target.value)} />
                 </Field>
               )}
@@ -219,28 +220,28 @@ export function BookingFormPage({ id }: { id?: number }) {
           </div>
         </Card>
 
-        <Card title="Price">
+        <Card title={t("Price")}>
           <div className="form-grid">
-            <Field label="Customer pays you" htmlFor="bf-price">
+            <Field label={t("Customer pays you")} htmlFor="bf-price">
               <MoneyField id="bf-price" value={form.price} currency={form.priceCurrency} currencies={currencies} onChange={(v) => set('price', v)} onCurrency={(c) => set('priceCurrency', c)} />
             </Field>
-            <Field label="You pay the supplier" htmlFor="bf-cost" hint="Leave at 0 if it is your own service.">
+            <Field label={t("You pay the supplier")} htmlFor="bf-cost" hint={t("Leave at 0 if it is your own service.")}>
               <MoneyField id="bf-cost" value={form.cost} currency={form.costCurrency} currencies={currencies} onChange={(v) => set('cost', v)} onCurrency={(c) => set('costCurrency', c)} />
             </Field>
-            <Field label="Supplier" htmlFor="bf-supplier" hint="Who you bought it from: ticketing agent, airline, hotel, visa office.">
-              <PartyPicker id="bf-supplier" kind="supplier" value={form.supplierId} onChange={(v) => set('supplierId', v)} placeholder="Search suppliers…" />
+            <Field label={t("Supplier")} htmlFor="bf-supplier" hint={t("Who you bought it from: ticketing agent, airline, hotel, visa office.")}>
+              <PartyPicker id="bf-supplier" kind="supplier" value={form.supplierId} onChange={(v) => set('supplierId', v)} placeholder={t("Search suppliers…")} />
             </Field>
             <div className={`profit-box ${profit && profit.value < 0 ? 'loss' : ''}`}>
-              <span className="label">Your profit</span>
+              <span className="label">{t("Your profit")}</span>
               <strong className="num">
                 {profit ? money(profit.value, profit.cur) : '—'}
               </strong>
               <span className="hint">
                 {profit?.approx
-                  ? 'Price and cost are in different currencies, so this uses the exchange rate below.'
+                  ? t("Price and cost are in different currencies, so this uses the exchange rate below.")
                   : price > 0 && profit
-                    ? `${((profit.value / price) * 100).toFixed(1)}% of the price`
-                    : 'Fills in as you type.'}
+                    ? t('{pct}% of the price', { pct: ((profit.value / price) * 100).toFixed(1) })
+                    : t("Fills in as you type.")}
               </span>
             </div>
           </div>
@@ -248,14 +249,14 @@ export function BookingFormPage({ id }: { id?: number }) {
             <div className="rate-line">
               {rateOpen ? (
                 <>
-                  <span className="muted">Exchange rate for this sale:</span>
+                  <span className="muted">{t("Exchange rate for this sale:")}</span>
                   {rateCurrencies.map((c) => (
                     <label key={c} className="rate-input">
-                      <span>1 USD =</span>
+                      <span>{t("1 USD =")}</span>
                       <input
                         className="input num"
                         inputMode="decimal"
-                        aria-label={`${c} per US dollar for this sale`}
+                        aria-label={t('{currency} per US dollar for this sale', { currency: c })}
                         value={rateDrafts[c] ?? rateText(saleRates[c] ?? 0)}
                         onChange={(e) => {
                           const text = e.target.value;
@@ -276,18 +277,18 @@ export function BookingFormPage({ id }: { id?: number }) {
                       setRateOpen(false);
                     }}
                   >
-                    Use today’s rate
+                    {t("Use today’s rate")}
                   </button>
                 </>
               ) : (
                 <>
                   <span className="muted">
-                    Exchange rate for this sale:{' '}
-                    <span className="num">{rateCurrencies.map((c) => `1 USD = ${rateText(saleRates[c] ?? 0)} ${c}`).join(' · ')}</span>
-                    {changedRate ? ' (agreed rate)' : ' (today’s rate)'}
+                    {t("Exchange rate for this sale:")}{' '}
+                    <span className="num">{rateCurrencies.map((c) => usdRate(c, saleRates[c] ?? 0)).join(' · ')}</span>
+                    {changedRate ? t(" (agreed rate)") : t(" (today’s rate)")}
                   </span>
                   <button type="button" className="btn ghost sm" onClick={() => setRateOpen(true)}>
-                    Change
+                    {t("Change")}
                   </button>
                 </>
               )}
@@ -297,15 +298,15 @@ export function BookingFormPage({ id }: { id?: number }) {
 
         <div className="more">
           <button type="button" className="btn ghost sm" aria-expanded={showMore} onClick={() => setMoreOpen((o) => !o)}>
-            {showMore ? '▾' : '▸'} More options: date, sales agent, notes
+            {showMore ? '▾' : '▸'} {t("More options: date, sales agent, notes")}
           </button>
           {showMore && (
             <div className="form-grid" style={{ marginTop: 12 }}>
-              <Field label="Booking date" htmlFor="bf-date" hint="Today, unless you are entering an older sale.">
+              <Field label={t("Booking date")} htmlFor="bf-date" hint={t("Today, unless you are entering an older sale.")}>
                 <input id="bf-date" type="date" className="input" value={form.date} onChange={(e) => set('date', e.target.value)} required />
               </Field>
               {users.data && (
-                <Field label="Sold by" htmlFor="bf-agent">
+                <Field label={t("Sold by")} htmlFor="bf-agent">
                   <select id="bf-agent" className="select" value={form.agentId ?? ''} onChange={(e) => set('agentId', Number(e.target.value) || null)}>
                     {users.data.users
                       .filter((u) => u.active || u.id === form.agentId)
@@ -317,8 +318,8 @@ export function BookingFormPage({ id }: { id?: number }) {
                   </select>
                 </Field>
               )}
-              <Field label="Notes for your staff" htmlFor="bf-notes" className="full">
-                <input id="bf-notes" className="input" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Customers never see this" />
+              <Field label={t("Notes for your staff")} htmlFor="bf-notes" className="full">
+                <input id="bf-notes" className="input" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder={t("Customers never see this")} />
               </Field>
             </div>
           )}
@@ -327,10 +328,10 @@ export function BookingFormPage({ id }: { id?: number }) {
         <ErrorNote error={error} />
         <div className="row">
           <button type="submit" className="btn primary" disabled={saving} style={{ height: 44, padding: '0 28px', fontSize: 15 }}>
-            {saving ? 'Saving…' : id ? 'Save changes' : 'Save booking'}
+            {saving ? t("Saving…") : id ? t("Save changes") : t("Save booking")}
           </button>
           <button type="button" className="btn" style={{ height: 44 }} onClick={() => history.back()}>
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       </form>

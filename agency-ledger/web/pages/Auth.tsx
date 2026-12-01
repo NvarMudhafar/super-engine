@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { get, post } from '../lib/api.ts';
-import { ErrorNote, Field, Icon } from '../components/ui.tsx';
+import { ErrorNote, Field, Icon, LanguageSwitch } from '../components/ui.tsx';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD } from '../lib/env.ts';
+import { t, tn } from '../lib/i18n.tsx';
 
 /** The demo cannot change its own URL; the real app keeps /signup bookmarkable. */
 function setUrl(path: string) {
@@ -22,16 +23,16 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
     get<PublicConfig>('/public-config').then(setCfg, () => {});
   }, []);
   useEffect(() => {
-    document.title = mode === 'login' ? `Sign in · ${cfg.appName}` : `Start your free trial · ${cfg.appName}`;
+    document.title = `${mode === 'login' ? t('Sign in') : t('Start your free trial')} · ${cfg.appName}`;
   }, [mode, cfg.appName]);
 
   return (
     <div className="auth">
       <div className="auth-pitch">
         <div style={{ fontWeight: 700, fontSize: 16, opacity: 0.95 }}>{cfg.appName}</div>
-        <h1>Know who owes you, what you owe, and what you earned.</h1>
+        <h1>{t("Know who owes you, what you owe, and what you earned.")}</h1>
         <p style={{ margin: 0, opacity: 0.9, maxWidth: 520, fontSize: 15 }}>
-          Simple bookkeeping for travel agencies in Kurdistan. No accounting knowledge needed.
+          {t("Simple bookkeeping for travel agencies in Kurdistan. No accounting knowledge needed.")}
         </p>
         <ul>
           {[
@@ -40,20 +41,23 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
             'Customer and supplier statements, ready to print or save as PDF.',
             'Cash boxes, bank accounts and FIB / FastPay / ZainCash wallets in one place.',
             'Staff logins with roles: sales agents can’t open reports, cash balances or other bookings’ costs.',
-          ].map((t) => (
-            <li key={t}>
+          ].map((line) => (
+            <li key={line}>
               <Icon name="check" size={18} />
-              <span>{t}</span>
+              <span>{t(line)}</span>
             </li>
           ))}
         </ul>
         <div className="price">
-          From <strong>${cfg.priceUsd}</strong> a month per agency · unlimited staff
+          {tn('From {price} a month per agency · unlimited staff', { price: <strong>${cfg.priceUsd}</strong> })}
           <br />
-          {cfg.trialDays}-day free trial, no card needed.
+          {t('{n}-day free trial, no card needed.', { n: cfg.trialDays })}
         </div>
       </div>
       <div className="auth-form">
+        <div className="auth-lang">
+          <LanguageSwitch />
+        </div>
         <div className="auth-card">
           {mode === 'login' ? (
             <Login onSignedIn={onSignedIn} />
@@ -62,7 +66,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
           )}
           {cfg.allowSignup && (
             <p className="muted" style={{ marginTop: 18, textAlign: 'center' }}>
-              {mode === 'login' ? 'New here? ' : 'Already have an account? '}
+              {mode === 'login' ? t("New here? ") : t("Already have an account? ")}
               <a
                 href={mode === 'login' ? '/signup' : '/'}
                 onClick={(e) => {
@@ -72,7 +76,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
                   setMode(next);
                 }}
               >
-                {mode === 'login' ? `Start a free trial` : 'Sign in'}
+                {mode === 'login' ? t("Start a free trial") : t("Sign in")}
               </a>
             </p>
           )}
@@ -111,24 +115,24 @@ function Login({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   return (
     <form onSubmit={submit} className="stack">
       <div>
-        <h1>Sign in</h1>
+        <h1>{t("Sign in")}</h1>
         <p className="muted" style={{ marginTop: 6 }}>
-          Welcome back.
+          {t("Welcome back.")}
         </p>
       </div>
       {DEMO && <DemoSignIn onSignedIn={onSignedIn} />}
-      <Field label="Email" htmlFor="login-email">
+      <Field label={t("Email")} htmlFor="login-email">
         <input id="login-email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
       </Field>
-      <Field label="Password" htmlFor="login-password">
+      <Field label={t("Password")} htmlFor="login-password">
         <input id="login-password" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </Field>
       <ErrorNote error={error} />
       <button className="btn primary" type="submit" disabled={busy} style={{ height: 40 }}>
-        {busy ? 'Signing in…' : 'Sign in'}
+        {busy ? t("Signing in…") : t("Sign in")}
       </button>
       <p className="faint small" style={{ textAlign: 'center' }}>
-        Forgot your password? Ask your company owner to set a new one from Settings → Users.
+        {t("Forgot your password? Ask your company owner to set a new one from Settings → Users.")}
       </p>
     </form>
   );
@@ -155,26 +159,26 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
   return (
     <form onSubmit={submit} className="stack">
       <div>
-        <h1>Start your free trial</h1>
+        <h1>{t("Start your free trial")}</h1>
         <p className="muted" style={{ marginTop: 6 }}>
-          {trialDays} days free. No card, nothing to install.
+          {t('{n} days free. No card, nothing to install.', { n: trialDays })}
         </p>
       </div>
-      <Field label="Agency name" htmlFor="su-company">
-        <input id="su-company" className="input" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required autoFocus placeholder="e.g. Hawler Star Travel" />
+      <Field label={t("Agency name")} htmlFor="su-company">
+        <input id="su-company" className="input" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required autoFocus placeholder={t("e.g. Hawler Star Travel")} />
       </Field>
-      <Field label="Your name" htmlFor="su-name">
+      <Field label={t("Your name")} htmlFor="su-name">
         <input id="su-name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
       </Field>
-      <Field label="Email" htmlFor="su-email">
+      <Field label={t("Email")} htmlFor="su-email">
         <input id="su-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </Field>
-      <Field label="Choose a password" htmlFor="su-password" hint="At least 8 characters.">
+      <Field label={t("Choose a password")} htmlFor="su-password" hint={t("At least 8 characters.")}>
         <input id="su-password" className="input" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
       </Field>
       <ErrorNote error={error} />
       <button className="btn primary" type="submit" disabled={busy} style={{ height: 40 }}>
-        {busy ? 'Creating your account…' : 'Create account'}
+        {busy ? t("Creating your account…") : t("Create account")}
       </button>
     </form>
   );
@@ -193,8 +197,7 @@ function DemoSignIn({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   return (
     <div className="callout stack" style={{ gap: 10 }}>
       <div>
-        <strong>Live demo.</strong> A sample agency is loaded, and everything you do stays in this browser. Pick who to sign in
-        as:
+        <strong>{t("Live demo.")}</strong> {t("A sample agency is loaded, and everything you do stays in this browser. Pick who to sign in as:")}
       </div>
       <div className="row">
         {DEMO_ACCOUNTS.map((a) => (

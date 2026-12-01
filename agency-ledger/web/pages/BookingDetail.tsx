@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
-import { date, dateTime, money, rateText } from '../lib/format.ts';
+import { date, dateTime, money, usdRate } from '../lib/format.ts';
 import { Link, PrintLink } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
 import { RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
 import { Badge, Card, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+import { accountName, memoText } from '../lib/labels.ts';
+import { ltr, t } from '../lib/i18n.tsx';
 
 export function BookingPage({ id }: { id: number }) {
   const { can, me, tools } = useSession();
@@ -28,134 +30,134 @@ export function BookingPage({ id }: { id: number }) {
     netPrice <= 0
       ? null
       : received >= netPrice
-        ? { tone: 'good' as const, label: 'Paid' }
+        ? { tone: 'good' as const, label: t("Paid") }
         : received > 0
-          ? { tone: 'warn' as const, label: `Part paid · ${money(netPrice - received, b.priceCurrency)} left` }
-          : { tone: 'bad' as const, label: 'Not paid yet' };
+          ? { tone: 'warn' as const, label: t('Part paid · {amount} left', { amount: money(netPrice - received, b.priceCurrency) }) }
+          : { tone: 'bad' as const, label: t("Not paid yet") };
   const service = SERVICES.find((s) => s.key === b.service);
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const base = me.company.baseCurrency;
 
   return (
     <Page
-      title={`B-${b.number} · ${service?.short ?? b.service}`}
-      crumb={{ to: '/bookings', label: 'Bookings' }}
+      title={`B-${b.number} · ${t(service?.short ?? b.service)}`}
+      crumb={{ to: '/bookings', label: t("Bookings") }}
       sub={
         <span className="row">
           {customer.name} · {date(b.date)}
-          {!active && <Badge tone="bad">Deleted</Badge>}
+          {!active && <Badge tone="bad">{t("Deleted")}</Badge>}
           {active && paid && <Badge tone={paid.tone}>{paid.label}</Badge>}
-          {active && b.refundedPrice > 0 && <Badge tone="warn">Refunded {money(b.refundedPrice, b.priceCurrency)}</Badge>}
+          {active && b.refundedPrice > 0 && <Badge tone="warn">{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
         </span>
       }
       actions={
         <>
           <PrintLink className="btn" to={`/print/booking/${b.id}`}>
-            <Icon name="print" size={16} /> Invoice
+            <Icon name="print" size={16} /> {t("Invoice")}
           </PrintLink>
           {active && can('receipts.write') && (
             <button className="btn primary" onClick={() => setModal('receive')}>
-              Customer paid
+              {t("Customer paid")}
             </button>
           )}
           {active && can('bookings.manage') && b.refundedPrice === 0 && b.refundedCost === 0 && (
             <Link to={`/bookings/${b.id}/edit`} className="btn">
-              Edit
+              {t("Edit")}
             </Link>
           )}
           {active && can('bookings.manage') && (
             <>
               <button className="btn" onClick={() => setModal('refund')}>
-                Refund
+                {t("Refund")}
               </button>
               <button className="btn danger" onClick={() => setModal('void')}>
-                Delete
+                {t("Delete")}
               </button>
             </>
           )}
         </>
       }
     >
-      {!active && b.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>Deleted: {b.voidReason}</div>}
+      {!active && b.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>{t('Deleted: {reason}', { reason: b.voidReason })}</div>}
       <div className="grid-2" style={{ alignItems: 'start' }}>
-        <Card title="Booking">
+        <Card title={t("Booking")}>
           <dl className="dl">
-            <dt>Customer</dt>
+            <dt>{t("Customer")}</dt>
             <dd>
               <Link to={`/customers/${customer.id}`}>{customer.name}</Link>
-              {customer.phone && <div className="cell-sub">{customer.phone}</div>}
+              {customer.phone && <div className="cell-sub">{ltr(customer.phone)}</div>}
             </dd>
-            <dt>Service</dt>
-            <dd>{service?.label ?? b.service}</dd>
+            <dt>{t("Service")}</dt>
+            <dd>{service ? t(service.label) : b.service}</dd>
             {b.description && (
               <>
-                <dt>Description</dt>
+                <dt>{t("Description")}</dt>
                 <dd>{b.description}</dd>
               </>
             )}
-            <dt>Passengers</dt>
+            <dt>{t("Passengers")}</dt>
             <dd>{pax.length ? pax.map((p) => <div key={p}>{p}</div>) : '—'}</dd>
             {b.reference && (
               <>
-                <dt>Reference</dt>
+                <dt>{t("Reference")}</dt>
                 <dd className="num">{b.reference}</dd>
               </>
             )}
             {(b.travelDate || b.returnDate) && (
               <>
-                <dt>Travel</dt>
+                <dt>{t("Travel")}</dt>
                 <dd>
                   {date(b.travelDate)}
-                  {b.returnDate ? ` → ${date(b.returnDate)}` : ''}
+                  {b.returnDate ? ` – ${date(b.returnDate)}` : ''}
                 </dd>
               </>
             )}
-            <dt>Bought from</dt>
+            <dt>{t("Bought from")}</dt>
             <dd>{supplier ? finance ? <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link> : supplier.name : '—'}</dd>
-            <dt>Sales agent</dt>
+            <dt>{t("Sales agent")}</dt>
             <dd>{agent?.name ?? '—'}</dd>
             {b.notes && (
               <>
-                <dt>Notes</dt>
+                <dt>{t("Notes")}</dt>
                 <dd>{b.notes}</dd>
               </>
             )}
-            <dt>Recorded</dt>
+            <dt>{t("Recorded")}</dt>
             <dd className="muted">
               {dateTime(b.createdAt)}
-              {b.updatedAt !== b.createdAt && ` · changed ${dateTime(b.updatedAt)}`}
+              {b.updatedAt !== b.createdAt && ` · ${t('changed {date}', { date: dateTime(b.updatedAt) })}`}
             </dd>
           </dl>
         </Card>
 
         <div className="stack">
-          <Card title="Money">
+          <Card title={t("Money")}>
             <table className="table">
               <tbody>
                 <tr>
-                  <td>Customer pays</td>
+                  <td>{t("Customer pays")}</td>
                   <td className="num">{money(b.price, b.priceCurrency)}</td>
                 </tr>
                 {b.refundedPrice > 0 && (
                   <tr>
-                    <td>Refunded to customer</td>
+                    <td>{t("Refunded to customer")}</td>
                     <td className="num">−{money(b.refundedPrice, b.priceCurrency)}</td>
                   </tr>
                 )}
                 {finance && (
                   <>
                     <tr>
-                      <td>You pay the supplier</td>
+                      <td>{t("You pay the supplier")}</td>
                       <td className="num">{money(b.cost, b.costCurrency)}</td>
                     </tr>
                     {b.refundedCost > 0 && (
                       <tr>
-                        <td>Supplier gave back</td>
+                        <td>{t("Supplier gave back")}</td>
                         <td className="num">−{money(b.refundedCost, b.costCurrency)}</td>
                       </tr>
                     )}
                     <tr className="total">
-                      <td>Your profit</td>
+                      <td>{t("Your profit")}</td>
                       <td className={`num ${b.profitBase < 0 ? 'neg' : 'pos'}`}>{money(b.profitBase, base)}</td>
                     </tr>
                   </>
@@ -164,30 +166,30 @@ export function BookingPage({ id }: { id: number }) {
             </table>
             {b.rates && (
               <p className="muted small" style={{ marginTop: 10, marginBottom: 0 }}>
-                Exchange rate for this sale:{' '}
+                {t("Exchange rate for this sale:")}{' '}
                 <span className="num">
-                  {(Object.entries(b.rates) as [Currency, number][]).map(([c, r]) => `1 USD = ${rateText(r)} ${c}`).join(' · ')}
+                  {(Object.entries(b.rates) as [Currency, number][]).map(([c, r]) => usdRate(c, r)).join(' · ')}
                 </span>
               </p>
             )}
             {active && (
               <p className="muted small" style={{ marginTop: 10 }}>
-                Paid so far: <span className="num">{money(received, b.priceCurrency)}</span> of{' '}
+                {t("Paid so far:")} <span className="num">{money(received, b.priceCurrency)}</span> {t("of")}{' '}
                 <span className="num">{money(netPrice, b.priceCurrency)}</span>.{' '}
-                {received < netPrice && 'If they paid without choosing this booking, the money is on their statement.'}
+                {received < netPrice && t("If they paid without choosing this booking, the money is on their statement.")}
               </p>
             )}
           </Card>
 
           {refunds.length > 0 && (
-            <Card title="Refunds" flush>
+            <Card title={t("Refunds")} flush>
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Note</th>
-                    <th className="num">To customer</th>
-                    {finance && <th className="num">From supplier</th>}
+                    <th>{t("Date")}</th>
+                    <th>{t("Note")}</th>
+                    <th className="num">{t("To customer")}</th>
+                    {finance && <th className="num">{t("From supplier")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -205,7 +207,7 @@ export function BookingPage({ id }: { id: number }) {
           )}
 
           {vouchers.length > 0 && (
-            <Card title="Payments for this booking" flush>
+            <Card title={t("Payments for this booking")} flush>
               <table className="table">
                 <tbody>
                   {vouchers.map((v) => (
@@ -214,11 +216,11 @@ export function BookingPage({ id }: { id: number }) {
                         <Link to={`/cash/vouchers/${v.id}`}>{voucherRef(v.type, v.number)}</Link>
                       </td>
                       <td className="nowrap">{date(v.date, true)}</td>
-                      <td>{v.accountName}</td>
+                      <td>{accountName(v.accountName)}</td>
                       <td className="num">
                         {money(v.amount, v.currency)}
                         {v.appliedCurrency && v.appliedCurrency !== v.currency && (
-                          <div className="cell-sub">pays off {money(v.appliedAmount, v.appliedCurrency)}</div>
+                          <div className="cell-sub">{t('pays off {amount}', { amount: money(v.appliedAmount, v.appliedCurrency) })}</div>
                         )}
                       </td>
                     </tr>
@@ -233,26 +235,26 @@ export function BookingPage({ id }: { id: number }) {
       {tools && entries.length > 0 && (
         <details style={{ marginTop: 16 }}>
           <summary className="muted" style={{ cursor: 'pointer' }}>
-            Accounting entries ({entries.length})
+            {t('Accounting entries ({n})', { n: entries.length })}
           </summary>
           <div className="stack" style={{ marginTop: 12 }}>
             {entries.map((e) => (
-              <Card key={e.id} title={<span className="small">J-{e.number} · {date(e.date)} · {e.memo}</span>} flush>
+              <Card key={e.id} title={<span className="small">J-{e.number} · {date(e.date)} · {memoText(e.memo)}</span>} flush>
                 <div className="table-wrap">
                   <table className="table">
                     <thead>
                       <tr>
-                        <th>Account</th>
-                        <th className="num">Debit</th>
-                        <th className="num">Credit</th>
-                        <th className="num">In {base}</th>
+                        <th>{t("Account")}</th>
+                        <th className="num">{t("Debit")}</th>
+                        <th className="num">{t("Credit")}</th>
+                        <th className="num">{t('In {currency}', { currency: base })}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {e.lines.map((l, i) => (
                         <tr key={i}>
                           <td>
-                            <span className="faint">{l.code}</span> {l.account}
+                            <span className="faint">{l.code}</span> {accountName(l.account)}
                             {l.party && <span className="muted"> · {l.party}</span>}
                           </td>
                           <td className="num">{l.amount > 0 ? money(l.amount, l.currency) : ''}</td>
@@ -290,7 +292,7 @@ export function BookingPage({ id }: { id: number }) {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            toast('Refund recorded');
+            toast(t("Refund recorded"));
             q.reload();
           }}
         />

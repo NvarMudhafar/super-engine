@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { CURRENCIES, type Currency } from '../../shared/domain.ts';
 import { balancesText, money, parseMoney, plain, type Balances } from '../lib/format.ts';
 import { Link } from '../lib/router.tsx';
+import { backArrow, LANGS, setLang, t, useLang } from '../lib/i18n.tsx';
 
 /* ------------------------------------------------------------------ icons */
 
@@ -28,9 +29,23 @@ const PATHS: Record<string, string> = {
   swap: 'M7 16V4M7 4 3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4',
 };
 
+/** Icons that point somewhere, mirrored when the page reads right to left. */
+const DIRECTIONAL = new Set(['back', 'logout']);
+
 export function Icon({ name, size = 18 }: { name: keyof typeof PATHS | string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      className={DIRECTIONAL.has(name) ? 'icon-directional' : undefined}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d={PATHS[name] ?? ''} />
     </svg>
   );
@@ -60,7 +75,7 @@ export function Page({
         <div className="titles">
           {crumb && (
             <Link to={crumb.to} className="crumb">
-              ← {crumb.label}
+              {backArrow()} {crumb.label}
             </Link>
           )}
           <h1>{title}</h1>
@@ -97,7 +112,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 export function Loading() {
-  return <div className="empty faint">Loading…</div>;
+  return <div className="empty faint">{t("Loading…")}</div>;
 }
 
 export function ErrorNote({ error }: { error?: string | null }) {
@@ -229,7 +244,7 @@ export function MoneyField({
     <div className="input-group">
       <MoneyInput id={id} value={value} currency={currency} onChange={onChange} autoFocus={autoFocus} />
       {onCurrency && currencies && currencies.length > 1 ? (
-        <select className="select" value={currency} onChange={(e) => onCurrency(e.target.value as Currency)} aria-label="Currency">
+        <select className="select" value={currency} onChange={(e) => onCurrency(e.target.value as Currency)} aria-label={t("Currency")}>
           {currencies.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -329,7 +344,7 @@ export function Modal({
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn ghost icon" onClick={onClose} aria-label={t("Close")}>
             <Icon name="x" />
           </button>
         </div>
@@ -344,7 +359,7 @@ export function Modal({
 /** A modal form: submit runs `onSubmit`; errors show inline; the button disables while saving. */
 export function FormModal({
   title,
-  submitLabel = 'Save',
+  submitLabel,
   danger,
   onClose,
   onSubmit,
@@ -385,10 +400,10 @@ export function FormModal({
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" form={formId} className={`btn ${danger ? 'danger solid' : 'primary'}`} disabled={saving}>
-            {saving ? 'Saving…' : submitLabel}
+            {saving ? t("Saving…") : (submitLabel ?? t("Save"))}
           </button>
         </>
       }
@@ -414,7 +429,7 @@ export function DateRange({ value, onChange, today }: { value: Range; onChange: 
   return (
     <>
       <div className="field">
-        <label>Period</label>
+        <label>{t("Period")}</label>
         <select
           className="select"
           value={current}
@@ -429,16 +444,16 @@ export function DateRange({ value, onChange, today }: { value: Range; onChange: 
             </option>
           ))}
           <option value="custom" disabled>
-            Custom range
+            {t("Custom range")}
           </option>
         </select>
       </div>
       <div className="field">
-        <label>From</label>
+        <label>{t("From")}</label>
         <input type="date" className="input" value={value.from} max={value.to} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })} />
       </div>
       <div className="field">
-        <label>To</label>
+        <label>{t("To")}</label>
         <input type="date" className="input" value={value.to} min={value.from} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })} />
       </div>
     </>
@@ -454,12 +469,26 @@ export function rangePresets(today: string) {
   const quarterStart = new Date(Date.UTC(y, Math.floor((m - 1) / 3) * 3, 1));
   const thirty = new Date(Date.UTC(y, m - 1, Number(today.slice(8, 10)) - 29));
   return [
-    { key: 'today', label: 'Today', from: today, to: today },
-    { key: 'month', label: 'This month', from: iso(monthStart), to: today },
-    { key: 'last30', label: 'Last 30 days', from: iso(thirty), to: today },
-    { key: 'lastMonth', label: 'Last month', from: iso(lastMonthStart), to: iso(lastMonthEnd) },
-    { key: 'quarter', label: 'This quarter', from: iso(quarterStart), to: today },
-    { key: 'year', label: 'This year', from: `${y}-01-01`, to: today },
-    { key: 'lastYear', label: 'Last year', from: `${y - 1}-01-01`, to: `${y - 1}-12-31` },
+    { key: 'today', label: t("Today"), from: today, to: today },
+    { key: 'month', label: t("This month"), from: iso(monthStart), to: today },
+    { key: 'last30', label: t("Last 30 days"), from: iso(thirty), to: today },
+    { key: 'lastMonth', label: t("Last month"), from: iso(lastMonthStart), to: iso(lastMonthEnd) },
+    { key: 'quarter', label: t("This quarter"), from: iso(quarterStart), to: today },
+    { key: 'year', label: t("This year"), from: `${y}-01-01`, to: today },
+    { key: 'lastYear', label: t("Last year"), from: `${y - 1}-01-01`, to: `${y - 1}-12-31` },
   ];
+}
+
+/** English / کوردی. The choice is kept in this browser. */
+export function LanguageSwitch({ compact }: { compact?: boolean }) {
+  const lang = useLang();
+  return (
+    <div className={`segmented lang-switch ${compact ? 'compact' : ''}`} role="radiogroup" aria-label={t("Language / زمان")}>
+      {LANGS.map((l) => (
+        <button key={l.key} type="button" role="radio" aria-checked={lang === l.key} className={lang === l.key ? 'on' : ''} onClick={() => setLang(l.key)} lang={l.key}>
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
 }

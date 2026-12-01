@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from './i18n.tsx';
+import { translateError } from './labels.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -30,11 +32,11 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   try {
     res = await transport(path, init);
   } catch {
-    throw new ApiError(0, 'Cannot reach the server. Check your internet connection and try again.');
+    throw new ApiError(0, t('Cannot reach the server. Check your internet connection and try again.'));
   }
   const data = await res.json().catch(() => null);
   if (res.status === 401 && !path.startsWith('/auth/')) onUnauthorized?.();
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? `Request failed (${res.status}).`);
+  if (!res.ok) throw new ApiError(res.status, translateError(data?.error ?? `Request failed (${res.status}).`));
   return data as T;
 }
 

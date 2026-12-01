@@ -39,6 +39,12 @@ module to build.
 
 ## What an agency gets
 
+Every screen is in **Kurdish (Sorani)** and **English**; each person picks
+with the کوردی / English switch on the sign-in page or at the bottom of the
+menu, and the choice stays on that device. In Kurdish the whole page reads
+right to left, dates use the month names used in the Region ("1 کانوونی یەکەم
+2026"), and amounts keep Western digits so they match receipts and bank slips.
+
 ### Basic: the everyday app
 
 - **Bookings** in a few taps: pick the service, the customer (new ones are
@@ -210,9 +216,9 @@ npm run build:demo   # dist-demo/agency-ledger-demo.html
 
 This builds one self-contained page that runs the real server code inside the
 browser (SQLite via sql.js), seeded with the demo agency. Nothing to install:
-publish the page anywhere, or send the file. Visitors can switch between Basic
-and Pro and between the owner, accountant and sales agent, and their changes
-stay in their own browser. The few Node-only modules are swapped for browser
+publish the page anywhere, or send the file. It opens in Kurdish. Visitors can
+switch between Kurdish and English, between Basic and Pro and between the owner,
+accountant and sales agent, and their changes stay in their own browser. The few Node-only modules are swapped for browser
 stand-ins in `web/demo/` by `vite.demo.config.ts`; `dist-demo/test.html` is the
 same page under a strict Content-Security-Policy, for testing.
 
@@ -238,22 +244,34 @@ server/
   auth.ts            passwords, sessions, rate limiting
   app.ts             HTTP API (Hono), roles, Pro gate, read-only gate
 web/                 React app (no UI framework; styles in web/styles.css)
+web/lib/i18n.tsx     t() and the language switch; English text is the key
+web/lib/ckb.ts       the Kurdish (Sorani) dictionary
+web/lib/labels.ts    Kurdish for text the server writes (account names, errors)
 web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups, platform admin
-test/                accounting and multi-tenant tests (node:test)
+test/                accounting, multi-tenant and translation tests (node:test)
 ```
 
 Schema changes go in `MIGRATIONS` in `server/db.ts`: append, never edit one
 that has shipped.
 
+### Text on screen
+
+Write interface text in English inside `t()`: `t('New booking')`,
+`t('Paid so far: {paid}', { paid })`, `tp(one, other, n)` for plurals, and
+`tn()` when a placeholder is an element. Then add the Kurdish to
+`web/lib/ckb.ts`. `npm test` fails while any text is missing a translation;
+`node test/i18n-keys.ts` lists what is missing. Names, notes and anything else
+people type are shown as typed.
+
 ## Not built yet
 
 Likely next steps, roughly in order of what agencies ask for first:
 
-- **Kurdish (Sorani) and Arabic interface**, right-to-left. This is the
-  biggest step left for everyday users. The UI is English only for now, with
-  strings written inline in the components; pulling them into translation files
-  is the first step.
+- **Arabic interface**. The Kurdish one shows the way: add a dictionary next
+  to `web/lib/ckb.ts` and an entry in `LANGS`.
+- **A native speaker's pass over the Kurdish wording**. The translations were
+  written for this release and have not yet been reviewed by Kurdish agents.
 - **Sign in with a phone number** instead of an email address.
 - **Ticket import** from the GDS / airline portals (Amadeus, Sabre, Iraqi
   Airways…) instead of typing each ticket in.

@@ -5,9 +5,11 @@ import { get, post, useQuery } from '../lib/api.ts';
 import { balancesText, convert, money, pair, rateText, toBase } from '../lib/format.ts';
 import { PrintLink } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
+import { accountName } from '../lib/labels.ts';
 import type { Account, PartyDetail } from '../lib/types.ts';
 import { PartyPicker } from './parties.tsx';
 import { Field, FormModal, Icon, Modal, MoneyField, MoneyInput, Segmented } from './ui.tsx';
+import { t, tn } from '../lib/i18n.tsx';
 
 /* ------------------------------------------------------------- vouchers */
 
@@ -149,12 +151,12 @@ export function VoucherForm({
   };
 
   const submit = async () => {
-    if (!account) throw new Error('Choose an account.');
-    if (!amount) throw new Error('Enter an amount.');
+    if (!account) throw new Error(t("Choose an account."));
+    if (!amount) throw new Error(t("Enter an amount."));
     const common = { date, moneyAccountId: account.id, amount, reference, memo };
     let body: Record<string, unknown>;
     if (type === 'receipt' || type === 'payment') {
-      if (!partyId) throw new Error(`Choose who the money is ${type === 'receipt' ? 'from' : 'for'}.`);
+      if (!partyId) throw new Error(type === 'receipt' ? t('Choose who paid.') : t('Choose who you are paying.'));
       body = {
         type,
         ...common,
@@ -164,16 +166,16 @@ export function VoucherForm({
         bookingId: preset.bookingId,
       };
     } else if (type === 'expense') {
-      if (!expenseAccountId) throw new Error('Choose what the expense was for.');
+      if (!expenseAccountId) throw new Error(t("Choose what the expense was for."));
       body = { type, ...common, expenseAccountId };
     } else {
-      if (!toAccountId) throw new Error('Choose where the money is going.');
+      if (!toAccountId) throw new Error(t("Choose where the money is going."));
       body = { type, ...common, toAccountId, toAmount: cross ? applied : undefined };
     }
     const { id } = await post('/vouchers', body);
     const detail = await get<{ voucher: { number: number } }>(`/vouchers/${id}`).catch(() => null);
-    const ref = detail ? `${VOUCHER_PREFIX[type]}-${detail.voucher.number}` : 'Voucher';
-    toast(`${ref} saved`);
+    const ref = detail ? `${VOUCHER_PREFIX[type]}-${detail.voucher.number}` : '';
+    toast(t('{ref} saved', { ref }));
     onSaved?.(id);
     setSaved({ id, ref });
   };
@@ -181,42 +183,45 @@ export function VoucherForm({
   if (saved) {
     return (
       <Modal
-        title={`${saved.ref} saved`}
+        title={t('{ref} saved', { ref: saved.ref })}
         onClose={onClose}
         footer={
           <>
             <PrintLink className="btn" to={`/print/voucher/${saved.id}`}>
-              <Icon name="print" size={16} /> {PRINT_VERB} {type === 'receipt' ? 'receipt' : 'voucher'}
+              <Icon name="print" size={16} /> {type === 'receipt' ? t(`${PRINT_VERB} receipt`) : t(`${PRINT_VERB} voucher`)}
             </PrintLink>
             <button type="button" className="btn primary" onClick={onClose} autoFocus>
-              Done
+              {t("Done")}
             </button>
           </>
         }
       >
         <div className="callout good">
-          {money(amount, cur)} {type === 'receipt' ? `received into ${account?.name}` : type === 'transfer' ? `moved from ${account?.name}` : `paid from ${account?.name}`}.
+          {t(type === 'receipt' ? '{amount} received into {account}.' : type === 'transfer' ? '{amount} moved from {account}.' : '{amount} paid from {account}.', {
+            amount: money(amount, cur),
+            account: accountName(account?.name ?? ''),
+          })}
         </div>
       </Modal>
     );
   }
 
-  const partyLabel = type === 'receipt' ? 'Who paid?' : 'Who are you paying?';
+  const partyLabel = type === 'receipt' ? t('Who paid?') : t('Who are you paying?');
   const curOptions = currencies;
   const owedCurrencies = party ? (Object.entries(party.balances) as [Currency, number][]).filter(([, v]) => v !== 0) : [];
   const title =
     type === 'receipt'
       ? partyKind === 'customer'
-        ? 'Customer paid'
-        : 'Money back from a supplier'
+        ? t('Customer paid')
+        : t('Money back from a supplier')
       : type === 'payment'
         ? partyKind === 'supplier'
-          ? 'Pay a supplier'
-          : 'Give money back to a customer'
-        : TITLES[type];
+          ? t('Pay a supplier')
+          : t('Give money back to a customer')
+        : t(TITLES[type]);
 
   return (
-    <FormModal title={title} submitLabel="Save" onClose={onClose} onSubmit={submit} wide>
+    <FormModal title={title} submitLabel={t("Save")} onClose={onClose} onSubmit={submit} wide>
       <div className="form-grid">
         {(type === 'receipt' || type === 'payment') && (
           <>
@@ -234,17 +239,22 @@ export function VoucherForm({
                       setPartyId(null);
                     }}
                     options={[
-                      { value: type === 'receipt' ? 'customer' : 'supplier', label: type === 'receipt' ? 'A customer' : 'A supplier' },
-                      { value: type === 'receipt' ? 'supplier' : 'customer', label: type === 'receipt' ? 'A supplier (refund)' : 'A customer (refund)' },
+                      { value: type === 'receipt' ? 'customer' : 'supplier', label: type === 'receipt' ? t('A customer') : t('A supplier') },
+                      {
+                        value: type === 'receipt' ? 'supplier' : 'customer',
+                        label: type === 'receipt' ? t('A supplier (refund)') : t('A customer (refund)'),
+                      },
                     ]}
-                    label="Customer or supplier"
+                    label={t("Customer or supplier")}
                   />
                 )}
               </div>
               <PartyPicker kind={partyKind} value={partyId} onChange={(id) => setPartyId(id)} autoFocus={!preset.partyId} />
               {party && (
                 <div className="hint">
-                  {partyKind === 'customer' ? 'They owe you' : 'You owe them'}: <span className="num">{balancesText(party.balances, 'nothing')}</span>
+                  {tn(partyKind === 'customer' ? 'They owe you: {amount}' : 'You owe them: {amount}', {
+                    amount: <span className="num">{balancesText(party.balances, t('nothing'))}</span>,
+                  })}
                 </div>
               )}
             </div>
@@ -252,19 +262,19 @@ export function VoucherForm({
         )}
 
         {type === 'expense' && (
-          <Field label="What was it for?" htmlFor="v-exp">
+          <Field label={t("What was it for?")} htmlFor="v-exp">
             <select id="v-exp" className="select" value={expenseAccountId ?? ''} onChange={(e) => setExpenseAccountId(Number(e.target.value) || null)} autoFocus>
-              <option value="">Choose…</option>
+              <option value="">{t("Choose…")}</option>
               {expenseAccounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {accountName(a.name)}
                 </option>
               ))}
             </select>
           </Field>
         )}
 
-        <Field label={type === 'receipt' ? 'Paid into' : type === 'transfer' ? 'From' : 'Paid from'} htmlFor="v-acct">
+        <Field label={type === 'receipt' ? t("Paid into") : type === 'transfer' ? t("From") : t("Paid from")} htmlFor="v-acct">
           <select
             id="v-acct"
             className="select"
@@ -276,34 +286,34 @@ export function VoucherForm({
           >
             {money_.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} ({a.currency})
+                {accountName(a.name)} ({a.currency})
               </option>
             ))}
           </select>
         </Field>
 
         {type === 'transfer' && (
-          <Field label="To" htmlFor="v-to">
+          <Field label={t("To")} htmlFor="v-to">
             <select id="v-to" className="select" value={toAccountId ?? ''} onChange={(e) => setToAccountId(Number(e.target.value) || null)}>
-              <option value="">Choose…</option>
+              <option value="">{t("Choose…")}</option>
               {money_
                 .filter((a) => a.id !== accountId)
                 .map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} ({a.currency})
+                    {accountName(a.name)} ({a.currency})
                   </option>
                 ))}
             </select>
           </Field>
         )}
 
-        <Field label={type === 'transfer' ? 'Amount taken out' : 'Amount'} htmlFor="v-amount">
+        <Field label={type === 'transfer' ? t("Amount taken out") : t("Amount")} htmlFor="v-amount">
           <MoneyField id="v-amount" value={amount} currency={cur} onChange={onAmount} />
         </Field>
 
         {(type === 'receipt' || type === 'payment') && (cross || owedCurrencies.length > 1) && (
           <Field
-            label={partyKind === 'customer' ? 'Take it off what they owe in' : 'Take it off what you owe in'}
+            label={partyKind === 'customer' ? t("Take it off what they owe in") : t("Take it off what you owe in")}
             htmlFor="v-applied-cur"
           >
             <select
@@ -318,7 +328,7 @@ export function VoucherForm({
               {curOptions.map((c) => (
                 <option key={c} value={c}>
                   {c}
-                  {party?.balances[c] ? ` (balance ${money(party.balances[c]!, c)})` : ''}
+                  {party?.balances[c] ? ` (${t('balance {amount}', { amount: money(party.balances[c]!, c) })})` : ''}
                 </option>
               ))}
             </select>
@@ -327,17 +337,24 @@ export function VoucherForm({
 
         {cross && p && (
           <>
-            <Field label={`Exchange rate: 1 ${p.major} =`} htmlFor="v-rate" hint={
+            <Field label={t('Exchange rate: 1 {currency} =', { currency: p.major })} htmlFor="v-rate" hint={
                 agreed
-                  ? `Rate agreed when this was sold: ${rateText(p.rate)} ${p.minor}. Today's: ${rateText(pair(cur, counterCur!, me.rates).rate)}.`
-                  : `Today's rate: ${rateText(pair(cur, counterCur!, me.rates).rate)} ${p.minor}. Change it if you agreed another.`
+                  ? t("Rate agreed when this was sold: {rate} {currency}. Today's: {today}.", {
+                      rate: rateText(p.rate),
+                      currency: p.minor,
+                      today: rateText(pair(cur, counterCur!, me.rates).rate),
+                    })
+                  : t("Today's rate: {rate} {currency}. Change it if you agreed another.", {
+                      rate: rateText(pair(cur, counterCur!, me.rates).rate),
+                      currency: p.minor,
+                    })
               }>
               <div className="input-group">
                 <input id="v-rate" className="input num" inputMode="decimal" value={rateText_} onChange={(e) => onRate(e.target.value)} />
                 <span className="addon">{p.minor}</span>
               </div>
             </Field>
-            <Field label={type === 'transfer' ? `You get (${counterCur})` : `That pays off (${counterCur})`} htmlFor="v-applied">
+            <Field label={t(type === 'transfer' ? 'You get ({currency})' : 'That pays off ({currency})', { currency: counterCur! })} htmlFor="v-applied">
               <div className="input-group">
                 <MoneyInput id="v-applied" value={applied} currency={counterCur!} onChange={onApplied} />
                 <span className="addon">{counterCur}</span>
@@ -346,31 +363,37 @@ export function VoucherForm({
           </>
         )}
 
-        <Field label="Date" htmlFor="v-date">
+        <Field label={t("Date")} htmlFor="v-date">
           <input id="v-date" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
         {showExtra ? (
           <>
-            <Field label="Reference" htmlFor="v-ref" hint="FIB, transfer or cheque number">
+            <Field label={t("Reference")} htmlFor="v-ref" hint={t("FIB, transfer or cheque number")}>
               <input id="v-ref" className="input" value={reference} onChange={(e) => setReference(e.target.value)} />
             </Field>
-            <Field label="Note" className="full" htmlFor="v-memo">
+            <Field label={t("Note")} className="full" htmlFor="v-memo">
               <input id="v-memo" className="input" value={memo} onChange={(e) => setMemo(e.target.value)} />
             </Field>
           </>
         ) : (
           <div className="field" style={{ justifyContent: 'flex-end' }}>
             <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setShowExtra(true)}>
-              + Add a note or reference
+              {t("+ Add a note or reference")}
             </button>
           </div>
         )}
       </div>
       {cross && amount != null && applied != null && (
         <div className="callout">
-          {money(amount, cur)} {type === 'transfer' ? 'becomes' : 'pays off'} <strong className="num">{money(applied, counterCur!)}</strong>
-          {type === 'transfer' ? '.' : partyKind === 'customer' ? ' of what they owe.' : ' of what you owe.'}
-          {tools && " Any difference from today's rate is recorded as an exchange gain or loss."}
+          {tn(
+            type === 'transfer'
+              ? '{from} becomes {to}.'
+              : partyKind === 'customer'
+                ? '{from} pays off {to} of what they owe.'
+                : '{from} pays off {to} of what you owe.',
+            { from: money(amount, cur), to: <strong className="num">{money(applied, counterCur!)}</strong> },
+          )}
+          {tools && ` ${t("Any difference from today's rate is recorded as an exchange gain or loss.")}`}
         </div>
       )}
     </FormModal>
@@ -425,8 +448,8 @@ export function RefundForm({
 
   return (
     <FormModal
-      title={`Refund B-${booking.number}`}
-      submitLabel="Save refund"
+      title={t('Refund B-{n}', { n: booking.number })}
+      submitLabel={t("Save refund")}
       onClose={onClose}
       onSubmit={async () => {
         await post(`/bookings/${booking.id}/refunds`, {
@@ -439,13 +462,13 @@ export function RefundForm({
         onSaved();
       }}
     >
-      <p className="muted">For a cancelled trip: enter what goes back to the customer and what the supplier gives back to you.</p>
+      <p className="muted">{t("For a cancelled trip: enter what goes back to the customer and what the supplier gives back to you.")}</p>
       <div className="form-grid">
-        <Field label="Give back to the customer" hint={`Most you can give back: ${money(leftPrice, booking.priceCurrency)}`} htmlFor="r-cust">
+        <Field label={t("Give back to the customer")} hint={t('Most you can give back: {amount}', { amount: money(leftPrice, booking.priceCurrency) })} htmlFor="r-cust">
           <MoneyField id="r-cust" value={customerAmount} currency={booking.priceCurrency} onChange={setCustomerAmount} />
         </Field>
         {booking.supplierId ? (
-          <Field label="Supplier gives back to you" hint={`You paid them ${money(leftCost, booking.costCurrency)}. Take off any penalty they keep.`} htmlFor="r-supp">
+          <Field label={t("Supplier gives back to you")} hint={t('You paid them {amount}. Take off any penalty they keep.', { amount: money(leftCost, booking.costCurrency) })} htmlFor="r-supp">
             <MoneyField id="r-supp" value={supplierAmount} currency={booking.costCurrency} onChange={setSupplierAmount} />
           </Field>
         ) : (
@@ -455,16 +478,18 @@ export function RefundForm({
           <div className="field full">
             <label className="check">
               <input type="checkbox" checked={payBack && boxes.length > 0} disabled={boxes.length === 0} onChange={(e) => setPayBack(e.target.checked)} />
-              Hand the customer their {money(customerAmount, booking.priceCurrency)} now
+              {t('Hand the customer their {amount} now', { amount: money(customerAmount, booking.priceCurrency) })}
             </label>
             {boxes.length === 0 ? (
-              <div className="hint">No cash box holds {booking.priceCurrency}. Record the refund, then pay them from Cash &amp; bank.</div>
+              <div className="hint">
+                {t('No cash box holds {currency}. Record the refund, then pay them from Cash & bank.', { currency: booking.priceCurrency })}
+              </div>
             ) : (
               payBack && (
-                <select className="select" aria-label="Pay from" value={from ?? ''} onChange={(e) => setPayFrom(Number(e.target.value))} style={{ maxWidth: 320 }}>
+                <select className="select" aria-label={t("Pay from")} value={from ?? ''} onChange={(e) => setPayFrom(Number(e.target.value))} style={{ maxWidth: 320 }}>
                   {boxes.map((a) => (
                     <option key={a.id} value={a.id}>
-                      From {a.name}
+                      {t('From {account}', { account: accountName(a.name) })}
                     </option>
                   ))}
                 </select>
@@ -472,16 +497,18 @@ export function RefundForm({
             )}
           </div>
         )}
-        <Field label="Date" htmlFor="r-date">
+        <Field label={t("Date")} htmlFor="r-date">
           <input id="r-date" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
-        <Field label="Reason" htmlFor="r-note">
-          <input id="r-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. trip cancelled, airline penalty $40" />
+        <Field label={t("Reason")} htmlFor="r-note">
+          <input id="r-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("e.g. trip cancelled, airline penalty $40")} />
         </Field>
       </div>
       {keep && (
         <div className={`callout ${keep.value < 0 ? 'bad' : 'good'}`}>
-          After this refund your profit on the booking is <strong className="num">{money(keep.value, keep.cur)}</strong>.
+          {tn('After this refund your profit on the booking is {amount}.', {
+            amount: <strong className="num">{money(keep.value, keep.cur)}</strong>,
+          })}
         </div>
       )}
     </FormModal>
@@ -504,8 +531,8 @@ export function VoidForm({
   const [reason, setReason] = useState('');
   return (
     <FormModal
-      title={`Delete ${what}?`}
-      submitLabel={`Delete ${what}`}
+      title={t('Delete {what}?', { what })}
+      submitLabel={t('Delete {what}', { what })}
       danger
       onClose={onClose}
       onSubmit={async () => {
@@ -514,11 +541,10 @@ export function VoidForm({
       }}
     >
       <p className="muted">
-        Use this for something entered by mistake. It comes out of every balance and report. A crossed-out copy stays in the
-        history, so nothing disappears without a trace.
+        {t("Use this for something entered by mistake. It comes out of every balance and report. A crossed-out copy stays in the history, so nothing disappears without a trace.")}
       </p>
-      <Field label="Why are you deleting it?" htmlFor="void-reason">
-        <input id="void-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus placeholder="e.g. entered twice" />
+      <Field label={t("Why are you deleting it?")} htmlFor="void-reason">
+        <input id="void-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} required autoFocus placeholder={t("e.g. entered twice")} />
       </Field>
     </FormModal>
   );
@@ -540,14 +566,14 @@ export function OpeningBalanceForm({
   const [currency, setCurrency] = useState<Currency>(target.kind === 'account' ? target.currency : base);
   const [amount, setAmount] = useState<number | null>(null);
   const [direction, setDirection] = useState<'owed' | 'credit'>('owed');
-  const owedLabel = target.kind === 'customer' ? 'They owe you' : target.kind === 'supplier' ? 'You owe them' : 'Money held';
-  const creditLabel = target.kind === 'customer' ? 'You owe them (advance)' : 'They owe you (credit)';
+  const owedLabel = target.kind === 'customer' ? t('They owe you') : target.kind === 'supplier' ? t('You owe them') : t('Money held');
+  const creditLabel = target.kind === 'customer' ? t('You owe them (advance)') : t('They owe you (credit)');
   return (
     <FormModal
-      title={`Starting balance · ${target.name}`}
+      title={t('Starting balance · {name}', { name: accountName(target.name) })}
       onClose={onClose}
       onSubmit={async () => {
-        if (!amount) throw new Error('Enter an amount.');
+        if (!amount) throw new Error(t("Enter an amount."));
         const signed = direction === 'owed' ? amount : -amount;
         if (target.kind === 'account') await post(`/accounts/${target.id}/opening`, { date, amount: signed });
         else await post(`/parties/${target.id}/opening`, { date, currency, amount: signed });
@@ -556,15 +582,15 @@ export function OpeningBalanceForm({
     >
       <p className="muted">
         {target.kind === 'customer'
-          ? 'How much did this customer already owe you before you started using Agency Ledger?'
+          ? t("How much did this customer already owe you before you started using Agency Ledger?")
           : target.kind === 'supplier'
-            ? 'How much did you already owe this supplier before you started using Agency Ledger?'
-            : 'How much money was in here when you started using Agency Ledger?'}{' '}
-        Enter it once; everything after that is added automatically.
+            ? t("How much did you already owe this supplier before you started using Agency Ledger?")
+            : t("How much money was in here when you started using Agency Ledger?")}{' '}
+        {t("Enter it once; everything after that is added automatically.")}
       </p>
       <div className="form-grid">
         {target.kind !== 'account' && (
-          <Field label="Direction" className="full">
+          <Field label={t("Direction")} className="full">
             <Segmented
               value={direction}
               onChange={setDirection}
@@ -575,7 +601,7 @@ export function OpeningBalanceForm({
             />
           </Field>
         )}
-        <Field label="Amount" htmlFor="ob-amount">
+        <Field label={t("Amount")} htmlFor="ob-amount">
           <MoneyField
             id="ob-amount"
             value={amount}
@@ -585,7 +611,7 @@ export function OpeningBalanceForm({
             onCurrency={target.kind === 'account' ? undefined : setCurrency}
           />
         </Field>
-        <Field label="On" htmlFor="ob-date">
+        <Field label={t("On")} htmlFor="ob-date">
           <input id="ob-date" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
       </div>
