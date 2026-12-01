@@ -227,3 +227,10 @@ test('an arrival time is not the meeting start time (Kurdistan24, 12:55 on 1 Dec
   assert.equal(c.meeting, 'arrival');
   assert.equal(c.meetingTimeEn, '2:00');
 });
+
+test('"من بعد ظهر اليوم" means p.m. (Kurdistan24, 13:00 on 1 Dec)', () => {
+  const c = classify({ title: '● يصل رئيس وزراء إقليم كوردستان مسرور بارزاني إلى بغداد في الساعة الثانية من بعد ظهر اليوم؛ للمشاركة في اجتماع يهدف إلى تقريب وجهات النظر بين حكومتي الإقليم والعراق.' });
+  assert.equal(c.meeting, 'arrival');
+  assert.equal(c.meetingTimeEn, '2 p.m.');
+  assert.equal(timeToEnglish('الساعة الثانية عشرة ظهراً'), '12 noon');
+});
