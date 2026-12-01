@@ -133,7 +133,8 @@ test('meeting started / ended / postponed / arrival', () => {
   assert.equal(classify({ title: 'National dialogue between Baghdad and Erbil concludes with joint statement' }).meeting, 'ended');
   assert.equal(classify({ title: 'اختتام الحوار الوطني بين بغداد وأربيل' }).meeting, 'ended');
   assert.equal(classify({ title: 'تأجيل الحوار الوطني بين بغداد وأربيل إلى الأسبوع المقبل' }).meeting, 'postponed');
-  assert.equal(classify({ title: 'Masrour Barzani arrives in Baghdad for national dialogue' }).meeting, 'arrival');
+  assert.equal(classify({ title: 'Masrour Barzani arrived in Baghdad for national dialogue' }).meeting, 'arrival');
+  assert.equal(classify({ title: 'Masrour Barzani arrives in Baghdad for national dialogue' }).meeting, 'arriving');
 });
 
 test('no false meeting status', () => {
@@ -147,7 +148,8 @@ test('no false meeting status', () => {
   // side meetings and summary-only mentions (real headlines from 28–30 Nov)
   assert.equal(classify({ title: 'KDP-PUK Meeting Concludes in Sulaimani With Key Decisions', summary: 'ahead of the national dialogue in Baghdad' }).meeting, null);
   assert.equal(classify({ title: 'باجتماعه الـ303.. الإطار التنسيقي يناقش الموازنة والحوار الوطني بحضور الزيدي' }).meeting, null);
-  assert.equal(classify({ title: 'PUK President Talabani Arrives in Baghdad Ahead of Tuesday’s National Dialogue' }).meeting, 'arrival');
+  // English headline present tense is ambiguous on its own: an expected arrival, never a confirmed one
+  assert.equal(classify({ title: 'PUK President Talabani Arrives in Baghdad Ahead of Tuesday’s National Dialogue' }).meeting, 'arriving');
   assert.equal(classify({ title: 'Masrour Barzani arrived in Baghdad' }).meeting, 'arrival');
   // other meetings / reached-agreement wording
   assert.equal(classify({ title: 'PUK and KDP leaders conclude high-level meeting in Slemani' }).meeting, null);
@@ -224,13 +226,18 @@ test('arrivals with the name between verb and place; gold prices never alert (re
 
 test('an arrival time is not the meeting start time (Kurdistan24, 12:55 on 1 Dec)', () => {
   const c = classify({ title: 'مراسل كوردستان 24: مسرور بارزاني يصل بغداد في الساعة الثانية' });
-  assert.equal(c.meeting, 'arrival');
+  assert.equal(c.meeting, 'arriving');
   assert.equal(c.meetingTimeEn, '2:00');
 });
 
 test('"من بعد ظهر اليوم" means p.m. (Kurdistan24, 13:00 on 1 Dec)', () => {
   const c = classify({ title: '● يصل رئيس وزراء إقليم كوردستان مسرور بارزاني إلى بغداد في الساعة الثانية من بعد ظهر اليوم؛ للمشاركة في اجتماع يهدف إلى تقريب وجهات النظر بين حكومتي الإقليم والعراق.' });
-  assert.equal(c.meeting, 'arrival');
+  assert.equal(c.meeting, 'arriving');
   assert.equal(c.meetingTimeEn, '2 p.m.');
   assert.equal(timeToEnglish('الساعة الثانية عشرة ظهراً'), '12 noon');
+});
+
+test('present-tense arrival is "arriving", past tense is "arrived" (Baghdad Today 13:11, Kurdistan24 12:40)', () => {
+  assert.equal(classify({ title: 'مسرور بارزاني يصل بغداد على رأس وفد كردي موحد لبحث الملفات العالقة' }).meeting, 'arriving');
+  assert.equal(classify({ title: '● وصل رئيس حكومة إقليم كوردستان مسرور بارزاني إلى بغداد لإجراء حوار صريح' }).meeting, 'arrival');
 });

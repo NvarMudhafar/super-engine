@@ -6,7 +6,8 @@ const MEETING_LABEL = {
   started: { title: '▶️ MEETING STARTED', tag: 'arrow_forward' },
   ended: { title: '⏹ MEETING ENDED', tag: 'stop_button' },
   postponed: { title: '⏸ MEETING POSTPONED', tag: 'warning' },
-  arrival: { title: '🛬 ARRIVAL', tag: 'airplane' },
+  arrival: { title: '🛬 ARRIVED', tag: 'airplane' },
+  arriving: { title: '🕑 EXPECTED ARRIVAL', tag: 'clock2' },
 };
 // Status claims need two outlets (server.js sets meetingConfirmed); start time and arrivals are attributed.
 const STRICT = new Set(['started', 'ended', 'postponed', 'arrival']);

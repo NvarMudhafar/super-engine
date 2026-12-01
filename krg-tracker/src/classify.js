@@ -18,6 +18,7 @@ const M_CTX = compileTerms(L.MEETING_CONTEXT);
 const M_SCHED = compileTerms(L.MEETING_SCHEDULE);
 const M_TIMING = compileTerms(L.MEETING_TIMING);
 const M_ARR = compileTerms(L.MEETING_ARRIVAL);
+const M_ARRIVING = compileTerms(L.MEETING_ARRIVING);
 const M_START = compileTerms(L.MEETING_STARTED);
 const M_END = compileTerms(L.MEETING_ENDED);
 const M_POST = compileTerms(L.MEETING_POSTPONED);
@@ -95,6 +96,7 @@ function meetingStatus(relevant, title, summary) {
   // An arrival verb wins over a clock time: "Barzani arrives in Baghdad at 2" is an
   // arrival time, not the meeting's start time.
   else if (findTerms(M_ARR, titleN).length) meeting = 'arrival';
+  else if (findTerms(M_ARRIVING, titleN).length) meeting = 'arriving';
   else if (time || findTerms(M_TIMING, titleN).length) meeting = 'schedule';
   else if (findTerms(M_START, titleN).length) meeting = 'started';
   return { meeting, meetingTime: meeting ? time : null, meetingTimeEn: meeting ? timeToEnglish(time) : null };

@@ -238,7 +238,8 @@ function translateLinks(it) {
 
 const MEETING_KIND = {
   schedule: { icon: '⏰', label: 'Start time' },
-  arrival: { icon: '🛬', label: 'Arrival' },
+  arrival: { icon: '🛬', label: 'Arrived' },
+  arriving: { icon: '🕑', label: 'Expected arrival' },
   started: { icon: '▶', label: 'Started' },
   ended: { icon: '⏹', label: 'Ended' },
   postponed: { icon: '⏸', label: 'Postponed?' },

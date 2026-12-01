@@ -288,14 +288,24 @@ export const MEETING_SCHEDULE = [
   'saet', 'dest pê dike', 'destpêdike', 'nîvro',
 ];
 
+// Arrivals are split by tense. Only unambiguous past tense counts as "arrived" (and,
+// like "started", needs two outlets to alert). Present/future forms ("arrives",
+// "يصل", "دەگاتە") are expected arrivals: on 1 Dec Kurdistan24 wrote "Barzani arrives
+// in Baghdad at 2 p.m." and Baghdad Today "Barzani arrives (يصل) in Baghdad".
 export const MEETING_ARRIVAL = [
-  'arrive', 'arrives', 'arrived', 'landed', 'lands in', 'heads to baghdad', 'head to baghdad', 'en route',
-  'وصل إلى بغداد', 'وصل الى بغداد', 'يصل إلى بغداد', 'يصل الى بغداد', 'وصول', 'يتوجه', 'تتوجه', 'متوجها',
-  // "وصل [name] إلى بغداد": the verb usually comes first in Arabic headlines
-  '^وصل', '^وصلت', '^يصل', '^تصل',
-  'گەیشتە', 'گەیشتنە', 'دەگاتە', 'بەڕێکەوت', 'ڕۆیشت بۆ بەغدا',
-  'gihîşt', 'gihişt', 'diçe bexdayê',
+  'arrived', 'has arrived', 'have arrived', 'landed in', 'has landed',
+  'وصل إلى بغداد', 'وصل الى بغداد', '^وصل', '^وصلت', '^ووصل', '^ووصلت',
+  'گەیشتە', 'گەیشتنە',
+  'gihîşt', 'gihişt',
 ];
+
+export const MEETING_ARRIVING = [
+  'arrive', 'arrives', 'arriving', 'will arrive', 'heads to baghdad', 'head to baghdad', 'heading to baghdad',
+  'en route', 'lands in', 'due in baghdad',
+  'يصل إلى بغداد', 'يصل الى بغداد', '^يصل', '^تصل', '^سيصل', '^ستصل', 'وصول', 'يتوجه', 'تتوجه', 'متوجها',
+  'دەگاتە', 'بەڕێکەوت', 'ڕۆیشت بۆ بەغدا',
+  'diçe bexdayê', 'dê bigihîje',
+]
 
 export const MEETING_STARTED = [
   // Past/perfect forms only: present tense ("begins", "kicks off") and nouns ("انطلاق أعمال",

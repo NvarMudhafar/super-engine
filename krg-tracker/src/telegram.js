@@ -12,7 +12,8 @@ const KIND = {
   started: '▶️ MEETING STARTED',
   ended: '⏹ MEETING ENDED',
   postponed: '⏸ MEETING POSTPONED',
-  arrival: '🛬 ARRIVAL',
+  arrival: '🛬 ARRIVED',
+  arriving: '🕑 EXPECTED ARRIVAL',
 };
 const STRICT = new Set(['started', 'ended', 'postponed', 'arrival']);
 const h = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
