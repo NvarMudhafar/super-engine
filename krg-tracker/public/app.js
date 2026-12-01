@@ -230,7 +230,7 @@ function tickCountdown() {
   if (diff > 0) {
     $('#cd-label').textContent = 'Meeting starts in';
     $('#cd-v').textContent = hms(diff);
-    $('#cd-sub').textContent = `scheduled ${startLabel(t)} Baghdad (your setting)`;
+    $('#cd-sub').textContent = `${startLabel(t)} Baghdad`;
   } else {
     $('#cd-label').textContent = confirmedStart ? 'Meeting underway (confirmed)' : 'Scheduled time passed';
     $('#cd-v').textContent = `+${hms(-diff)}`;
@@ -263,7 +263,7 @@ function translateLinks(it) {
 
 // Status flags in the feed: reported start times, and statuses two outlets confirmed.
 function showMeetingFlag(it) {
-  if (!it.meeting || it.meeting === 'arriving') return false;
+  if (!it.meeting || it.meeting === 'arriving' || it.meeting === 'schedule') return false; // start time: header countdown only
   if (!['arrival', 'started', 'ended', 'postponed'].includes(it.meeting)) return true;
   return (state.settings?.meetingStatus?.[it.meeting] || []).length >= 2;
 }
@@ -292,7 +292,6 @@ function renderMeeting() {
   const started = confirmed('started') && earliest('started');
   const postponed = confirmed('postponed') && latest('postponed');
   const arrived = confirmed('arrival') && latest('arrival');
-  const sched = list.find((it) => it.meeting === 'schedule' && it.meetingTime) || latest('schedule');
   const at = (it) => (it.undated ? 'earlier' : fmtHM.format(it.ts));
   const card = $('#meeting');
   let st = null;
@@ -301,8 +300,8 @@ function renderMeeting() {
   if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `confirmed by ${outlets('ended').join(', ')} · ${at(ended)}`; }
   else if (started) { st = 'started'; status = 'Meeting underway'; sub = `confirmed by ${outlets('started').join(', ')} · first report ${at(started)}`; }
   else if (postponed) { st = 'postponed'; status = 'Meeting postponed'; sub = `confirmed by ${outlets('postponed').join(', ')}`; }
-  else if (sched && sched.meetingTime) { st = 'schedule'; status = `Start time reported: ${sched.meetingTimeEn || sched.meetingTime}`; sub = `per ${sched.sourceName} at ${at(sched)}`; }
-  else if (arrived) { st = 'schedule'; status = 'Delegations arriving'; sub = `arrival confirmed by ${outlets('arrival').join(', ')}`; }
+  // Start time lives only in the header countdown; the card shows confirmed statuses only.
+  else if (arrived) { st = 'schedule'; status = 'Arrival confirmed'; sub = `${arrived.en ? arrived.en.title : arrived.title} · confirmed by ${outlets('arrival').join(', ')}`; }
   // Nothing confirmed or reported: the header countdown says it all.
   card.hidden = !st;
   startedAt = st === 'started' ? started.ts : null;
