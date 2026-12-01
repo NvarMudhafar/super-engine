@@ -13,6 +13,7 @@
     "dev:web": "vite",
     "build": "vite build",
     "build:demo": "vite build --config vite.demo.config.ts && node scripts/build-demo.mjs",
+    "build:office": "vite build --config vite.demo.config.ts --mode office && node scripts/build-demo.mjs office",
     "start": "node --disable-warning=ExperimentalWarning server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",

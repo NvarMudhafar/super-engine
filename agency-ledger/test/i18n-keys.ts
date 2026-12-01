@@ -23,7 +23,7 @@ function files(dir: string, ext: RegExp): string[] {
 const unescape = (s: string) => s.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\n/g, '\n');
 
 /** Not interface text: CSS selectors, the product name, and similar. */
-const IGNORE = new Set(['Agency Ledger', 'English', 'کوردی', 'Language / زمان', 'Asia/Baghdad']);
+const IGNORE = new Set(['Agency Ledger', 'English', 'کوردی', 'Language / زمان', 'Asia/Baghdad', 'My Travel Agency']);
 const textLike = (s: string) =>
   /\p{L}{2,}/u.test(s) && !IGNORE.has(s) && !/^[.#/]/.test(s) && !/^M[\d.]+ [\d.]/.test(s); // SVG icon paths
 
@@ -34,7 +34,9 @@ export function collectKeys(): Set<string> {
   };
 
   for (const file of files('web', /\.(tsx|ts)$/)) {
-    if (file.includes('/demo/') || file.endsWith('ckb.ts')) continue;
+    // The demo's own entry and stand-ins speak English to developers only; the
+    // office page's messages reach its users.
+    if ((file.includes('/demo/') && !file.endsWith('office.tsx')) || file.endsWith('ckb.ts')) continue;
     const src = readFileSync(file, 'utf8');
     // t('…'), t("…"), tn('…'), tp('one', 'other', …)
     for (const m of src.matchAll(/\b(?:t|tn)\(\s*(['"])((?:\\.|(?!\1).)*)\1/g)) add(m[2]);

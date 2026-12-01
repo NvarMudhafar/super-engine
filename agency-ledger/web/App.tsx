@@ -5,7 +5,7 @@ import { date } from './lib/format.ts';
 import { Link, match, navigate, useLocation } from './lib/router.tsx';
 import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
 import type { Me } from './lib/types.ts';
-import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SESSION_EVENT, demoHooks } from './lib/env.ts';
+import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, OFFICE, SAMPLE, SESSION_EVENT, demoHooks } from './lib/env.ts';
 import { Icon, LanguageSwitch } from './components/ui.tsx';
 import { AuthScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
@@ -130,7 +130,7 @@ const NAV: { section?: string; items: NavItem[] }[] = [
     section: 'Your agency',
     items: [
       { to: '/settings', label: 'Settings', icon: 'gear' },
-      { to: '/billing', label: 'Subscription', icon: 'card', show: ({ can }) => can('company.manage') },
+      { to: '/billing', label: 'Subscription', icon: 'card', show: ({ can }) => can('company.manage') && !OFFICE },
       { to: '/admin', label: 'Platform admin', icon: 'shield', show: ({ me }) => me.user.isPlatformAdmin },
     ],
   },
@@ -212,7 +212,7 @@ function Shell({ children }: { children: ReactNode }) {
           </button>
           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me.company.name}</strong>
         </div>
-        {DEMO && <DemoBanner />}
+        {SAMPLE && <DemoBanner />}
         <SubscriptionBanner />
         <main className="content">{children}</main>
       </div>

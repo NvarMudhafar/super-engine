@@ -17,6 +17,15 @@ export function setTransport(t: Transport) {
   transport = t;
 }
 
+/**
+ * Tell every screen to fetch its data again, e.g. after someone else's
+ * changes arrive in the office build. Forms keep what is typed in them.
+ */
+const DATA_EVENT = 'app:data-changed';
+export function dataChanged() {
+  window.dispatchEvent(new Event(DATA_EVENT));
+}
+
 let onUnauthorized: (() => void) | null = null;
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
@@ -83,6 +92,10 @@ export function useQuery<T>(path: string | null): Query<T> {
   }, [path, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  useEffect(() => {
+    window.addEventListener(DATA_EVENT, reload);
+    return () => window.removeEventListener(DATA_EVENT, reload);
+  }, [reload]);
   return { data, error, loading, reload };
 }
 

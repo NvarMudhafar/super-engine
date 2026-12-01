@@ -5,6 +5,16 @@
  */
 export const DEMO = import.meta.env.VITE_DEMO === '1';
 
+/**
+ * Which in-page build this is: the sample-agency demo, or the single-agency
+ * "office" page (npm run build:office), which starts empty with one owner
+ * login, runs on the Pro plan, and keeps its books in claude.ai's storage.
+ */
+export const OFFICE = DEMO && import.meta.env.VITE_EDITION === 'office';
+
+/** The sample-agency demo, with its role switcher and reset button. */
+export const SAMPLE = DEMO && !OFFICE;
+
 /** Ask the app to re-read who is signed in (after a demo role switch). */
 export const SESSION_EVENT = 'app:session';
 

@@ -8,3 +8,4 @@ data/
 *.tsbuildinfo
 backups/
 dist-demo/
+dist-office/

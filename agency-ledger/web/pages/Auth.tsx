@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { get, post } from '../lib/api.ts';
 import { ErrorNote, Field, Icon, LanguageSwitch } from '../components/ui.tsx';
-import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD } from '../lib/env.ts';
+import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SAMPLE } from '../lib/env.ts';
 import { t, tn } from '../lib/i18n.tsx';
 
 /** The demo cannot change its own URL; the real app keeps /signup bookmarkable. */
@@ -120,7 +120,7 @@ function Login({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           {t("Welcome back.")}
         </p>
       </div>
-      {DEMO && <DemoSignIn onSignedIn={onSignedIn} />}
+      {SAMPLE && <DemoSignIn onSignedIn={onSignedIn} />}
       <Field label={t("Email")} htmlFor="login-email">
         <input id="login-email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
       </Field>

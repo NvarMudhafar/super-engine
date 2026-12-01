@@ -1,8 +1,9 @@
 /**
- * Builds the in-browser demo: the web app plus the real server code, with the
+ * Builds the in-browser pages: the web app plus the real server code, with the
  * few Node-only modules swapped for browser stand-ins in web/demo/.
  *
- *   npm run build:demo   → dist-demo/agency-ledger-demo.html
+ *   npm run build:demo     → dist-demo/agency-ledger-demo.html  (sample agency)
+ *   npm run build:office   → dist-office/agency-ledger.html     (one empty agency)
  */
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -37,13 +38,17 @@ function browserStandIns(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [browserStandIns(), react()],
-  build: {
-    outDir: 'dist-demo',
-    emptyOutDir: true,
-    modulePreload: false,
-    cssCodeSplit: false,
-    rollupOptions: { input: resolve(here, 'demo.html') },
-  },
+export default defineConfig(({ mode }) => {
+  const office = mode === 'office';
+  return {
+    plugins: [browserStandIns(), react()],
+    define: { 'import.meta.env.VITE_EDITION': JSON.stringify(office ? 'office' : 'demo') },
+    build: {
+      outDir: office ? 'dist-office' : 'dist-demo',
+      emptyOutDir: true,
+      modulePreload: false,
+      cssCodeSplit: false,
+      rollupOptions: { input: resolve(here, office ? 'office.html' : 'demo.html') },
+    },
+  };
 });

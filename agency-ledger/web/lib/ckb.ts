@@ -845,6 +845,18 @@ export const CKB: Record<string, string> = {
   "Charges": "داواکراو",
   "Payments": "پارەدانەکان",
 
+  // The office page (books kept on claude.ai)
+  "Opening your books…": "حسابەکانت دەکرێنەوە…",
+  "Setting up your agency…": "نووسینگەکەت ئامادە دەکرێت…",
+  "Reload": "نوێکردنەوە",
+  "Can't reach your saved books. Check your internet connection and reload the page.": "ناگەیتە حسابە پاشەکەوتکراوەکانت. ئینتەرنێتەکەت بپشکنە و لاپەڕەکە نوێ بکەرەوە.",
+  "Could not save. Check your internet connection and try again.": "پاشەکەوت نەکرا. ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەرەوە.",
+  "Someone else is saving right now. Try again in a moment.": "کەسێکی تر ئێستا پاشەکەوت دەکات. کەمێکی تر دووبارە هەوڵ بدەرەوە.",
+  "Saving only in this browser: open this page on claude.ai while signed in to keep your books online.": "تەنها لەم وێبگەڕەدا پاشەکەوت دەکرێت: ئەم لاپەڕەیە لە claude.ai بکەرەوە، کاتێک چوویتە ژوورەوە، بۆ ئەوەی حسابەکانت بە ئۆنلاین بپارێزرێن.",
+  "The database engine did not load. Check your internet connection and reload the page.": "بزوێنەری داتابەیس بار نەبوو. ئینتەرنێتەکەت بپشکنە و لاپەڕەکە نوێ بکەرەوە.",
+  "These books have not been shared with you. Ask the owner to give you access to this page.": "ئەم حسابانە لەگەڵ تۆ هاوبەش نەکراون. داوا لە خاوەن بکە ڕێگەت بدات ئەم لاپەڕەیە بکەیتەوە.",
+  "You can view these books but not change them. Ask the owner for edit access.": "دەتوانیت ئەم حسابانە ببینیت بەڵام ناتوانیت بیانگۆڕیت. داوای ڕێگەی دەستکاری لە خاوەن بکە.",
+
   // Names in the sample agency
   "FIB wallet – USD": "جزدانی FIB – USD",
   "Bank account – IQD": "حسابی بانکی – IQD",

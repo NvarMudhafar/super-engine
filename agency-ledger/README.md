@@ -222,6 +222,30 @@ accountant and sales agent, and their changes stay in their own browser. The few
 stand-ins in `web/demo/` by `vite.demo.config.ts`; `dist-demo/test.html` is the
 same page under a strict Content-Security-Policy, for testing.
 
+## One agency's books in a claude.ai page
+
+```bash
+npm run build:office   # dist-office/agency-ledger.html
+```
+
+The same in-page server, for an agency to use for real before (or instead of)
+a hosted server: it starts empty on the Pro plan with one owner login
+(`owner@agency.test`, password `erbil2026`, to be changed on first sign-in),
+without the sample data, the role switcher or the subscription pages.
+
+Published as a claude.ai artifact with the `db` and `user` capabilities, it
+keeps the books in that artifact's storage, so they open on any device and for
+any member of staff the page is shared with (as Contributor or above; people
+who can only view it can't read the books). The SQLite file is gzipped and
+stored in chunks; each change takes a short lease, loads the newest copy if
+someone else saved first, then uploads; open copies follow along and refresh.
+A failed upload undoes the change and says so. Opened anywhere else it keeps
+the books in that browser only and shows a warning. See `web/demo/office.tsx`.
+
+The app's own logins and roles decide what each person sees on screen, but
+the page's sharing settings are the real lock: anyone who can open the page
+with edit rights could read the stored file directly.
+
 ## Development
 
 ```bash

@@ -3,7 +3,7 @@ import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
 import { useLocation } from '../lib/router.tsx';
-import { DEMO } from '../lib/env.ts';
+import { DEMO, OFFICE } from '../lib/env.ts';
 import { useSession } from '../lib/session.tsx';
 import type { BookingDetail, StatementSection, Voucher } from '../lib/types.ts';
 import { ErrorNote, Icon, Loading } from '../components/ui.tsx';
@@ -25,9 +25,11 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
             <button className="btn" onClick={() => history.back()}>
               {t("← Back")}
             </button>
-            <span className="muted small" style={{ alignSelf: 'center' }}>
-              {t("In the installed app this opens in its own tab, ready to print or save as PDF.")}
-            </span>
+            {!OFFICE && (
+              <span className="muted small" style={{ alignSelf: 'center' }}>
+                {t("In the installed app this opens in its own tab, ready to print or save as PDF.")}
+              </span>
+            )}
           </>
         ) : (
           <>
