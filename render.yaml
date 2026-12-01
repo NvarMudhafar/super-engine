@@ -19,6 +19,6 @@ services:
       - key: MEETING_DATE         # Baghdad date of the dialogue; meeting-status alerts only fire for this day
         value: "2026-12-01"
       - key: MEETING_START        # scheduled start for the countdown, Baghdad time (editable on the dashboard)
-        value: "19:00"
+        value: "18:00"
       - key: NODE_VERSION
         value: "22"

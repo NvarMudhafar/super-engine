@@ -28,14 +28,14 @@ const STALE_MS = 60 * 60e3; // items first seen >60 min after publication are hi
 const MEETING_DATE = process.env.MEETING_DATE || '2026-12-01';
 const baghdadDate = (ms) => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10);
 // Scheduled start set by the user (not a reported time): drives the dashboard countdown.
-// MEETING_START accepts an ISO time or "HH:MM" (Baghdad time on MEETING_DATE); default 7:00 p.m.
+// MEETING_START accepts an ISO time or "HH:MM" (Baghdad time on MEETING_DATE); default 6:00 p.m.
 function parseStart(v) {
   if (!v) return null;
   const hm = String(v).trim().match(/^(\d{1,2}):(\d{2})$/);
   const t = hm ? Date.parse(`${MEETING_DATE}T${hm[1].padStart(2, '0')}:${hm[2]}:00+03:00`) : Date.parse(v);
   return Number.isFinite(t) ? t : null;
 }
-let meetingStart = parseStart(process.env.MEETING_START || '19:00');
+let meetingStart = parseStart(process.env.MEETING_START || '18:00');
 // Optional: SOURCES_JSON=/path/to/sources.json replaces the built-in list (same fields as src/sources.js).
 const SOURCES = process.env.SOURCES_JSON ? JSON.parse(readFileSync(process.env.SOURCES_JSON, 'utf8')) : DEFAULT_SOURCES;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
