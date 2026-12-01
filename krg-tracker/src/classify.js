@@ -17,6 +17,7 @@ const ACTORS = L.ACTORS.map((a) => ({ id: a.id, terms: compileTerms(a.aliases) }
 const M_CTX = compileTerms(L.MEETING_CONTEXT);
 const M_SCHED = compileTerms(L.MEETING_SCHEDULE);
 const M_TIMING = compileTerms(L.MEETING_TIMING);
+const SCHED_CTX = compileTerms(L.SCHEDULE_CONTEXT);
 const M_ARR = compileTerms(L.MEETING_ARRIVAL);
 const M_ARRIVING = compileTerms(L.MEETING_ARRIVING);
 const M_START = compileTerms(L.MEETING_STARTED);
@@ -35,6 +36,21 @@ const TIME_PATTERNS = [
   /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/,
   /\b(?:noon|midday)\b/i,
 ];
+
+const TIME_PATTERNS_G = TIME_PATTERNS.map((r) => new RegExp(r.source, r.flags.includes('g') ? r.flags : `${r.flags}g`));
+
+/** A clock time anywhere in the text that scheduling wording immediately precedes. */
+function scheduledTimeIn(text) {
+  const t = asciiDigits(String(text || ''));
+  for (const re of TIME_PATTERNS_G) {
+    re.lastIndex = 0;
+    for (const m of t.matchAll(re)) {
+      const before = normalize(t.slice(Math.max(0, m.index - 60), m.index));
+      if (findTerms(SCHED_CTX, before).length) return m[0].trim().slice(0, 48);
+    }
+  }
+  return null;
+}
 
 /** Pull a clock time ("11 am", "الساعة الحادية عشرة", "کاتژمێر 11") out of a text, if any. */
 export function extractTime(text) {
@@ -95,11 +111,9 @@ export function timeToEnglish(t) {
 function meetingStatus(relevant, title, summary) {
   const titleN = normalize(title);
   if (!relevant || !findTerms(M_CTX, titleN).length) return { meeting: null, meetingTime: null };
+  // A clock time in the headline, or one in the summary right after scheduling wording.
   let time = extractTime(title);
-  if (!time) {
-    const lead = summary.slice(0, 240);
-    if (findTerms(M_SCHED, normalize(lead)).length) time = extractTime(lead);
-  }
+  if (!time) time = scheduledTimeIn(summary);
   let meeting = null;
   if (findTerms(M_POST, titleN).length) meeting = 'postponed';
   else if (findTerms(M_END, titleN).length) meeting = 'ended';

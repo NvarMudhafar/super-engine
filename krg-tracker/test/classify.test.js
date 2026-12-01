@@ -247,3 +247,14 @@ test('"this evening" counts as a reported start time (ANF, 12:47 on 1 Dec)', () 
   assert.equal(c.meeting, 'schedule');
   assert.equal(c.meetingTimeEn, 'this evening');
 });
+
+test('a scheduled time deep in the summary is found (Shafaq, 15:15 on 1 Dec)', () => {
+  const c = classify({
+    title: 'كواليس اجتماع بغداد وأربيل.. مقترحات لإدارة المنافذ وضبط النفط ولجان لتنفيذ التفاهمات',
+    summary: 'شفق نيوز- بغداد كشف مصدر سياسي مطلع، يوم الثلاثاء، عن أجندة اجتماع الحوار الوطني المرتقب في بغداد مساء اليوم، والذي دعا إليه رئيس مجلس القضاء الأعلى فائق زيدان، لبحث تسوية الخلافات بين الحكومة الاتحادية وحكومة إقليم كوردستان، وسط طرح مقترحات تتعلق بإدارة المنافذ الحدودية. وقال المصدر لوكالة شفق نيوز، إن الاجتماع المقرر عقده عند الساعة السادسة مساءً، سيضع الخطوط العريضة لتسوية الملفات الخلافية',
+  });
+  assert.equal(c.meeting, 'schedule');
+  assert.equal(c.meetingTimeEn, '6 p.m.');
+  // a time that is not preceded by scheduling wording is ignored
+  assert.equal(classify({ title: 'اجتماع بغداد وأربيل', summary: 'وأعلنت وزارة النفط في الساعة الثالثة عصراً ارتفاع الصادرات' }).meeting, null);
+});

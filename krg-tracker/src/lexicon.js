@@ -277,6 +277,15 @@ export const MEETING_TIMING = [
   'نیوەڕۆ', 'ئەمڕۆ بەیانی', 'دوای چەند کاتژمێرێک', 'nîvro', 'îro sibê',
 ];
 
+// Words that, right before a clock time anywhere in a summary, make it the meeting's
+// scheduled time (Shafaq 15:15 on 1 Dec: "الاجتماع المقرر عقده عند الساعة السادسة مساءً").
+export const SCHEDULE_CONTEXT = [
+  'scheduled', 'set to', 'due to', 'will be held', 'will begin', 'will start', 'to be held', 'expected to begin', 'starts at',
+  'المقرر', 'من المقرر', 'يعقد', 'تعقد', 'سيعقد', 'ستعقد', 'عقده', 'موعد', 'تنطلق', 'ينطلق', 'سينطلق', 'يبدأ', 'تبدأ',
+  'دیاریکراوە', 'بڕیارە', 'دەبەسترێت', 'بەڕێوەدەچێت', 'دەست پێدەکات',
+  'dê pêk were', 'dest pê dike',
+];
+
 // A clock time or an explicit scheduling phrase → "start time reported".
 export const MEETING_SCHEDULE = [
   'set to begin', 'set to start', 'scheduled to begin', 'scheduled to start', 'scheduled for', 'will begin at',
