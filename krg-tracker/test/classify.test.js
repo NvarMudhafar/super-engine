@@ -155,3 +155,12 @@ test('no false meeting status', () => {
   assert.equal(classify({ title: 'Real Madrid match starts at 9 pm' }).meeting, null);
   assert.equal(extractTime('خلال الساعة المقبلة'), null);
 });
+
+test('sports headlines are not relevant', () => {
+  assert.equal(classify({ title: 'أربع مواجهات تفتتح الجولة 15 من الدوري الممتاز.. والبيشمركة يتربع على الصدارة' }).relevant, false);
+  assert.equal(classify({ title: 'Erbil SC beat Baghdad club in Iraqi football league' }).relevant, false);
+  // political headlines that contain sports-like words still are
+  assert.equal(classify({ title: 'عقد الإطار التنسيقي اجتماعه الدوري بحضور الزيدي لبحث الحوار الوطني مع أربيل' }).relevant, true);
+  assert.equal(classify({ title: 'برلماني فرنسي: قرارات بغداد تستهدف مستقبل كوردستان الاقتصادي والسياسي' }).relevant, true);
+  assert.equal(classify({ title: 'شوان محمد طه: تصريحات الزيدي تجاه الإقليم غير دستورية والدستور وحده العقد الذي يربط أربيل ببغداد' }).relevant, true);
+});

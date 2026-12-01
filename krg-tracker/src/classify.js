@@ -6,6 +6,7 @@ const FED = compileTerms(L.FED);
 const TOPIC = compileTerms(L.TOPIC);
 const STRONG = compileTerms(L.STRONG);
 const BREAKING = compileTerms(L.BREAKING);
+const SPORTS = compileTerms(L.SPORTS);
 const CONC = compileTerms(L.CONCILIATORY);
 const HARD = compileTerms(L.HARDLINE);
 const ACTORS = L.ACTORS.map((a) => ({ id: a.id, terms: compileTerms(a.aliases) }));
@@ -92,7 +93,8 @@ export function classify({ title = '', summary = '' }) {
   // The headline itself must touch the subject; long Telegram posts otherwise
   // pick up incidental keywords in their body text.
   const titleOnTopic = [STRONG, KURD, FED, TOPIC].some((list) => findTerms(list, titleN).length > 0);
-  const relevant = titleOnTopic && (strong.length > 0 || (kurd.length > 0 && (fed.length > 0 || topic.length > 0)));
+  const sports = findTerms(SPORTS, titleN).length > 0;
+  const relevant = !sports && titleOnTopic && (strong.length > 0 || (kurd.length > 0 && (fed.length > 0 || topic.length > 0)));
 
   // Breaking is judged on the headline only (summaries mention too much).
   const brk = findTerms(BREAKING, titleN);

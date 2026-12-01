@@ -64,6 +64,16 @@ export const STRONG = [
 // would "mention Kurdistan".
 export const OUTLET_NAMES = /(?:كوردستان|كردستان|کوردستان|kurdistan)\s*24|\bk24\w*|بغداد اليوم|baghdad\s*today|baghdadtoday|شفق\s*نيوز|shafaq(?:\s*news)?|ڕووداو|رووداو|روداو|rudaw\w*|kurdistan\s*watch|هاوڵاتی|hawlati\w*|كوردستان تي في|kurdistan\s*tv/gi;
 
+// Sports headlines are never relevant (e.g. the Peshmerga football club).
+export const SPORTS = [
+  // only unambiguous phrases: "الدوري" alone also means "periodic", "هدف" sits inside "تستهدف",
+  // and "league" alone matches "Arab League"
+  'premier league', 'stars league', 'football', 'soccer', 'fifa',
+  'الدوري الممتاز', 'دوري نجوم العراق', 'دوري النجوم', 'كرة القدم', 'كرة السلة',
+  'تۆپی پێ', 'خولی نایابی', 'لیگی نایاب',
+  'futbol',
+]
+
 // ── Breaking / push triggers (only applied to relevant items) ───────────────
 
 export const BREAKING = [
