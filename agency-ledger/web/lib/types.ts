@@ -153,6 +153,8 @@ export interface BookingDetail {
     refundedCost: number;
     profitBase: number;
     notes: string | null;
+    /** The rate the sale was agreed at (units per 1 USD), if one was recorded. */
+    rates: Partial<Record<Currency, number>> | null;
     customerId: number;
     supplierId: number | null;
     agentId: number | null;

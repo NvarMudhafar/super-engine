@@ -373,3 +373,33 @@ test('rounding to the base currency never unbalances an entry', async () => {
   assert.equal(tb.balanced, true);
   assert.equal(tb.baseDebit, tb.baseCredit);
 });
+
+test('a sale can carry its own exchange rate, and its refund uses it too', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  const s = await seed(c); // company rate: 1 USD = 1,500 IQD
+  // Sold for 1,520,000 IQD at an agreed 1,520; bought for $950.
+  const { id } = await c.ok(
+    'POST',
+    '/api/bookings',
+    flight(s.customer, s.supplier, 0, 950, { price: m(1_520_000), priceCurrency: 'IQD', rates: { IQD: 1520, USD: 1 } }),
+  );
+  const detail = await c.ok('GET', `/api/bookings/${id}`);
+  assert.deepEqual(detail.booking.rates, { IQD: 1520 });
+  assert.equal(detail.booking.profitBase, m(1000 - 950)); // at 1,520, not the day's 1,500
+
+  // Full refund on a later day, after the company rate moved: profit goes back to exactly zero.
+  await c.ok('PUT', '/api/rates', { rates: { IQD: 1450 } });
+  await c.ok('POST', `/api/bookings/${id}/refunds`, { date: '2026-11-05', customerAmount: m(1_520_000), supplierAmount: m(950) });
+  assert.equal((await c.ok('GET', `/api/bookings/${id}`)).booking.profitBase, 0);
+
+  // Without a rate, the day's rate (now 1,450) applies as before: 1,500,000 IQD ≈ $1,034.48.
+  const plain = await c.ok('POST', '/api/bookings', flight(s.customer, s.supplier, 0, 950, { price: m(1_500_000), priceCurrency: 'IQD' }));
+  const p = await c.ok('GET', `/api/bookings/${plain.id}`);
+  assert.equal(p.booking.rates, null);
+  assert.equal(p.booking.profitBase, m(1034.48) - m(950));
+
+  const bad = await c.post('/api/bookings', flight(s.customer, s.supplier, 500, 450, { rates: { IQD: -3 } }));
+  assert.equal(bad.status, 400);
+  assertLedgerBalanced(sql);
+});

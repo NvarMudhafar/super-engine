@@ -322,6 +322,9 @@ const MIGRATIONS: string[] = [
   ALTER TABLE companies ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic';
   ALTER TABLE subscription_payments ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic';
   `,
+  /* 3 — the exchange rate a sale was agreed at */ `
+  ALTER TABLE bookings ADD COLUMN rates TEXT;           -- JSON: units of each currency per 1 USD
+  `,
 ];
 
 function migrate(sql: Sql) {

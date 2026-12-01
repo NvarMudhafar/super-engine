@@ -25,6 +25,8 @@ export interface VoucherPreset {
   currency?: Currency;
   amount?: number;
   accountId?: number;
+  /** Rates agreed on the booking this payment is for. */
+  rates?: Partial<Record<Currency, number>> | null;
 }
 
 export function VoucherForm({
@@ -106,7 +108,10 @@ export function VoucherForm({
   const counterCur: Currency | null =
     type === 'receipt' || type === 'payment' ? appliedCurrency : type === 'transfer' ? ((toAccount?.currency as Currency) ?? null) : null;
   const cross = !!counterCur && counterCur !== cur;
-  const p = counterCur ? pair(cur, counterCur, me.rates) : null;
+  // A payment for a booking starts from the rate the sale was agreed at.
+  const startRates = { ...me.rates, ...(preset.rates ?? {}) };
+  const agreed = !!counterCur && [cur, counterCur].some((c) => c !== 'USD' && preset.rates?.[c]);
+  const p = counterCur ? pair(cur, counterCur, startRates) : null;
 
   // New currency pair: start from the company's rate for it.
   useEffect(() => {
@@ -322,7 +327,11 @@ export function VoucherForm({
 
         {cross && p && (
           <>
-            <Field label={`Exchange rate: 1 ${p.major} =`} htmlFor="v-rate" hint={`Today's rate: ${rateText(pair(cur, counterCur!, me.rates).rate)} ${p.minor}. Change it if you agreed another.`}>
+            <Field label={`Exchange rate: 1 ${p.major} =`} htmlFor="v-rate" hint={
+                agreed
+                  ? `Rate agreed when this was sold: ${rateText(p.rate)} ${p.minor}. Today's: ${rateText(pair(cur, counterCur!, me.rates).rate)}.`
+                  : `Today's rate: ${rateText(pair(cur, counterCur!, me.rates).rate)} ${p.minor}. Change it if you agreed another.`
+              }>
               <div className="input-group">
                 <input id="v-rate" className="input num" inputMode="decimal" value={rateText_} onChange={(e) => onRate(e.target.value)} />
                 <span className="addon">{p.minor}</span>

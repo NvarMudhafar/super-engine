@@ -46,6 +46,10 @@ module to build.
   The profit appears as you type. Passenger names, PNR and travel dates sit on
   the same screen; the booking date, sales agent and notes fold away. Each
   booking shows **Paid**, **Part paid** or **Not paid yet**.
+- **An exchange rate per sale**: one quiet line under the price shows today's
+  dollar rate, and **Change** sets the rate agreed with the customer. The
+  booking's profit, any refund on it, and a later dinar payment for it all use
+  that rate. The agency-wide rate in Settings stays as it is.
 - **Customer paid**: the form already knows what the customer owes and in which
   currency. If a dollar ticket is paid in dinars, it asks only for the rate
   ("1 USD = 1,460 IQD") and shows "219,000 IQD pays off $150.00".

@@ -1350,3 +1350,24 @@ a.list-item:hover {
   font-size: 24px;
   font-weight: 650;
 }
+
+/* Per-sale exchange rate, a single quiet line under the price */
+.rate-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: 13px;
+}
+.rate-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rate-input .input {
+  width: 120px;
+  height: 32px;
+}

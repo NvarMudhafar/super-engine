@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { SERVICES, type Currency, type Service } from '../../shared/domain.ts';
 import { post, put, useQuery } from '../lib/api.ts';
-import { money, toBase } from '../lib/format.ts';
+import { money, rateText, toBase } from '../lib/format.ts';
 import { navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, UserRow } from '../lib/types.ts';
@@ -24,6 +24,8 @@ interface FormState {
   costCurrency: Currency;
   agentId: number | null;
   notes: string;
+  /** Rates agreed for this sale; a currency left out uses today's rate. */
+  rates: Partial<Record<Currency, number>>;
 }
 
 const HINTS: Record<Service, { description: string; reference: string; travel: string; ret: string | null }> = {
@@ -64,11 +66,14 @@ export function BookingFormPage({ id }: { id?: number }) {
           costCurrency: defaultCur,
           agentId: me.user.id,
           notes: '',
+          rates: {},
         },
   );
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
+  const [rateDrafts, setRateDrafts] = useState<Partial<Record<Currency, string>>>({});
 
   useEffect(() => {
     const d = existing.data;
@@ -90,6 +95,7 @@ export function BookingFormPage({ id }: { id?: number }) {
       costCurrency: b.costCurrency,
       agentId: b.agentId,
       notes: b.notes ?? '',
+      rates: b.rates ?? {},
     });
   }, [existing.data, form]);
 
@@ -108,12 +114,25 @@ export function BookingFormPage({ id }: { id?: number }) {
   const price = form.price ?? 0;
   const cost = form.cost ?? 0;
   const base = me.company.baseCurrency;
+  // The rate line covers the currencies this sale touches, plus dinars, since
+  // a dollar sale is so often paid in dinars later.
+  const rateCurrencies = [
+    ...new Set<Currency>([form.priceCurrency, form.costCurrency, ...(currencies.includes('IQD') ? (['IQD'] as Currency[]) : [])]),
+  ].filter((c) => c !== 'USD');
+  const saleRates: Partial<Record<Currency, number>> = {};
+  for (const c of rateCurrencies) {
+    const r = form.rates[c] ?? me.rates[c];
+    if (r) saleRates[c] = r;
+  }
+  const effectiveRates = { ...me.rates, ...saleRates };
+  const changedRate = rateCurrencies.some((c) => form.rates[c] && form.rates[c] !== me.rates[c]);
+
   const profit =
     form.priceCurrency === form.costCurrency
       ? { value: price - cost, cur: form.priceCurrency, approx: false }
       : (() => {
-          const p = toBase(price, form.priceCurrency, base, me.rates);
-          const c = toBase(cost, form.costCurrency, base, me.rates);
+          const p = toBase(price, form.priceCurrency, base, effectiveRates);
+          const c = toBase(cost, form.costCurrency, base, effectiveRates);
           return p == null || c == null ? null : { value: p - c, cur: base, approx: true };
         })();
 
@@ -132,6 +151,8 @@ export function BookingFormPage({ id }: { id?: number }) {
       travelDate: form.travelDate || null,
       returnDate: hints.ret ? form.returnDate || null : null,
       agentId: form.agentId,
+      // Always record the rate the sale was made at, agreed or today's.
+      rates: saleRates,
     };
     try {
       if (id) {
@@ -212,17 +233,66 @@ export function BookingFormPage({ id }: { id?: number }) {
             <div className={`profit-box ${profit && profit.value < 0 ? 'loss' : ''}`}>
               <span className="label">Your profit</span>
               <strong className="num">
-                {profit ? `${profit.approx ? '≈ ' : ''}${money(profit.value, profit.cur)}` : '—'}
+                {profit ? money(profit.value, profit.cur) : '—'}
               </strong>
               <span className="hint">
                 {profit?.approx
-                  ? "Price and cost are in different currencies, so this uses today's rate."
+                  ? 'Price and cost are in different currencies, so this uses the exchange rate below.'
                   : price > 0 && profit
                     ? `${((profit.value / price) * 100).toFixed(1)}% of the price`
                     : 'Fills in as you type.'}
               </span>
             </div>
           </div>
+          {rateCurrencies.length > 0 && (
+            <div className="rate-line">
+              {rateOpen ? (
+                <>
+                  <span className="muted">Exchange rate for this sale:</span>
+                  {rateCurrencies.map((c) => (
+                    <label key={c} className="rate-input">
+                      <span>1 USD =</span>
+                      <input
+                        className="input num"
+                        inputMode="decimal"
+                        aria-label={`${c} per US dollar for this sale`}
+                        value={rateDrafts[c] ?? rateText(saleRates[c] ?? 0)}
+                        onChange={(e) => {
+                          const text = e.target.value;
+                          setRateDrafts((d) => ({ ...d, [c]: text }));
+                          const n = Number(text.replace(/,/g, ''));
+                          if (Number.isFinite(n) && n > 0) set('rates', { ...form.rates, [c]: n });
+                        }}
+                      />
+                      <span>{c}</span>
+                    </label>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn ghost sm"
+                    onClick={() => {
+                      set('rates', {});
+                      setRateDrafts({});
+                      setRateOpen(false);
+                    }}
+                  >
+                    Use today’s rate
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="muted">
+                    Exchange rate for this sale:{' '}
+                    <span className="num">{rateCurrencies.map((c) => `1 USD = ${rateText(saleRates[c] ?? 0)} ${c}`).join(' · ')}</span>
+                    {changedRate ? ' (agreed rate)' : ' (today’s rate)'}
+                  </span>
+                  <button type="button" className="btn ghost sm" onClick={() => setRateOpen(true)}>
+                    Change
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </Card>
 
         <div className="more">

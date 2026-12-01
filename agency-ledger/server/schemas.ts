@@ -74,6 +74,8 @@ export const bookingInput = z.object({
   costCurrency: currency,
   agentId: id.nullish(),
   notes: text(2000),
+  /** The rate the sale was agreed at, as units of each currency per 1 USD. */
+  rates: z.record(z.string(), z.number().positive('must be more than zero').max(1e9)).nullish(),
 });
 export type BookingInput = z.output<typeof bookingInput>;
 

@@ -10,7 +10,7 @@
  * exactly what the P&L shows for it.
  */
 import type { Sql } from './db.ts';
-import { serviceLabel, type Currency } from '../shared/domain.ts';
+import { isCurrency, serviceLabel, type Currency } from '../shared/domain.ts';
 import { badRequest, notFound, nowIso } from './util.ts';
 import {
   controlAccount,
@@ -51,6 +51,7 @@ export interface BookingRow {
   agent_id: number | null;
   entry_id: number | null;
   notes: string | null;
+  rates: string | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;
@@ -94,6 +95,31 @@ function validate(sql: Sql, ctx: Ctx, input: BookingInput) {
   assertEnabled(sql, ctx.companyId, input.priceCurrency, input.costCurrency);
 }
 
+/**
+ * The rates a sale was agreed at: only switched-on currencies other than the
+ * dollar (which is always 1). Null when none were given.
+ */
+function saleRates(sql: Sql, companyId: number, input: BookingInput): Partial<Record<Currency, number>> | null {
+  if (!input.rates) return null;
+  const enabled = enabledCurrencies(sql, companyId);
+  const out: Partial<Record<Currency, number>> = {};
+  for (const [cur, rate] of Object.entries(input.rates)) {
+    if (!isCurrency(cur) || cur === 'USD') continue;
+    if (!enabled.includes(cur)) throw badRequest(`${cur} is not switched on for this company (Settings → Company).`);
+    out[cur] = rate;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function ratesJson(sql: Sql, companyId: number, input: BookingInput): string | null {
+  const r = saleRates(sql, companyId, input);
+  return r ? JSON.stringify(r) : null;
+}
+
+function storedRates(b: { rates: string | null }): Partial<Record<Currency, number>> | null {
+  return b.rates ? (JSON.parse(b.rates) as Partial<Record<Currency, number>>) : null;
+}
+
 /** Post the sale entry and return its id with the base values of price and cost. */
 function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput) {
   const customer = getParty(sql, ctx.companyId, input.customerId, 'customer');
@@ -129,6 +155,7 @@ function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput) {
     sourceId: bookingId,
     memo: memoFor(input),
     lines,
+    rates: saleRates(sql, ctx.companyId, input),
   });
   return { entryId, ...baseValues(sql, entryId) };
 }
@@ -156,8 +183,8 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       `INSERT INTO bookings
          (company_id, number, date, service, customer_id, supplier_id, description, passengers, reference,
           travel_date, return_date, price, price_currency, cost, cost_currency, price_base, cost_base,
-          agent_id, notes, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)`,
+          agent_id, notes, rates, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
       ctx.companyId,
       number,
       input.date,
@@ -175,6 +202,7 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       input.costCurrency,
       input.agentId ?? ctx.userId,
       input.notes,
+      ratesJson(sql, ctx.companyId, input),
       ctx.userId,
       now,
       now,
@@ -206,7 +234,7 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       `UPDATE bookings SET
          date = ?, service = ?, customer_id = ?, supplier_id = ?, description = ?, passengers = ?, reference = ?,
          travel_date = ?, return_date = ?, price = ?, price_currency = ?, cost = ?, cost_currency = ?,
-         price_base = ?, cost_base = ?, agent_id = ?, notes = ?, entry_id = ?, updated_at = ?
+         price_base = ?, cost_base = ?, agent_id = ?, notes = ?, rates = ?, entry_id = ?, updated_at = ?
        WHERE id = ?`,
       input.date,
       input.service,
@@ -225,6 +253,7 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       posted.costBase,
       input.agentId ?? b.agent_id,
       input.notes,
+      ratesJson(sql, ctx.companyId, input),
       posted.entryId,
       nowIso(),
       id,
@@ -331,6 +360,8 @@ export function refundBooking(
       sourceId: id,
       memo: `Refund on B-${b.number}${input.note ? ` · ${input.note}` : ''}`,
       lines,
+      // Valued at the sale's rate, so a full refund takes back exactly what the sale booked.
+      rates: storedRates(b),
     });
     const { priceBase, costBase } = baseValues(sql, entryId);
     // In a refund entry revenue is debited and cost credited, so both come back negated.
@@ -485,6 +516,7 @@ export function bookingDetail(sql: Sql, companyId: number, id: number) {
       refundedCost: b.refunded_cost,
       profitBase: b.price_base - b.refunded_price_base - (b.cost_base - b.refunded_cost_base),
       notes: b.notes,
+      rates: storedRates(b),
       customerId: b.customer_id,
       supplierId: b.supplier_id,
       agentId: b.agent_id,

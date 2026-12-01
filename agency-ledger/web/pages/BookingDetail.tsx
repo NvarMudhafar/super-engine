@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { SERVICES, voucherRef } from '../../shared/domain.ts';
+import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
-import { date, dateTime, money } from '../lib/format.ts';
+import { date, dateTime, money, rateText } from '../lib/format.ts';
 import { Link, PrintLink } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
@@ -162,6 +162,14 @@ export function BookingPage({ id }: { id: number }) {
                 )}
               </tbody>
             </table>
+            {b.rates && (
+              <p className="muted small" style={{ marginTop: 10, marginBottom: 0 }}>
+                Exchange rate for this sale:{' '}
+                <span className="num">
+                  {(Object.entries(b.rates) as [Currency, number][]).map(([c, r]) => `1 USD = ${rateText(r)} ${c}`).join(' · ')}
+                </span>
+              </p>
+            )}
             {active && (
               <p className="muted small" style={{ marginTop: 10 }}>
                 Paid so far: <span className="num">{money(received, b.priceCurrency)}</span> of{' '}
@@ -270,6 +278,7 @@ export function BookingPage({ id }: { id: number }) {
             bookingId: b.id,
             currency: b.priceCurrency,
             amount: Math.max(0, netPrice - received) || undefined,
+            rates: b.rates,
           }}
           onClose={() => setModal(null)}
           onSaved={() => q.reload()}

@@ -58,6 +58,8 @@ export interface EntryInput {
   sourceId?: number | null;
   memo?: string | null;
   lines: LineInput[];
+  /** Rates for this entry only (units per 1 USD), over the company's current ones. */
+  rates?: Partial<Record<Currency, number>> | null;
 }
 
 export type AccountRole =
@@ -215,7 +217,7 @@ export function postEntry(sql: Sql, ctx: Ctx, input: EntryInput): number {
   }
 
   const base = baseCurrency(sql, ctx.companyId);
-  const rates = companyRates(sql, ctx.companyId);
+  const rates = { ...companyRates(sql, ctx.companyId), ...(input.rates ?? {}), USD: 1 };
   const resolved: ResolvedLine[] = lines.map((l) => ({ ...l, baseAmount: 0 }));
 
   // Settle rounding per currency: every line but the largest is rounded on
