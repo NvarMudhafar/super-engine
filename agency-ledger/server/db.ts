@@ -318,6 +318,10 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX audit_company ON audit_log(company_id, id);
   `,
+  /* 2 — plans */ `
+  ALTER TABLE companies ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic';
+  ALTER TABLE subscription_payments ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic';
+  `,
 ];
 
 function migrate(sql: Sql) {

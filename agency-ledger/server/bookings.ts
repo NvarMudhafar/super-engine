@@ -443,7 +443,7 @@ export function bookingDetail(sql: Sql, companyId: number, id: number) {
     id,
   );
   const vouchers = sql.all(
-    `SELECT v.id, v.type, v.number, v.date, v.amount, a.currency, a.name AS accountName,
+    `SELECT v.id, v.type, v.number, v.date, v.amount, a.currency, a.name AS accountName, v.party_id AS partyId,
             v.applied_currency AS appliedCurrency, v.applied_amount AS appliedAmount, v.status
        FROM vouchers v JOIN accounts a ON a.id = v.money_account_id
       WHERE v.company_id = ? AND v.booking_id = ? ORDER BY v.date, v.id`,

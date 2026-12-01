@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SUBSCRIPTION_METHODS } from '../../shared/domain.ts';
+import { PLAN_LABELS, PLANS, SUBSCRIPTION_METHODS, type Plan } from '../../shared/domain.ts';
 import { post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
 import { useSession, useToast } from '../lib/session.tsx';
@@ -20,12 +20,22 @@ interface AdminCompany {
   ownerName: string | null;
   ownerEmail: string | null;
   subscription: Subscription;
+  plan: Plan;
 }
 
 interface AdminData {
   companies: AdminCompany[];
-  summary: { companies: number; paying: number; trial: number; expired: number; mrrUsd: number; collectedThisMonth: number; collectedTotal: number };
-  priceUsd: number;
+  summary: {
+    companies: number;
+    paying: number;
+    trial: number;
+    expired: number;
+    pro: number;
+    mrrUsd: number;
+    collectedThisMonth: number;
+    collectedTotal: number;
+  };
+  prices: Record<Plan, number>;
 }
 
 export function AdminPage() {
@@ -43,6 +53,12 @@ export function AdminPage() {
     (c) => !f || c.name.toLowerCase().includes(f) || (c.ownerEmail ?? '').toLowerCase().includes(f) || (c.city ?? '').toLowerCase().includes(f),
   );
 
+  const setPlan = async (c: AdminCompany, plan: Plan) => {
+    await post(`/admin/companies/${c.id}/plan`, { plan });
+    toast(`${c.name} is now on ${PLAN_LABELS[plan]}`);
+    q.reload();
+  };
+
   const setSuspended = async (c: AdminCompany, suspended: boolean) => {
     await post(`/admin/companies/${c.id}/suspend`, { suspended });
     toast(suspended ? `${c.name} suspended` : `${c.name} restored`);
@@ -53,8 +69,8 @@ export function AdminPage() {
     <Page title="Platform admin" sub="Every agency on the platform and their subscriptions.">
       <div className="kpis">
         <Tile label="Agencies" value={String(s.companies)} sub={`${s.trial} in trial · ${s.expired} expired`} />
-        <Tile label="Paying" value={String(s.paying)} sub={`$${q.data.priceUsd} / month each`} />
-        <Tile label="Monthly recurring revenue" value={`$${s.mrrUsd.toLocaleString('en-US')}`} sub="Paying agencies × price" />
+        <Tile label="Paying" value={String(s.paying)} sub={`${s.pro} on Pro · Basic $${q.data.prices.basic}, Pro $${q.data.prices.pro}`} />
+        <Tile label="Monthly recurring revenue" value={`$${s.mrrUsd.toLocaleString('en-US')}`} sub="Paying agencies × their plan price" />
         <Tile label="Collected this month" value={money(s.collectedThisMonth, 'USD')} sub={`${money(s.collectedTotal, 'USD')} all time`} />
       </div>
       <div className="filters">
@@ -70,6 +86,7 @@ export function AdminPage() {
               <tr>
                 <th>Agency</th>
                 <th>Owner</th>
+                <th>Plan</th>
                 <th>Status</th>
                 <th className="num">Staff</th>
                 <th className="num">Bookings</th>
@@ -91,6 +108,21 @@ export function AdminPage() {
                     <td>
                       {c.ownerName ?? '—'}
                       <div className="cell-sub">{c.ownerEmail}</div>
+                    </td>
+                    <td>
+                      <select
+                        className="select"
+                        style={{ height: 30, width: 'auto' }}
+                        aria-label={`Plan for ${c.name}`}
+                        value={c.plan}
+                        onChange={(e) => setPlan(c, e.target.value as Plan)}
+                      >
+                        {PLANS.map((p) => (
+                          <option key={p} value={p}>
+                            {PLAN_LABELS[p]}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td>
                       <Badge tone={st.tone}>{st.label}</Badge>
@@ -123,7 +155,7 @@ export function AdminPage() {
       {modal?.kind === 'pay' && (
         <PaymentForm
           company={modal.company}
-          price={q.data.priceUsd}
+          prices={q.data.prices}
           onClose={() => setModal(null)}
           onSaved={(until) => {
             setModal(null);
@@ -174,9 +206,20 @@ function Tile({ label, value, sub }: { label: string; value: string; sub: string
   );
 }
 
-function PaymentForm({ company, price, onClose, onSaved }: { company: AdminCompany; price: number; onClose: () => void; onSaved: (until: string) => void }) {
+function PaymentForm({
+  company,
+  prices,
+  onClose,
+  onSaved,
+}: {
+  company: AdminCompany;
+  prices: Record<Plan, number>;
+  onClose: () => void;
+  onSaved: (until: string) => void;
+}) {
+  const [plan, setPlan] = useState<Plan>(company.plan);
   const [months, setMonths] = useState(1);
-  const [amount, setAmount] = useState<number | null>(price * 100);
+  const [amount, setAmount] = useState<number | null>(prices[company.plan] * 100);
   const [method, setMethod] = useState<string>('FIB');
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
@@ -187,6 +230,7 @@ function PaymentForm({ company, price, onClose, onSaved }: { company: AdminCompa
       onClose={onClose}
       onSubmit={async () => {
         const r = await post<{ periodFrom: string; periodTo: string }>(`/admin/companies/${company.id}/payments`, {
+          plan,
           months,
           amount: amount ?? 0,
           method,
@@ -201,6 +245,24 @@ function PaymentForm({ company, price, onClose, onSaved }: { company: AdminCompa
         period starts the day after that, or today if it has already ended.
       </p>
       <div className="form-grid">
+        <Field label="Plan" htmlFor="pay-plan">
+          <select
+            id="pay-plan"
+            className="select"
+            value={plan}
+            onChange={(e) => {
+              const p = e.target.value as Plan;
+              setPlan(p);
+              setAmount(months * prices[p] * 100);
+            }}
+          >
+            {PLANS.map((p) => (
+              <option key={p} value={p}>
+                {PLAN_LABELS[p]} · ${prices[p]} a month
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="Months" htmlFor="pay-months">
           <select
             id="pay-months"
@@ -209,7 +271,7 @@ function PaymentForm({ company, price, onClose, onSaved }: { company: AdminCompa
             onChange={(e) => {
               const m = Number(e.target.value);
               setMonths(m);
-              setAmount(m * price * 100);
+              setAmount(m * prices[plan] * 100);
             }}
           >
             {[1, 2, 3, 6, 12].map((m) => (

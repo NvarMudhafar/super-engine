@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { Permission } from '../shared/domain.ts';
+import { PLAN_LABELS, ROLE_LABELS, type Permission, type Plan } from '../shared/domain.ts';
 import { ApiError, get, post, setUnauthorizedHandler } from './lib/api.ts';
 import { date } from './lib/format.ts';
 import { Link, match, navigate, useLocation } from './lib/router.tsx';
@@ -105,32 +105,30 @@ interface NavItem {
   to: string;
   label: string;
   icon: string;
-  show?: (can: (p: Permission) => boolean, me: Me) => boolean;
+  show?: (s: { can: (p: Permission) => boolean; me: Me; tools: boolean }) => boolean;
 }
 
 const NAV: { section?: string; items: NavItem[] }[] = [
   {
     items: [
-      { to: '/', label: 'Dashboard', icon: 'dashboard' },
+      { to: '/', label: 'Home', icon: 'dashboard' },
       { to: '/bookings', label: 'Bookings', icon: 'ticket' },
       { to: '/customers', label: 'Customers', icon: 'users' },
       { to: '/suppliers', label: 'Suppliers', icon: 'truck' },
-      { to: '/cash', label: 'Cash & bank', icon: 'wallet', show: (can) => can('finance.view') || can('receipts.write') },
+      { to: '/cash', label: 'Cash & bank', icon: 'wallet', show: ({ can }) => can('finance.view') || can('receipts.write') },
+      { to: '/reports', label: 'Reports', icon: 'chart', show: ({ can }) => can('finance.view') },
     ],
   },
   {
-    section: 'Accounting',
-    items: [
-      { to: '/reports', label: 'Reports', icon: 'chart', show: (can) => can('finance.view') },
-      { to: '/journal', label: 'Journal', icon: 'book', show: (can) => can('finance.view') },
-    ],
+    section: 'Accountant tools',
+    items: [{ to: '/journal', label: 'Journal', icon: 'book', show: ({ tools }) => tools }],
   },
   {
-    section: 'Admin',
+    section: 'Your agency',
     items: [
       { to: '/settings', label: 'Settings', icon: 'gear' },
-      { to: '/billing', label: 'Subscription', icon: 'card', show: (can) => can('company.manage') },
-      { to: '/admin', label: 'Platform admin', icon: 'shield', show: (_can, me) => me.user.isPlatformAdmin },
+      { to: '/billing', label: 'Subscription', icon: 'card', show: ({ can }) => can('company.manage') },
+      { to: '/admin', label: 'Platform admin', icon: 'shield', show: ({ me }) => me.user.isPlatformAdmin },
     ],
   },
 ];
@@ -140,7 +138,7 @@ function isActive(to: string, path: string) {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const { me, can } = useSession();
+  const { me, can, tools } = useSession();
   const { path } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -164,14 +162,14 @@ function Shell({ children }: { children: ReactNode }) {
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
-          <div className="brand-name">{me.plan.appName}</div>
+          <div className="brand-name">{me.product.appName}</div>
           <div className="brand-company" title={me.company.name}>
             {me.company.name}
           </div>
         </div>
         <nav className="nav">
           {NAV.map((group, i) => {
-            const items = group.items.filter((it) => !it.show || it.show(can, me));
+            const items = group.items.filter((it) => !it.show || it.show({ can, me, tools }));
             if (items.length === 0) return null;
             return (
               <div key={i} style={{ display: 'contents' }}>
@@ -195,9 +193,7 @@ function Shell({ children }: { children: ReactNode }) {
               <div className="cell-main" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {me.user.name}
               </div>
-              <div className="cell-sub" style={{ textTransform: 'capitalize' }}>
-                {me.user.role}
-              </div>
+              <div className="cell-sub">{ROLE_LABELS[me.user.role]}</div>
             </div>
             <button className="btn ghost icon" onClick={signOut} title="Sign out" aria-label="Sign out">
               <Icon name="logout" />
@@ -251,7 +247,7 @@ function SubscriptionBanner() {
       <div className="banner info" role="status">
         <span>
           Free trial — {s.daysLeft <= 0 ? 'last day today' : `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`} (until{' '}
-          {date(s.trialEndsAt)}). ${me.plan.priceUsd}/month afterwards.
+          {date(s.trialEndsAt)}). After that, ${me.product.prices.basic} a month.
         </span>{' '}
         {link}
       </div>
@@ -277,11 +273,34 @@ function DemoBanner() {
     navigate('/', { replace: true });
     window.dispatchEvent(new Event(SESSION_EVENT));
   };
+  // The demo agency's owner is also the platform admin, so it can flip its own plan.
+  const setPlan = async (plan: Plan) => {
+    const owner = DEMO_ACCOUNTS[0].email;
+    if (me.user.email !== owner) await post('/auth/login', { email: owner, password: DEMO_PASSWORD });
+    await post(`/admin/companies/${me.company.id}/plan`, { plan });
+    if (me.user.email !== owner) await post('/auth/login', { email: me.user.email, password: DEMO_PASSWORD });
+    window.dispatchEvent(new Event(SESSION_EVENT));
+  };
   return (
     <div className="banner demo" role="region" aria-label="Demo controls">
       <strong>Live demo</strong>
       <span className="demo-note">Sample agency · your changes stay in this browser.</span>
       <span className="spacer" />
+      <span className="demo-note">Plan</span>
+      <div className="segmented" role="radiogroup" aria-label="Plan">
+        {(['basic', 'pro'] as const).map((plan) => (
+          <button
+            key={plan}
+            type="button"
+            role="radio"
+            aria-checked={me.company.plan === plan}
+            className={me.company.plan === plan ? 'on' : ''}
+            onClick={() => setPlan(plan)}
+          >
+            {PLAN_LABELS[plan]}
+          </button>
+        ))}
+      </div>
       <span className="demo-note">View as</span>
       <div className="segmented" role="radiogroup" aria-label="View as">
         {DEMO_ACCOUNTS.map((a) => (

@@ -17,3 +17,6 @@ export const DEMO_ACCOUNTS = [
 
 /** Filled in by the demo entry point; absent in the real app. */
 export const demoHooks: { reset?: () => void } = {};
+
+/** The demo can show printable documents but not print them. */
+export const PRINT_VERB = DEMO ? 'View' : 'Print';

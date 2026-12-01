@@ -14,10 +14,10 @@ export function SettingsPage() {
   const { query } = useLocation();
   const tabs: { key: Tab; label: string; show: boolean }[] = [
     { key: 'company', label: 'Company', show: can('company.manage') },
-    { key: 'rates', label: 'Exchange rates', show: can('settings.manage') },
-    { key: 'accounts', label: 'Accounts & categories', show: can('settings.manage') },
-    { key: 'users', label: 'Users', show: can('users.manage') },
-    { key: 'activity', label: 'Activity log', show: can('users.manage') },
+    { key: 'rates', label: 'Dollar rate', show: can('settings.manage') },
+    { key: 'accounts', label: 'Cash boxes & expense types', show: can('settings.manage') },
+    { key: 'users', label: 'Staff', show: can('users.manage') },
+    { key: 'activity', label: 'Who did what', show: can('users.manage') },
     { key: 'me', label: 'My account', show: true },
   ];
   const visible = tabs.filter((t) => t.show);
@@ -120,7 +120,7 @@ function CompanySettings() {
       </Card>
       <Card title="Currencies">
         <div className="form-grid">
-          <Field label="Report profit in" htmlFor="c-base" hint="Locked once you have transactions.">
+          <Field label="Show totals in" htmlFor="c-base" hint="Can't change once you have bookings or payments.">
             <select id="c-base" className="select" value={f.baseCurrency} onChange={(e) => set('baseCurrency', e.target.value as Currency)}>
               {f.currencies.map((cur) => (
                 <option key={cur} value={cur}>
@@ -178,10 +178,10 @@ function RatesSettings() {
   });
   return (
     <form onSubmit={save.submit} className="stack" style={{ maxWidth: 620 }}>
-      <Card title="Today's rates">
+      <Card title="Today's rate">
         <p className="muted">
-          The rate you actually trade at — for dinars, usually the market rate in Erbil or Sulaymaniyah, not the official one. New
-          transactions use these; past ones keep the rate of their day.
+          How many dinars you get for one dollar today: the market rate you actually use, not the official one. Change it
+          whenever the rate moves. Past bookings and payments keep the rate of their own day.
         </p>
         {others.length === 0 ? (
           <p className="faint">Only US dollars are switched on. Add currencies under Company.</p>
@@ -220,6 +220,7 @@ function RatesSettings() {
 /* -------------------------------------------------------------- accounts */
 
 function AccountsSettings() {
+  const { tools } = useSession();
   const { me } = useSession();
   const toast = useToast();
   const q = useQuery<{ accounts: Account[] }>('/accounts');
@@ -242,7 +243,8 @@ function AccountsSettings() {
   const row = (a: Account, extra?: ReactNode) => (
     <tr key={a.id} className={a.archived ? 'void' : ''}>
       <td>
-        <span className="faint">{a.code}</span> {a.name}
+        {tools && <span className="faint">{a.code} </span>}
+        {a.name}
       </td>
       {extra}
       <td className="right nowrap">
@@ -292,7 +294,7 @@ function AccountsSettings() {
         </table>
       </Card>
       <Card
-        title="Expense categories"
+        title="Expense types"
         actions={
           <button className="btn sm" onClick={() => setModal('expense')}>
             <Icon name="plus" size={14} /> Add
@@ -305,8 +307,8 @@ function AccountsSettings() {
         </table>
       </Card>
       <p className="faint small">
-        Sales and cost-of-sales accounts for each service, customer and supplier balances, and the currency exchange account are
-        built in. Archived accounts keep their history but can't take new entries.
+        Archive anything you no longer use: its history stays, but nothing new can go into it.
+        {tools && ' Sales and cost accounts for each service, customer and supplier balances and the currency exchange account are built in.'}
       </p>
 
       {modal === 'money' && (
@@ -322,12 +324,12 @@ function AccountsSettings() {
       )}
       {modal === 'expense' && (
         <SimpleNameForm
-          title="New expense category"
+          title="New expense type"
           onClose={() => setModal(null)}
           onSubmit={async (name) => {
             await post('/accounts', { role: 'expense', name });
             setModal(null);
-            toast('Category added');
+            toast('Expense type added');
             q.reload();
           }}
         />

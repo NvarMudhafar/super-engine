@@ -9,6 +9,7 @@ export function setup(overrides: Partial<Config> = {}) {
   const app = createApp(sql, {
     appName: 'Test Ledger',
     priceUsd: 15,
+    proPriceUsd: 35,
     trialDays: 14,
     paymentInstructions: 'Pay us.',
     supportContact: '',
@@ -99,6 +100,12 @@ export function assertLedgerBalanced(sql: Sql) {
   assert.deepEqual([...perCurrency], [], 'every entry balances per currency');
   const base = sql.all(`SELECT entry_id, SUM(base_amount) AS s FROM journal_lines GROUP BY entry_id HAVING s != 0`);
   assert.deepEqual([...base], [], 'every entry balances in base currency');
+}
+
+/** Move a signed-in client's company onto the Pro plan. */
+export async function makePro(sql: Sql, c: Client) {
+  const me = await c.ok('GET', '/api/me');
+  sql.run(`UPDATE companies SET plan = 'pro' WHERE id = ?`, me.company.id);
 }
 
 export async function accountId(c: Client, predicate: (a: any) => boolean): Promise<number> {

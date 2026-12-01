@@ -1232,3 +1232,105 @@ a.list-item:hover {
 .demo-note {
   color: var(--ink-2);
 }
+
+/* ---------------------------------------------------- simple booking form */
+
+.service-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+.service-picker button {
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink);
+}
+.service-picker button:hover {
+  background: var(--surface-hover);
+}
+.service-picker button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.profit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--good-soft);
+  color: var(--good);
+}
+.profit-box.loss {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.profit-box .label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.profit-box strong {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.profit-box .hint {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* --------------------------------------------------- simple profit report */
+
+.sum {
+  display: flex;
+  flex-direction: column;
+}
+.sum-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.sum-row.sub {
+  padding: 4px 0 4px 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+  border-bottom: none;
+}
+.sum-row.total {
+  font-weight: 650;
+  border-bottom: 1px solid var(--baseline);
+}
+.sum-row.grand {
+  font-weight: 700;
+  font-size: 17px;
+  border-bottom: none;
+  border-top: 2px solid var(--ink);
+  margin-top: 6px;
+  padding-top: 12px;
+}
+.pro-note {
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+}
+
+.plan-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

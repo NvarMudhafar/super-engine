@@ -1,3 +1,4 @@
+import { PRINT_VERB } from '../lib/env.ts';
 import { useState } from 'react';
 import { MONEY_KINDS, VOUCHER_LABELS, voucherRef, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
@@ -34,19 +35,19 @@ export function CashPage() {
         <>
           {can('receipts.write') && (
             <button className="btn primary" onClick={() => setForm('receipt')}>
-              Receive money
+              Customer paid
             </button>
           )}
           {can('cash.write') && (
             <>
               <button className="btn" onClick={() => setForm('payment')}>
-                Pay money
+                Pay a supplier
               </button>
               <button className="btn" onClick={() => setForm('expense')}>
-                Expense
+                Pay an expense
               </button>
               <button className="btn" onClick={() => setForm('transfer')}>
-                <Icon name="swap" size={16} /> Transfer / exchange
+                <Icon name="swap" size={16} /> Exchange or move money
               </button>
             </>
           )}
@@ -150,7 +151,7 @@ function VoucherTable({ rows }: { rows: Voucher[] }) {
               </td>
               <td className="nowrap">{date(v.date, true)}</td>
               <td className="nowrap">
-                {VOUCHER_LABELS[v.type]} {v.status === 'void' && <Badge tone="bad">Void</Badge>}
+                {VOUCHER_LABELS[v.type]} {v.status === 'void' && <Badge tone="bad">Deleted</Badge>}
               </td>
               <td>
                 {counterparty(v)}
@@ -161,13 +162,13 @@ function VoucherTable({ rows }: { rows: Voucher[] }) {
               <td className="num">
                 {inflow ? money(v.amount, v.currency) : ''}
                 {inflow && v.appliedCurrency && v.appliedCurrency !== v.currency && (
-                  <div className="cell-sub">settles {money(v.appliedAmount, v.appliedCurrency)}</div>
+                  <div className="cell-sub">pays off {money(v.appliedAmount, v.appliedCurrency)}</div>
                 )}
               </td>
               <td className="num">
                 {!inflow ? money(v.amount, v.currency) : ''}
                 {v.type === 'payment' && v.appliedCurrency && v.appliedCurrency !== v.currency && (
-                  <div className="cell-sub">settles {money(v.appliedAmount, v.appliedCurrency)}</div>
+                  <div className="cell-sub">pays off {money(v.appliedAmount, v.appliedCurrency)}</div>
                 )}
                 {v.type === 'transfer' && v.counterCurrency && v.counterCurrency !== v.currency && (
                   <div className="cell-sub">became {money(v.counterAmount, v.counterCurrency)}</div>
@@ -209,7 +210,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
         isMoney &&
         can('journal.write') && (
           <button className="btn" onClick={() => setOpening(true)}>
-            Opening balance
+            Starting balance
           </button>
         )
       }
@@ -241,7 +242,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
                     <tr className="subtotal">
                       <td className="nowrap">{date(from, true)}</td>
                       <td />
-                      <td>Opening balance</td>
+                      <td>Balance at the start</td>
                       <td />
                       <td />
                       <td className="num">{money(s.opening, s.currency)}</td>
@@ -259,7 +260,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={3}>Closing balance</td>
+                      <td colSpan={3}>Balance at the end</td>
                       <td className="num">{money(s.increase, s.currency)}</td>
                       <td className="num">{money(s.decrease, s.currency)}</td>
                       <td className="num">{money(s.closing, s.currency)}</td>
@@ -277,7 +278,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
           onClose={() => setOpening(false)}
           onSaved={() => {
             setOpening(false);
-            toast('Opening balance recorded');
+            toast('Starting balance saved');
             q.reload();
           }}
         />
@@ -289,7 +290,7 @@ export function AccountLedgerPage({ id }: { id: number }) {
 /* ---------------------------------------------------------------- voucher */
 
 export function VoucherPage({ id }: { id: number }) {
-  const { can, me } = useSession();
+  const { can, me, tools } = useSession();
   const toast = useToast();
   const q = useQuery<{ voucher: Voucher & { label: string }; lines: { code: string; account: string; party: string | null; currency: Currency; amount: number; baseAmount: number }[] }>(
     `/vouchers/${id}`,
@@ -307,23 +308,23 @@ export function VoucherPage({ id }: { id: number }) {
       crumb={{ to: '/cash', label: can('finance.view') ? 'Cash & bank' : 'Payments received' }}
       sub={
         <span className="row">
-          {date(v.date)} {v.status === 'void' && <Badge tone="bad">Void</Badge>}
+          {date(v.date)} {v.status === 'void' && <Badge tone="bad">Deleted</Badge>}
         </span>
       }
       actions={
         <>
           <PrintLink className="btn" to={`/print/voucher/${v.id}`}>
-            <Icon name="print" size={16} /> Print
+            <Icon name="print" size={16} /> {PRINT_VERB}
           </PrintLink>
           {v.status === 'active' && can('cash.write') && (
             <button className="btn danger" onClick={() => setVoiding(true)}>
-              Void
+              Delete
             </button>
           )}
         </>
       }
     >
-      {v.status === 'void' && v.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>Voided: {v.voidReason}</div>}
+      {v.status === 'void' && v.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>Deleted: {v.voidReason}</div>}
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <Card title="Details">
           <dl className="dl">
@@ -349,8 +350,8 @@ export function VoucherPage({ id }: { id: number }) {
             </dd>
             {cross && (
               <>
-                <dt>Settles</dt>
-                <dd className="num">{money(v.appliedAmount, v.appliedCurrency!)} of their {v.appliedCurrency} balance</dd>
+                <dt>Pays off</dt>
+                <dd className="num">{money(v.appliedAmount, v.appliedCurrency!)} of what is owed in {v.appliedCurrency}</dd>
               </>
             )}
             {v.type === 'transfer' && (
@@ -388,7 +389,7 @@ export function VoucherPage({ id }: { id: number }) {
             </dd>
           </dl>
         </Card>
-        {can('finance.view') && (
+        {tools && (
           <Card title="Accounting entries" flush>
             <div className="table-wrap">
               <table className="table">
@@ -426,7 +427,7 @@ export function VoucherPage({ id }: { id: number }) {
           onClose={() => setVoiding(false)}
           onSaved={() => {
             setVoiding(false);
-            toast(`${ref} voided`);
+            toast(`${ref} deleted`);
             q.reload();
           }}
         />

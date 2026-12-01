@@ -83,6 +83,35 @@ export const MONEY_KINDS = [
 ] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number]['key'];
 
+/* ---------------------------------------------------------------- plans */
+
+/**
+ * Basic is the everyday app a travel agent can run without knowing
+ * accounting. Pro adds the accountant's tools on top of the same books.
+ */
+export const PLANS = ['basic', 'pro'] as const;
+export type Plan = (typeof PLANS)[number];
+export const PLAN_LABELS: Record<Plan, string> = { basic: 'Basic', pro: 'Pro' };
+export const PLAN_FEATURES: Record<Plan, string[]> = {
+  basic: [
+    'Bookings for tickets, hotels, visas, Umrah & Hajj and packages',
+    'Customer payments in dollars or dinars',
+    'Who owes you, and who you owe',
+    'Cash boxes, bank accounts and FIB / FastPay wallets',
+    'Monthly profit report',
+    'Invoices, receipts and statements',
+    'Unlimited staff',
+  ],
+  pro: [
+    'Everything in Basic',
+    'Detailed profit & loss in every currency',
+    'Sales by agent, customer, supplier and month',
+    'Journal with manual entries (capital, loans, corrections)',
+    'Trial balance and account-by-account history',
+    'The accounting entries behind every booking and payment',
+  ],
+};
+
 export const SUBSCRIPTION_METHODS = ['FIB', 'FastPay', 'ZainCash', 'Bank transfer', 'Cash', 'Other'] as const;
 
 /* ---------------------------------------------------------------- roles */

@@ -1,3 +1,4 @@
+import { PLAN_FEATURES, PLAN_LABELS, PLANS, type Plan } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
 import { useSession } from '../lib/session.tsx';
@@ -6,10 +7,11 @@ import { Badge, Card, Empty, ErrorNote, Loading, Page } from '../components/ui.t
 
 interface Billing {
   subscription: Subscription;
-  priceUsd: number;
+  plan: Plan;
+  prices: Record<Plan, number>;
   paymentInstructions: string;
   supportContact: string;
-  payments: { date: string; months: number; amount: number; method: string; reference: string | null; periodFrom: string; periodTo: string }[];
+  payments: { date: string; plan: Plan; months: number; amount: number; method: string; reference: string | null; periodFrom: string; periodTo: string }[];
 }
 
 export const STATE_LABEL: Record<Subscription['state'], { label: string; tone: 'good' | 'warn' | 'bad' | 'info' }> = {
@@ -25,23 +27,23 @@ export function BillingPage() {
   if (!can('company.manage')) return <ErrorNote error="Only the company owner can see the subscription." />;
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
-  const { subscription: s, priceUsd, paymentInstructions, supportContact, payments } = q.data;
+  const { subscription: s, plan, prices, paymentInstructions, supportContact, payments } = q.data;
   const st = STATE_LABEL[s.state];
 
   return (
     <Page title="Subscription" sub={me.company.name}>
       <div className="grid-2" style={{ alignItems: 'start' }}>
-        <Card title="Your plan" actions={<Badge tone={st.tone}>{st.label}</Badge>}>
+        <Card title="Your subscription" actions={<Badge tone={st.tone}>{st.label}</Badge>}>
           <div className="stat-value" style={{ marginTop: 0 }}>
-            ${priceUsd} <span className="muted" style={{ fontSize: 14, fontWeight: 500 }}>/ month</span>
+            {PLAN_LABELS[plan]}{' '}
+            <span className="muted" style={{ fontSize: 14, fontWeight: 500 }}>
+              ${prices[plan]} a month
+            </span>
           </div>
-          <p className="muted" style={{ marginTop: 6 }}>
-            Everything included · unlimited staff, bookings and customers.
-          </p>
           <dl className="dl" style={{ marginTop: 14 }}>
             {s.state === 'trial' && (
               <>
-                <dt>Trial ends</dt>
+                <dt>Free trial ends</dt>
                 <dd>
                   {date(s.trialEndsAt)} ({s.daysLeft <= 0 ? 'today' : `${s.daysLeft} days left`})
                 </dd>
@@ -53,13 +55,10 @@ export function BillingPage() {
                 <dd>{date(s.paidUntil)}</dd>
               </>
             )}
-            <dt>Access until</dt>
-            <dd>{date(s.accessUntil)}</dd>
           </dl>
           {!s.writable && (
             <div className="callout bad" style={{ marginTop: 14 }}>
-              The account is read-only. All your data is still here and can be viewed, printed and exported — renew to start
-              saving again.
+              The account is read-only. All your data is still here and can be viewed and printed. Pay to start saving again.
             </div>
           )}
         </Card>
@@ -68,6 +67,25 @@ export function BillingPage() {
           {supportContact && <p className="muted">Contact: {supportContact}</p>}
           <p className="faint small">Your subscription is extended as soon as the payment is confirmed. Pay several months at once if you prefer.</p>
         </Card>
+      </div>
+      <div className="grid-2" style={{ marginTop: 16, alignItems: 'start' }}>
+        {PLANS.map((p) => (
+          <Card key={p} title={`${PLAN_LABELS[p]} · $${prices[p]} a month`} actions={p === plan ? <Badge tone="info">Your plan</Badge> : undefined}>
+            <p className="muted" style={{ marginTop: 0 }}>
+              {p === 'basic' ? 'Everything a travel agency needs day to day.' : 'For agencies with an accountant.'}
+            </p>
+            <ul className="plan-list">
+              {PLAN_FEATURES[p].map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            {p !== plan && (
+              <p className="faint small" style={{ marginBottom: 0 }}>
+                To switch, pay the {PLAN_LABELS[p]} price as shown under “How to pay” and tell us. We switch you the same day.
+              </p>
+            )}
+          </Card>
+        ))}
       </div>
       <div style={{ marginTop: 16 }}>
         <Card title="Payment history" flush>
@@ -91,7 +109,7 @@ export function BillingPage() {
                       {date(p.periodFrom)} – {date(p.periodTo)} <span className="faint">({p.months} mo)</span>
                     </td>
                     <td>
-                      {p.method}
+                      {PLAN_LABELS[p.plan]} · {p.method}
                       {p.reference && <div className="cell-sub">{p.reference}</div>}
                     </td>
                     <td className="num">{money(p.amount, 'USD')}</td>

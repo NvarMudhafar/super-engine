@@ -68,6 +68,7 @@ export function BookingFormPage({ id }: { id?: number }) {
   );
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     const d = existing.data;
@@ -121,7 +122,7 @@ export function BookingFormPage({ id }: { id?: number }) {
     if (saving) return;
     setError(undefined);
     if (!form.customerId) return setError('Choose the customer.');
-    if (form.price == null) return setError('Enter the selling price.');
+    if (form.price == null) return setError('Enter what the customer pays you.');
     setSaving(true);
     const body = {
       ...form,
@@ -148,35 +149,38 @@ export function BookingFormPage({ id }: { id?: number }) {
     }
   };
 
+  const showMore = moreOpen || !!form.notes || form.date !== me.today;
+
   return (
     <Page
       title={id ? `Edit B-${existing.data?.booking.number}` : 'New booking'}
       crumb={id ? { to: `/bookings/${id}`, label: 'Back to booking' } : { to: '/bookings', label: 'Bookings' }}
-      sub={id ? 'Saving posts a correction: the original entry is reversed and the new figures are booked.' : undefined}
     >
-      <form onSubmit={submit} className="stack" style={{ maxWidth: 920 }}>
-        <Card title="What was sold">
-          <div className="form-grid">
-            <Field label="Service" htmlFor="bf-service">
-              <select id="bf-service" className="select" value={form.service} onChange={(e) => set('service', e.target.value as Service)}>
-                {SERVICES.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Booking date" htmlFor="bf-date">
-              <input id="bf-date" type="date" className="input" value={form.date} onChange={(e) => set('date', e.target.value)} required />
-            </Field>
-            <Field label="Customer" htmlFor="bf-customer" className="full">
+      <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
+        <Card title="What did you sell?">
+          <div className="service-picker" role="radiogroup" aria-label="Service">
+            {SERVICES.map((sv) => (
+              <button
+                key={sv.key}
+                type="button"
+                role="radio"
+                aria-checked={form.service === sv.key}
+                className={form.service === sv.key ? 'on' : ''}
+                onClick={() => set('service', sv.key)}
+              >
+                {sv.short}
+              </button>
+            ))}
+          </div>
+          <div className="form-grid" style={{ marginTop: 16 }}>
+            <Field label="Customer" htmlFor="bf-customer" className="full" hint="Type a name. New customers can be added right here.">
               <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />
             </Field>
             <Field label="Description" htmlFor="bf-desc" className="full">
               <input id="bf-desc" className="input" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder={hints.description} />
             </Field>
-            <Field label="Passengers" htmlFor="bf-pax" hint="One name per line, as on the passport." className="full">
-              <textarea id="bf-pax" className="textarea" rows={3} value={form.passengers} onChange={(e) => set('passengers', e.target.value)} />
+            <Field label="Passenger names" htmlFor="bf-pax" hint="One per line, as on the passport." className="full">
+              <textarea id="bf-pax" className="textarea" rows={2} value={form.passengers} onChange={(e) => set('passengers', e.target.value)} />
             </Field>
             <Field label={hints.reference} htmlFor="bf-ref">
               <input id="bf-ref" className="input" value={form.reference} onChange={(e) => set('reference', e.target.value)} />
@@ -194,69 +198,68 @@ export function BookingFormPage({ id }: { id?: number }) {
           </div>
         </Card>
 
-        <Card title="Money">
+        <Card title="Price">
           <div className="form-grid">
-            <Field label="Selling price" htmlFor="bf-price" hint="What the customer pays you.">
+            <Field label="Customer pays you" htmlFor="bf-price">
               <MoneyField id="bf-price" value={form.price} currency={form.priceCurrency} currencies={currencies} onChange={(v) => set('price', v)} onCurrency={(c) => set('priceCurrency', c)} />
             </Field>
-            <Field label="Bought from" htmlFor="bf-supplier" hint="Airline, ticketing agent, hotel or visa provider.">
-              <PartyPicker id="bf-supplier" kind="supplier" value={form.supplierId} onChange={(v) => set('supplierId', v)} placeholder="Search suppliers…" />
-            </Field>
-            <Field label="Cost" htmlFor="bf-cost" hint="What you pay the supplier. Zero if it is your own service.">
+            <Field label="You pay the supplier" htmlFor="bf-cost" hint="Leave at 0 if it is your own service.">
               <MoneyField id="bf-cost" value={form.cost} currency={form.costCurrency} currencies={currencies} onChange={(v) => set('cost', v)} onCurrency={(c) => set('costCurrency', c)} />
             </Field>
-            <div className="field">
-              <span className="label" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
-                Profit
-              </span>
-              <div className="stat-value" style={{ marginTop: 0, fontSize: 22 }}>
-                {profit ? (
-                  <span className={profit.value < 0 ? 'neg' : ''}>
-                    {profit.approx ? '≈ ' : ''}
-                    {money(profit.value, profit.cur)}
-                  </span>
-                ) : (
-                  '—'
-                )}
-              </div>
-              <div className="hint">
+            <Field label="Supplier" htmlFor="bf-supplier" hint="Who you bought it from: ticketing agent, airline, hotel, visa office.">
+              <PartyPicker id="bf-supplier" kind="supplier" value={form.supplierId} onChange={(v) => set('supplierId', v)} placeholder="Search suppliers…" />
+            </Field>
+            <div className={`profit-box ${profit && profit.value < 0 ? 'loss' : ''}`}>
+              <span className="label">Your profit</span>
+              <strong className="num">
+                {profit ? `${profit.approx ? '≈ ' : ''}${money(profit.value, profit.cur)}` : '—'}
+              </strong>
+              <span className="hint">
                 {profit?.approx
-                  ? "Price and cost are in different currencies; converted at today's rates."
+                  ? "Price and cost are in different currencies, so this uses today's rate."
                   : price > 0 && profit
-                    ? `${((profit.value / price) * 100).toFixed(1)}% margin`
-                    : ' '}
-              </div>
+                    ? `${((profit.value / price) * 100).toFixed(1)}% of the price`
+                    : 'Fills in as you type.'}
+              </span>
             </div>
           </div>
         </Card>
 
-        <Card title="Other">
-          <div className="form-grid">
-            {users.data && (
-              <Field label="Sales agent" htmlFor="bf-agent">
-                <select id="bf-agent" className="select" value={form.agentId ?? ''} onChange={(e) => set('agentId', Number(e.target.value) || null)}>
-                  {users.data.users
-                    .filter((u) => u.active || u.id === form.agentId)
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
-                </select>
+        <div className="more">
+          <button type="button" className="btn ghost sm" aria-expanded={showMore} onClick={() => setMoreOpen((o) => !o)}>
+            {showMore ? '▾' : '▸'} More options: date, sales agent, notes
+          </button>
+          {showMore && (
+            <div className="form-grid" style={{ marginTop: 12 }}>
+              <Field label="Booking date" htmlFor="bf-date" hint="Today, unless you are entering an older sale.">
+                <input id="bf-date" type="date" className="input" value={form.date} onChange={(e) => set('date', e.target.value)} required />
               </Field>
-            )}
-            <Field label="Internal notes" htmlFor="bf-notes" className={users.data ? '' : 'full'}>
-              <input id="bf-notes" className="input" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Only staff see this" />
-            </Field>
-          </div>
-        </Card>
+              {users.data && (
+                <Field label="Sold by" htmlFor="bf-agent">
+                  <select id="bf-agent" className="select" value={form.agentId ?? ''} onChange={(e) => set('agentId', Number(e.target.value) || null)}>
+                    {users.data.users
+                      .filter((u) => u.active || u.id === form.agentId)
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+              )}
+              <Field label="Notes for your staff" htmlFor="bf-notes" className="full">
+                <input id="bf-notes" className="input" value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Customers never see this" />
+              </Field>
+            </div>
+          )}
+        </div>
 
         <ErrorNote error={error} />
         <div className="row">
-          <button type="submit" className="btn primary" disabled={saving} style={{ height: 40, padding: '0 22px' }}>
+          <button type="submit" className="btn primary" disabled={saving} style={{ height: 44, padding: '0 28px', fontSize: 15 }}>
             {saving ? 'Saving…' : id ? 'Save changes' : 'Save booking'}
           </button>
-          <button type="button" className="btn" style={{ height: 40 }} onClick={() => history.back()}>
+          <button type="button" className="btn" style={{ height: 44 }} onClick={() => history.back()}>
             Cancel
           </button>
         </div>

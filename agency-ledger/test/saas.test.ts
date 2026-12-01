@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, accountId, m, setup, signup } from './helpers.ts';
+import { Client, accountId, assertLedgerBalanced, m, setup, signup } from './helpers.ts';
 import { addDays, today } from '../server/util.ts';
 
 async function companyWithData(c: Client) {
@@ -313,4 +313,86 @@ test('base currency is locked once there are transactions', async () => {
   assert.equal(r.status, 400);
   const off = await c.patch('/api/company', { currencies: ['IQD'] });
   assert.equal(off.status, 400, 'USD is in use and cannot be switched off');
+});
+
+test('Basic gets the everyday app; the accountant tools are Pro', async () => {
+  const { app, sql } = setup();
+  const admin = await signup(app, { company: 'Platform operator' });
+  sql.run(`UPDATE users SET is_platform_admin = 1 WHERE email = ?`, admin.email);
+  const owner = await signup(app);
+  const d = await companyWithData(owner);
+  const me = await owner.ok('GET', '/api/me');
+  assert.equal(me.company.plan, 'basic');
+  assert.deepEqual(me.product.prices, { basic: 15, pro: 35 });
+
+  // Everyday reports work on Basic.
+  await owner.ok('GET', '/api/reports/pnl');
+  await owner.ok('GET', '/api/reports/sales?groupBy=service');
+  await owner.ok('GET', `/api/accounts/${d.cash}/ledger`);
+  const revenue = await accountId(owner, (a) => a.role === 'revenue' && a.service === 'visa');
+  const capital = await accountId(owner, (a) => a.name === "Owner's capital");
+
+  const proOnly: [string, string, unknown][] = [
+    ['GET', '/api/journal', undefined],
+    ['GET', '/api/reports/trial-balance', undefined],
+    ['GET', '/api/reports/sales?groupBy=agent', undefined],
+    ['GET', `/api/accounts/${revenue}/ledger`, undefined],
+    [
+      'POST',
+      '/api/journal',
+      {
+        date: today(),
+        memo: 'Capital',
+        lines: [
+          { accountId: d.cash, currency: 'USD', debit: m(10), credit: 0 },
+          { accountId: capital, currency: 'USD', debit: 0, credit: m(10) },
+        ],
+      },
+    ],
+  ];
+  for (const [method, path, body] of proOnly) {
+    const r = await owner.req(method, path, body);
+    assert.equal(r.status, 403, `${method} ${path} should need Pro → ${r.status}`);
+    assert.match(r.body.error, /Pro plan/);
+  }
+  // The accounting entries behind a booking are Pro too.
+  assert.deepEqual((await owner.ok('GET', `/api/bookings/${d.booking}`)).entries, []);
+  assert.deepEqual((await owner.ok('GET', `/api/vouchers/${d.voucher}`)).lines, []);
+
+  // The platform admin upgrades them.
+  await admin.ok('POST', `/api/admin/companies/${me.company.id}/plan`, { plan: 'pro' });
+  for (const [method, path, body] of proOnly) {
+    const r = await owner.req(method, path, body);
+    assert.ok(r.status < 300, `${method} ${path} should work on Pro → ${r.status} ${JSON.stringify(r.body)}`);
+  }
+  assert.ok((await owner.ok('GET', `/api/bookings/${d.booking}`)).entries.length > 0);
+  const list = await admin.ok('GET', '/api/admin/companies');
+  assert.equal(list.summary.pro, 1);
+
+  // Recording a payment can set the plan, and Pro is billed at its own price.
+  await admin.ok('POST', `/api/admin/companies/${me.company.id}/payments`, { plan: 'basic', months: 1, amount: m(15), method: 'FIB' });
+  assert.equal((await owner.ok('GET', '/api/me')).company.plan, 'basic');
+  await admin.ok('POST', `/api/admin/companies/${me.company.id}/payments`, { plan: 'pro', months: 1, amount: m(35), method: 'FIB' });
+  const after = await admin.ok('GET', '/api/admin/companies');
+  assert.equal(after.summary.mrrUsd, 35);
+});
+
+test('a refund can hand the money back in the same step', async () => {
+  const { app, sql } = setup();
+  const owner = await signup(app);
+  const d = await companyWithData(owner);
+  // Booking is $120; the customer paid $50 and owes $70.
+  await owner.ok('POST', `/api/bookings/${d.booking}/refunds`, {
+    date: today(),
+    customerAmount: m(50),
+    supplierAmount: m(40),
+    payBackFrom: d.cash,
+  });
+  // $50 credited and $50 handed back: they still owe $70.
+  assert.deepEqual((await owner.ok('GET', `/api/parties/${d.customer}`)).balances, { USD: m(70) });
+  const { accounts } = await owner.ok('GET', '/api/accounts');
+  assert.deepEqual(accounts.find((a: any) => a.id === d.cash).balances, {}); // 50 in, 50 out
+  const detail = await owner.ok('GET', `/api/bookings/${d.booking}`);
+  assert.equal(detail.vouchers.filter((v: any) => v.type === 'payment').length, 1);
+  assertLedgerBalanced(sql);
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CURRENCY_CODES, ROLES, SERVICE_KEYS, SUBSCRIPTION_METHODS } from '../shared/domain.ts';
+import { CURRENCY_CODES, PLANS, ROLES, SERVICE_KEYS, SUBSCRIPTION_METHODS } from '../shared/domain.ts';
 import { badRequest, isIsoDate } from './util.ts';
 
 /* ------------------------------------------------------------ helpers */
@@ -82,6 +82,8 @@ export const refundInput = z.object({
   customerAmount: money,
   supplierAmount: money,
   note: text(500),
+  /** Hand the customer's money back straight away, from this cash box or account. */
+  payBackFrom: id.nullish(),
 });
 
 export const voidInput = z.object({ reason: requiredText(300) });
@@ -211,11 +213,14 @@ export const changePasswordInput = z.object({
 
 /* ------------------------------------------------------------- billing */
 
+export const planInput = z.object({ plan: z.enum(PLANS) });
+
 export const suspendInput = z.object({ suspended: z.boolean() });
 
 export const extendTrialInput = z.object({ days: z.number().int().min(1).max(365) });
 
 export const subscriptionPaymentInput = z.object({
+  plan: z.enum(PLANS).optional(),
   months: z.number().int().min(1).max(36),
   amount: money,
   method: z.enum(SUBSCRIPTION_METHODS),

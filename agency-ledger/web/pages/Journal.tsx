@@ -35,6 +35,18 @@ const KINDS: Record<string, string> = {
 };
 
 export function JournalPage() {
+  const { tools } = useSession();
+  if (!tools) {
+    return (
+      <Page title="Journal">
+        <div className="callout">The journal is one of the accountant tools in the Pro plan. Ask the owner to upgrade under Subscription.</div>
+      </Page>
+    );
+  }
+  return <Journal />;
+}
+
+function Journal() {
   const { me, can } = useSession();
   const toast = useToast();
   const { query } = useLocation();

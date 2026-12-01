@@ -8,31 +8,147 @@ import type { PartySummary } from '../lib/types.ts';
 import { BalanceList, Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 
 const TABS = [
-  { key: 'pnl', label: 'Profit & loss' },
-  { key: 'sales', label: 'Sales analysis' },
-  { key: 'balances', label: 'Who owes what' },
-  { key: 'trial', label: 'Trial balance' },
+  { key: 'profit', label: 'Profit', pro: false },
+  { key: 'balances', label: 'Who owes what', pro: false },
+  { key: 'pnl', label: 'Detailed profit & loss', pro: true },
+  { key: 'sales', label: 'Sales analysis', pro: true },
+  { key: 'trial', label: 'Trial balance', pro: true },
 ] as const;
 
 export function ReportsPage() {
-  const { me, can } = useSession();
+  const { me, can, tools } = useSession();
   const { query } = useLocation();
-  const tab = TABS.find((t) => t.key === query.get('tab'))?.key ?? 'pnl';
+  const tabs = TABS.filter((t) => !t.pro || tools);
+  const tab = tabs.find((t) => t.key === query.get('tab'))?.key ?? 'profit';
   if (!can('finance.view')) return <ErrorNote error="Reports are for owners and accountants." />;
   return (
     <Page title="Reports" sub={me.company.name}>
       <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''} onClick={() => setQuery({ tab: t.key === 'pnl' ? null : t.key })}>
+        {tabs.map((t) => (
+          <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''} onClick={() => setQuery({ tab: t.key === 'profit' ? null : t.key })}>
             {t.label}
           </button>
         ))}
       </div>
+      {tab === 'profit' && <SimpleProfit />}
+      {tab === 'balances' && <WhoOwesWhat />}
       {tab === 'pnl' && <ProfitAndLoss />}
       {tab === 'sales' && <Sales />}
-      {tab === 'balances' && <WhoOwesWhat />}
       {tab === 'trial' && <TrialBalance />}
+      {!tools && can('company.manage') && <ProNote />}
     </Page>
+  );
+}
+
+/** For Basic owners: what Pro adds, without getting in the way. */
+function ProNote() {
+  const { me } = useSession();
+  return (
+    <div className="pro-note no-print">
+      <div>
+        <strong>Have an accountant?</strong> The Pro plan (${me.product.prices.pro} a month) adds a detailed profit &amp; loss
+        in every currency, sales by agent, customer and supplier, the journal and the trial balance.
+      </div>
+      <Link to="/billing" className="btn sm">
+        See plans
+      </Link>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------- simple profit */
+
+function SimpleProfit() {
+  const { from, to, today } = usePeriod();
+  const q = useQuery<Pnl>(`/reports/pnl${qs({ from, to })}`);
+  const services = useQuery<SalesData>(`/reports/sales${qs({ from, to, groupBy: 'service' })}`);
+  const d = q.data;
+  const cur = d?.baseCurrency ?? 'USD';
+  return (
+    <>
+      <div className="filters no-print">
+        <DateRange today={today} value={{ from, to }} onChange={(r) => setQuery({ from: r.from, to: r.to })} />
+      </div>
+      <ErrorNote error={q.error} />
+      {!d ? (
+        <Loading />
+      ) : (
+        <div className="grid-2" style={{ alignItems: 'start', opacity: q.loading ? 0.6 : 1 }}>
+          <Card title={`${date(d.from)} – ${date(d.to)}`}>
+            <div className="sum">
+              <div className="sum-row">
+                <span>Sales</span>
+                <span className="num">{money(d.income.total.base, cur)}</span>
+              </div>
+              <div className="sum-row">
+                <span>What you paid suppliers for them</span>
+                <span className="num">−{money(d.cost.total.base, cur)}</span>
+              </div>
+              <div className="sum-row total">
+                <span>Profit on sales</span>
+                <span className={`num ${d.grossProfit.base < 0 ? 'neg' : ''}`}>{money(d.grossProfit.base, cur)}</span>
+              </div>
+              <div className="sum-row">
+                <span>Office expenses</span>
+                <span className="num">−{money(d.expenses.total.base, cur)}</span>
+              </div>
+              {d.expenses.rows.map((r) => (
+                <div key={r.accountId} className="sum-row sub">
+                  <span>{r.name}</span>
+                  <span className="num">{money(r.base, cur)}</span>
+                </div>
+              ))}
+              {d.exchangeResult !== 0 && (
+                <div className="sum-row">
+                  <span>
+                    {d.exchangeResult > 0 ? 'Gained' : 'Lost'} on exchange rates
+                    <span className="cell-sub" style={{ display: 'block' }}>
+                      From dinars or other currencies taken or changed at a different rate than the day's.
+                    </span>
+                  </span>
+                  <span className="num">{money(d.exchangeResult, cur, { sign: true })}</span>
+                </div>
+              )}
+              <div className="sum-row grand">
+                <span>Profit</span>
+                <span className={`num ${d.netProfit < 0 ? 'neg' : ''}`}>{money(d.netProfit, cur)}</span>
+              </div>
+            </div>
+            <p className="faint small" style={{ margin: '12px 0 0' }}>
+              Dinar and other amounts are counted in {cur} at the rate on the day of each sale or payment.
+            </p>
+          </Card>
+          <Card title="By service" flush>
+            {!services.data ? (
+              <Loading />
+            ) : services.data.rows.length === 0 ? (
+              <Empty title="No bookings in this period" />
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Service</th>
+                    <th className="num">Bookings</th>
+                    <th className="num">Sales</th>
+                    <th className="num">Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {services.data.rows.map((r) => (
+                    <tr key={String(r.key)}>
+                      <td>{serviceLabel(r.label)}</td>
+                      <td className="num">{r.bookings}</td>
+                      <td className="num">{money(r.salesBase, cur)}</td>
+                      <td className={`num ${r.profitBase < 0 ? 'neg' : ''}`}>{money(r.profitBase, cur)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </Card>
+        </div>
+      )}
+    </>
   );
 }
 

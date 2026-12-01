@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountId, assertLedgerBalanced, m, setup, signup, type Client } from './helpers.ts';
+import { accountId, assertLedgerBalanced, m, makePro, setup, signup, type Client } from './helpers.ts';
 
 async function seed(c: Client) {
   await c.ok('PUT', '/api/rates', { rates: { IQD: 1500 } });
@@ -50,6 +50,7 @@ test('a booking charges the customer, owes the supplier and books the profit', a
 test('customer pays in dinars against a dollar balance', async () => {
   const { app, sql } = setup();
   const c = await signup(app);
+  await makePro(sql, c);
   const s = await seed(c);
   await c.ok('POST', '/api/bookings', flight(s.customer, s.supplier, 500, 450));
 
@@ -214,6 +215,7 @@ test('voiding a booking reverses the sale and its refunds', async () => {
 test('editing a booking reposts it with the new figures', async () => {
   const { app, sql } = setup();
   const c = await signup(app);
+  await makePro(sql, c);
   const s = await seed(c);
   const { id } = await c.ok('POST', '/api/bookings', flight(s.customer, s.supplier, 500, 450));
   await c.ok('PUT', `/api/bookings/${id}`, flight(s.customer, s.supplier, 520, 450, { priceCurrency: 'USD' }));
@@ -270,6 +272,7 @@ test('statements carry opening balances and running totals', async () => {
 test('manual journals must balance per currency', async () => {
   const { app, sql } = setup();
   const c = await signup(app);
+  await makePro(sql, c);
   const s = await seed(c);
   const capital = await accountId(c, (a) => a.name === "Owner's capital");
 
@@ -343,6 +346,7 @@ test('validation catches the common mistakes', async () => {
 test('rounding to the base currency never unbalances an entry', async () => {
   const { app, sql } = setup();
   const c = await signup(app, { currencies: ['USD', 'IQD', 'TRY'] });
+  await makePro(sql, c);
   await c.ok('PUT', '/api/rates', { rates: { IQD: 1487.3, TRY: 41.917 } });
   const { accounts } = await c.ok('GET', '/api/accounts');
   const expenses = accounts.filter((a: any) => a.role === 'expense').map((a: any) => a.id);

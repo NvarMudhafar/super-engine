@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CURRENCIES, type Currency } from '../../shared/domain.ts';
 import { get, post } from '../lib/api.ts';
-import { ErrorNote, Field, Icon, Segmented } from '../components/ui.tsx';
+import { ErrorNote, Field, Icon } from '../components/ui.tsx';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD } from '../lib/env.ts';
 
 /** The demo cannot change its own URL; the real app keeps /signup bookmarkable. */
@@ -15,8 +14,6 @@ interface PublicConfig {
   trialDays: number;
   allowSignup: boolean;
 }
-
-const EXTRA: Currency[] = ['EUR', 'TRY', 'AED', 'SAR', 'GBP'];
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [cfg, setCfg] = useState<PublicConfig>({ appName: 'Agency Ledger', priceUsd: 15, trialDays: 14, allowSignup: true });
@@ -32,7 +29,10 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
     <div className="auth">
       <div className="auth-pitch">
         <div style={{ fontWeight: 700, fontSize: 16, opacity: 0.95 }}>{cfg.appName}</div>
-        <h1>Accounting built for travel agencies in Kurdistan.</h1>
+        <h1>Know who owes you, what you owe, and what you earned.</h1>
+        <p style={{ margin: 0, opacity: 0.9, maxWidth: 520, fontSize: 15 }}>
+          Simple bookkeeping for travel agencies in Kurdistan. No accounting knowledge needed.
+        </p>
         <ul>
           {[
             'Tickets, hotels, visas, Umrah & Hajj and packages — with the profit on every booking.',
@@ -48,7 +48,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
           ))}
         </ul>
         <div className="price">
-          <strong>${cfg.priceUsd}</strong> / month per company · unlimited staff
+          From <strong>${cfg.priceUsd}</strong> a month per agency · unlimited staff
           <br />
           {cfg.trialDays}-day free trial, no card needed.
         </div>
@@ -139,16 +139,15 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [base, setBase] = useState<Currency>('USD');
-  const [extra, setExtra] = useState<Currency[]>([]);
   const { busy, error, submit } = useSubmit(async () => {
     await post('/auth/signup', {
       companyName,
       name,
       email,
       password,
-      baseCurrency: base,
-      currencies: ['USD', 'IQD', ...extra],
+      // Dollars and dinars to start with; other currencies are a setting.
+      baseCurrency: 'USD',
+      currencies: ['USD', 'IQD'],
     });
     setUrl('/');
     await onSignedIn();
@@ -158,7 +157,7 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
       <div>
         <h1>Start your free trial</h1>
         <p className="muted" style={{ marginTop: 6 }}>
-          {trialDays} days, everything included. Set up takes two minutes.
+          {trialDays} days free. No card, nothing to install.
         </p>
       </div>
       <Field label="Agency name" htmlFor="su-company">
@@ -170,38 +169,9 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
       <Field label="Email" htmlFor="su-email">
         <input id="su-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </Field>
-      <Field label="Password" htmlFor="su-password" hint="At least 8 characters.">
+      <Field label="Choose a password" htmlFor="su-password" hint="At least 8 characters.">
         <input id="su-password" className="input" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
       </Field>
-      <Field label="Report profit in" hint="Your books always keep dollars and dinars separately; this is the currency totals are shown in.">
-        <Segmented
-          value={base}
-          onChange={setBase}
-          options={[
-            { value: 'USD', label: 'US dollars' },
-            { value: 'IQD', label: 'Iraqi dinars' },
-          ]}
-          label="Report profit in"
-        />
-      </Field>
-      <div className="field">
-        <span className="label" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
-          Other currencies you deal in
-        </span>
-        <div className="row" style={{ gap: 14 }}>
-          {EXTRA.map((c) => (
-            <label key={c} className="check" title={CURRENCIES[c].name}>
-              <input
-                type="checkbox"
-                checked={extra.includes(c)}
-                onChange={(e) => setExtra((x) => (e.target.checked ? [...x, c] : x.filter((y) => y !== c)))}
-              />
-              {c}
-            </label>
-          ))}
-        </div>
-        <div className="hint">USD and IQD are always on. You can change this later.</div>
-      </div>
       <ErrorNote error={error} />
       <button className="btn primary" type="submit" disabled={busy} style={{ height: 40 }}>
         {busy ? 'Creating your account…' : 'Create account'}

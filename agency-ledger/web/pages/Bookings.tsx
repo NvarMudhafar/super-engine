@@ -55,8 +55,8 @@ export function BookingsPage() {
         <div className="field">
           <label htmlFor="bk-status">Status</label>
           <select id="bk-status" className="select" value={status} onChange={(e) => setQuery({ status: e.target.value === 'active' ? null : e.target.value })}>
-            <option value="active">Active</option>
-            <option value="void">Void</option>
+            <option value="active">Current</option>
+            <option value="void">Deleted</option>
             <option value="all">All</option>
           </select>
         </div>
@@ -147,7 +147,7 @@ export function BookingTable({
                 </div>
                 {(b.status === 'void' || b.refundedPrice > 0) && (
                   <div style={{ marginTop: 4 }}>
-                    {b.status === 'void' ? <Badge tone="bad">Void</Badge> : <Badge tone="warn">Refunded {money(b.refundedPrice, b.priceCurrency)}</Badge>}
+                    {b.status === 'void' ? <Badge tone="bad">Deleted</Badge> : <Badge tone="warn">Refunded {money(b.refundedPrice, b.priceCurrency)}</Badge>}
                   </div>
                 )}
               </td>

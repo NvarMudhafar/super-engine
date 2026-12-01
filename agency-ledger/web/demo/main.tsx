@@ -6,9 +6,9 @@
  * transport instead of the network. The database is saved to localStorage
  * when the browser allows it, so a visitor's changes survive a reload.
  */
+import './zod-config.ts';
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { z } from 'zod';
 import { App } from '../App.tsx';
 import '../styles.css';
 import { openDatabase, type Sql } from '../../server/db.ts';
@@ -26,10 +26,6 @@ declare global {
     initSqlJs?: () => Promise<SqlJs>;
   }
 }
-
-// Validation without zod's eval-based fast path, which the host's
-// Content-Security-Policy blocks (zod would fall back anyway, but noisily).
-z.config({ jitless: true });
 
 const DB_KEY = 'agency-ledger-demo:db:v1';
 const root = createRoot(document.getElementById('root')!);
@@ -103,6 +99,7 @@ async function start(engine: SqlJs, saved: Uint8Array | null) {
   const app = createApp(sql, {
     appName: 'Agency Ledger',
     priceUsd: 15,
+    proPriceUsd: 35,
     trialDays: 14,
     paymentInstructions:
       'Pay by FIB, FastPay, ZainCash, bank transfer or cash, then send us the reference and your company name.\n(This is a demo: nothing is charged.)',

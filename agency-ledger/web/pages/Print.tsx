@@ -74,7 +74,7 @@ export function PrintBooking({ id }: { id: number }) {
   return (
     <PrintFrame
       title={`Invoice ${ref}`}
-      docTitle={b.status === 'void' ? 'INVOICE — VOID' : 'INVOICE'}
+      docTitle={b.status === 'void' ? 'INVOICE — CANCELLED' : 'INVOICE'}
       meta={
         <>
           No. {ref}
@@ -154,7 +154,7 @@ export function PrintVoucher({ id }: { id: number }) {
   return (
     <PrintFrame
       title={`${ref}`}
-      docTitle={v.status === 'void' ? `${title} — VOID` : title}
+      docTitle={v.status === 'void' ? `${title} — CANCELLED` : title}
       meta={
         <>
           No. {ref}
@@ -175,7 +175,7 @@ export function PrintVoucher({ id }: { id: number }) {
             <strong style={{ fontSize: 20 }}>{money(v.amount, v.currency)}</strong>
           </Row>
           {cross && (
-            <Row label="Settles">
+            <Row label="Pays off">
               {money(v.appliedAmount, v.appliedCurrency as Currency)} of the {v.appliedCurrency} balance
             </Row>
           )}
@@ -242,7 +242,7 @@ export function PrintStatement({ id }: { id: number }) {
           {sections.map((s) => (
             <div key={s.currency}>
               <h3 style={{ margin: '4px 0 8px' }}>{s.currency}</h3>
-              <StatementTable section={s} up={party.kind === 'customer' ? 'Charges' : 'Purchases'} down="Payments & credits" from={from} print />
+              <StatementTable section={s} kind={party.kind} from={from} print />
             </div>
           ))}
           <p style={{ fontWeight: 650 }}>

@@ -73,7 +73,7 @@ export function Dashboard() {
           )}
           {can('receipts.write') && (
             <button className="btn" onClick={() => setVoucher('receipt')}>
-              Receive money
+              Customer paid
             </button>
           )}
           {can('cash.write') && (
@@ -82,7 +82,7 @@ export function Dashboard() {
                 Pay supplier
               </button>
               <button className="btn" onClick={() => setVoucher('expense')}>
-                Expense
+                Pay an expense
               </button>
             </>
           )}
@@ -101,20 +101,20 @@ export function Dashboard() {
                   {
                     done: d.ratesUpdatedAt != null,
                     to: '/settings?tab=rates',
-                    title: 'Set today’s exchange rate',
-                    text: 'The dinar rate you actually trade at, so dinar payments convert correctly.',
+                    title: 'Set today’s dollar rate',
+                    text: 'How many dinars you get for one dollar, so dinar payments are counted correctly.',
                   },
                   {
                     done: (d.cashBase ?? 0) !== 0,
                     to: '/cash',
                     title: 'Enter the money you have now',
-                    text: 'Open each cash box or bank account and use “Opening balance”. Add FIB, FastPay or bank accounts under Settings.',
+                    text: 'Open each cash box under Cash & bank and enter its starting balance. Add FIB, FastPay or bank accounts in Settings.',
                   },
                   {
                     done: false,
                     to: '/customers',
                     title: 'Bring over what is already owed',
-                    text: 'Add customers who owe you and suppliers you owe, each with an opening balance.',
+                    text: 'Add customers who owe you and suppliers you owe, each with a starting balance.',
                   },
                   { done: false, to: '/settings?tab=users', title: 'Add your staff', text: 'Sales agents can book and take payments without seeing costs or cash.' },
                   { done: false, to: '/bookings/new', title: 'Record your first booking', text: 'A ticket, hotel, visa or package — the profit is worked out for you.' },
@@ -140,12 +140,12 @@ export function Dashboard() {
               <Icon name="alert" size={16} />
               <span>
                 {ratesAge === null
-                  ? 'Exchange rates are still the starting defaults (IQD at the official 1,310). Set the rate you actually trade at so dinar amounts convert correctly.'
-                  : `Exchange rates were last updated ${ratesAge} days ago.`}
+                  ? 'Set today’s dollar rate (how many dinars for one dollar) so dinar payments are counted correctly.'
+                  : `The dollar rate was last updated ${ratesAge} days ago. Is it still right?`}
               </span>
               <span className="spacer" />
               <Link to="/settings?tab=rates" className="btn sm">
-                Update rates
+                Set the rate
               </Link>
             </div>
           )}
@@ -208,7 +208,7 @@ export function Dashboard() {
                     <Link key={b.id} to={`/bookings/${b.id}`} className="list-item">
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div className="cell-main">
-                          B-{b.number} · {b.customerName} {b.status === 'void' && <Badge tone="bad">Void</Badge>}
+                          B-{b.number} · {b.customerName} {b.status === 'void' && <Badge tone="bad">Deleted</Badge>}
                         </div>
                         <div className="cell-sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {serviceLabel(b.service)}
@@ -264,32 +264,39 @@ export function Dashboard() {
 function FinanceTiles({ d, base }: { d: DashboardData; base: Currency }) {
   const t = d.thisMonth!;
   const l = d.lastMonth!;
-  const salesBreakdown = balancesText(t.sales, 'No sales yet');
+  const big = (v: number) => money(v, base, { compact: Math.abs(v) >= 10_000_000 });
   return (
     <div className="kpis">
-      <Stat label={`Sales · ${monthName(d.month)}`} value={money(t.salesBase, base, { compact: t.salesBase >= 10_000_000 })} sub={`${d.bookingsThisMonth} bookings · ${salesBreakdown}`} />
       <Stat
-        label="Gross profit this month"
-        value={money(t.grossProfitBase, base, { compact: Math.abs(t.grossProfitBase) >= 10_000_000 })}
-        sub={`Last month ${money(l.grossProfitBase, base)}`}
+        label="Sales this month"
+        value={big(t.salesBase)}
+        sub={`${d.bookingsThisMonth} booking${d.bookingsThisMonth === 1 ? '' : 's'} · ${balancesText(t.sales, 'none yet')}`}
+        to="/bookings"
       />
       <Stat
-        label="Net profit this month"
-        value={money(t.netProfitBase, base, { compact: Math.abs(t.netProfitBase) >= 10_000_000 })}
-        sub={`After ${money(t.expenseBase, base)} expenses`}
-        negative={t.netProfitBase < 0}
+        label="Profit this month"
+        value={big(t.grossProfitBase)}
+        sub={`After office expenses: ${money(t.netProfitBase, base)} · last month ${money(l.grossProfitBase, base)}`}
+        negative={t.grossProfitBase < 0}
+        to="/reports"
       />
       <Stat
         label="Customers owe you"
-        value={d.receivablesBase == null ? '—' : money(d.receivablesBase, base, { compact: d.receivablesBase >= 10_000_000 })}
-        sub={balancesText(d.receivables, 'Nothing outstanding')}
+        value={d.receivablesBase == null ? '—' : big(d.receivablesBase)}
+        sub={balancesText(d.receivables, 'Nothing')}
         to="/reports?tab=balances"
       />
       <Stat
         label="You owe suppliers"
-        value={d.payablesBase == null ? '—' : money(d.payablesBase, base, { compact: d.payablesBase >= 10_000_000 })}
-        sub={balancesText(d.payables, 'Nothing outstanding')}
+        value={d.payablesBase == null ? '—' : big(d.payablesBase)}
+        sub={balancesText(d.payables, 'Nothing')}
         to="/reports?tab=balances"
+      />
+      <Stat
+        label="Cash you have"
+        value={big(d.cashBase ?? 0)}
+        sub={`In ${d.moneyAccounts?.length ?? 0} cash box${(d.moneyAccounts?.length ?? 0) === 1 ? '' : 'es'} and accounts`}
+        to="/cash"
       />
     </div>
   );

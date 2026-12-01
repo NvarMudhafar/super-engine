@@ -1,12 +1,23 @@
 # Agency Ledger
 
-Accounting for travel agencies in the Kurdistan Region, sold as a subscription
-(default **$15 / month per agency**, 14-day free trial).
+Bookkeeping for travel agencies in the Kurdistan Region, sold as a
+subscription with a 14-day free trial.
 
-Agencies record what they sell — flight tickets, hotels, visas, Umrah & Hajj,
-packages, transport, insurance — and the system keeps the books: what every
-customer owes, what is owed to every supplier, the cash in every box, bank and
-wallet, and the profit on every booking, in dollars and dinars side by side.
+It is built for ordinary travel agents, not accountants. They record what they
+sell (flight tickets, hotels, visas, Umrah & Hajj, packages) and what they are
+paid, in the words they already use, and the app answers the questions they
+ask every day: who owes me, who do I owe, how much cash do I have, and did I
+make money this month. Underneath, a full double-entry ledger keeps the books
+exact in dollars and dinars, and an agency with an accountant can switch on the
+accountant's tools.
+
+| Plan | Default price | For |
+|---|---|---|
+| **Basic** | $15 / month | Any travel agency: bookings, payments, balances, cash, a plain profit report, invoices and statements. |
+| **Pro** | $35 / month | Agencies with an accountant: adds the detailed per-currency profit & loss, sales analysis, journal with manual entries, trial balance, and the accounting entries behind every transaction. |
+
+Prices are settings (`PRICE_USD`, `PRO_PRICE_USD`). Pro is enforced by the
+API, not just hidden in the menus.
 
 ```bash
 npm install
@@ -28,26 +39,42 @@ module to build.
 
 ## What an agency gets
 
-- **Bookings** — service, customer, supplier, passengers, PNR / ticket /
-  voucher number, travel dates, selling price and cost (each in its own
-  currency: a hotel bought in lira and sold in dollars just works), profit
-  worked out on entry. Edit, refund (customer credit and supplier credit
-  separately, so penalties and fees fall out correctly), or void.
-- **Customers and suppliers** with live balances per currency, printable
-  statements with opening and running balances, and opening balances for
-  migrating from Excel or paper.
-- **Cash & bank** — cash boxes, bank accounts and FIB / FastPay / ZainCash
-  wallets, each in one currency. Money received, money paid, expenses, and
-  transfers / currency exchange between accounts. A customer can pay **dinars
-  against a dollar balance** at an agreed rate ("1 USD = 1,470 IQD"); the
-  difference from the day's rate is booked as an exchange gain or loss.
-- **Reports** — profit & loss (exact per currency, plus a base-currency total),
-  sales by service / agent / customer / supplier / month with margins, who owes
-  what, trial balance, and a full journal (day book).
-- **Printing** — invoices, receipts and payment vouchers with signature lines,
-  and statements; all print cleanly or save as PDF.
-- **Staff and roles** — owner, accountant, sales agent (see below), an activity
-  log, and a setup checklist on the first dashboard.
+### Basic: the everyday app
+
+- **Bookings** in a few taps: pick the service, the customer (new ones are
+  added on the spot), what the customer pays and what you pay the supplier.
+  The profit appears as you type. Passenger names, PNR and travel dates sit on
+  the same screen; the booking date, sales agent and notes fold away. Each
+  booking shows **Paid**, **Part paid** or **Not paid yet**.
+- **Customer paid**: the form already knows what the customer owes and in which
+  currency. If a dollar ticket is paid in dinars, it asks only for the rate
+  ("1 USD = 1,460 IQD") and shows "219,000 IQD pays off $150.00".
+- **Refunds** for cancelled trips: what goes back to the customer, what the
+  supplier gives back, and optionally hand the customer their money in the same
+  step. The new profit on the booking is shown before saving.
+- **Delete** for anything entered by mistake. It comes out of every balance
+  and report, and a crossed-out copy stays in the history.
+- **Customers and suppliers** with what they owe in each currency, and
+  statements that read "They bought / They paid / They owe". Starting balances
+  bring over what was owed before the agency started using the app.
+- **Cash & bank**: cash boxes, bank accounts and FIB / FastPay / ZainCash
+  wallets, supplier payments, office expenses, and exchanging dollars and dinars.
+- **Profit report** in plain terms: sales, minus what you paid suppliers, minus
+  office expenses, equals profit, with a breakdown by service. Plus **who owes
+  what**.
+- **Invoices, receipts and statements** that print or save as PDF.
+- **Staff** with roles, a setup checklist on the first screen, and the dollar
+  rate front and centre.
+
+### Pro: the accountant's tools
+
+- **Detailed profit & loss** with a column for each currency, and the exchange
+  gain or loss on its own line.
+- **Sales analysis** by sales agent, customer, supplier or month, with margins.
+- **Journal** of every entry, with manual entries for capital, loans and
+  corrections, and reversals.
+- **Trial balance**, and the history of any account.
+- **Accounting entries** (debits and credits) shown on every booking and payment.
 
 ## Roles
 
@@ -56,9 +83,10 @@ module to build.
 | Create bookings, customers, suppliers | ✓ | ✓ | ✓ |
 | Take payments from customers | ✓ | ✓ | ✓ |
 | See costs, profit, supplier balances, cash balances | ✓ | ✓ | — |
-| Edit, refund, void bookings | ✓ | ✓ | — |
+| Edit, refund, delete bookings | ✓ | ✓ | — |
 | Pay suppliers, expenses, transfers | ✓ | ✓ | — |
-| Reports, journal, opening balances | ✓ | ✓ | — |
+| Reports and starting balances | ✓ | ✓ | — |
+| Accountant tools (Pro plan only) | ✓ | ✓ | — |
 | Exchange rates, accounts, categories | ✓ | ✓ | — |
 | Users, company details, subscription | ✓ | — | — |
 
@@ -89,7 +117,8 @@ ledger.example.com {
 | `PORT` | `3000` | |
 | `DATABASE_FILE` | `data/ledger.db` | One SQLite file holds every agency. |
 | `APP_NAME` | `Agency Ledger` | Product name shown everywhere. |
-| `PRICE_USD` | `15` | Monthly price per agency. |
+| `PRICE_USD` | `15` | Monthly price of the Basic plan. |
+| `PRO_PRICE_USD` | `35` | Monthly price of the Pro plan. |
 | `TRIAL_DAYS` | `14` | |
 | `PAYMENT_INSTRUCTIONS` | generic text | Shown on the Subscription page: your FIB / FastPay number, bank details, office address. Newlines are kept. |
 | `SUPPORT_CONTACT` | — | e.g. a WhatsApp number. |
@@ -108,8 +137,9 @@ you record it:
 2. **Platform admin** lists every agency: trial / active / expired, staff,
    bookings, last sign-in, monthly recurring revenue and money collected.
 3. **Record payment** extends the subscription by the months paid, starting the
-   day after the current period ends (or today if it already has). You can also
-   extend a trial or suspend an account.
+   day after the current period ends (or today if it already has), and sets the
+   plan they paid for. You can also switch an agency between Basic and Pro,
+   extend a trial, or suspend an account. New agencies start on Basic.
 
 When a subscription lapses the agency's account becomes **read-only**: they can
 still see, print and export everything, but can't save anything new until they
@@ -142,7 +172,7 @@ read from that one ledger, so they always agree with each other.
   base-currency P&L and trial balance. The base currency is fixed once the
   agency has transactions.
 - **Nothing is deleted.** Editing a booking reverses its entry and posts a
-  corrected one; voiding posts an exact reversal dated on the original day. The
+  corrected one; deleting (voiding) posts an exact reversal dated on the original day. The
   history stays complete for the audit trail.
 - Exchange rates are units per US dollar (1 USD = 1,460 IQD), set by each
   agency to the rate it actually trades at. New companies start at the CBI
@@ -163,6 +193,20 @@ read from that one ledger, so they always agree with each other.
 - Switching a user off, or resetting their password, ends their sessions
   everywhere.
 
+## Try-it-in-the-browser demo
+
+```bash
+npm run build:demo   # dist-demo/agency-ledger-demo.html
+```
+
+This builds one self-contained page that runs the real server code inside the
+browser (SQLite via sql.js), seeded with the demo agency. Nothing to install:
+publish the page anywhere, or send the file. Visitors can switch between Basic
+and Pro and between the owner, accountant and sales agent, and their changes
+stay in their own browser. The few Node-only modules are swapped for browser
+stand-ins in `web/demo/` by `vite.demo.config.ts`; `dist-demo/test.html` is the
+same page under a strict Content-Security-Policy, for testing.
+
 ## Development
 
 ```bash
@@ -176,14 +220,16 @@ shared/domain.ts     currencies, services, roles and permissions (used by both s
 server/
   db.ts              SQLite wrapper, transactions, schema migrations
   ledger.ts          the posting engine and its invariants
-  bookings.ts        bookings, refunds, voids
+  bookings.ts        bookings, refunds, deletions (voids)
   vouchers.ts        money in, money out, expenses, transfers
   parties.ts         customers, suppliers, statements, opening balances
   reports.ts         dashboard, P&L, trial balance, sales analysis, journal
   company.ts         new-company setup, chart of accounts, subscription state
+  demo-seed.ts       the demo agency (npm run seed-demo and the browser demo)
   auth.ts            passwords, sessions, rate limiting
-  app.ts             HTTP API (Hono), roles, read-only gate
+  app.ts             HTTP API (Hono), roles, Pro gate, read-only gate
 web/                 React app (no UI framework; styles in web/styles.css)
+web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups, platform admin
 test/                accounting and multi-tenant tests (node:test)
 ```
@@ -195,9 +241,11 @@ that has shipped.
 
 Likely next steps, roughly in order of what agencies ask for first:
 
-- **Kurdish (Sorani) and Arabic interface**, right-to-left. The UI is English
-  only for now, with strings written inline in the components; pulling them
-  into translation files is the first step.
+- **Kurdish (Sorani) and Arabic interface**, right-to-left. This is the
+  biggest step left for everyday users. The UI is English only for now, with
+  strings written inline in the components; pulling them into translation files
+  is the first step.
+- **Sign in with a phone number** instead of an email address.
 - **Ticket import** from the GDS / airline portals (Amadeus, Sabre, Iraqi
   Airways…) instead of typing each ticket in.
 - **Online subscription payment** through FIB or FastPay merchant APIs, so

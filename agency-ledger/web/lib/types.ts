@@ -1,4 +1,4 @@
-import type { Currency, Permission, Role, VoucherType } from '../../shared/domain.ts';
+import type { Currency, Permission, Plan, Role, VoucherType } from '../../shared/domain.ts';
 import type { Balances, Rates } from './format.ts';
 
 export interface Subscription {
@@ -22,6 +22,7 @@ export interface Company {
   invoiceNote: string | null;
   ratesUpdatedAt: string | null;
   createdAt: string;
+  plan: Plan;
 }
 
 export interface Me {
@@ -31,7 +32,7 @@ export interface Me {
   subscription: Subscription;
   rates: Rates;
   today: string;
-  plan: { appName: string; priceUsd: number; supportContact: string };
+  product: { appName: string; prices: Record<Plan, number>; supportContact: string };
 }
 
 export interface Account {
@@ -170,6 +171,7 @@ export interface BookingDetail {
     amount: number;
     currency: Currency;
     accountName: string;
+    partyId: number | null;
     appliedCurrency: Currency | null;
     appliedAmount: number | null;
     status: 'active' | 'void';

@@ -12,6 +12,7 @@ import {
   isCurrency,
   type Currency,
   type Permission,
+  type Plan,
   type VoucherType,
 } from '../shared/domain.ts';
 import {
@@ -37,7 +38,7 @@ import {
 } from './company.ts';
 import { ApiError, addDays, addMonths, badRequest, forbidden, isIsoDate, monthStart, notFound, nowIso, today } from './util.ts';
 import * as S from './schemas.ts';
-import { bookingDetail, createBooking, listBookings, refundBooking, updateBooking, voidBooking } from './bookings.ts';
+import { bookingDetail, createBooking, getBooking, listBookings, refundBooking, updateBooking, voidBooking } from './bookings.ts';
 import { createVoucher, listVouchers, voidVoucher, voucherDetail } from './vouchers.ts';
 import {
   accountLedger,
@@ -66,6 +67,8 @@ export interface Config {
   appName: string;
   /** Monthly price per company, in USD. */
   priceUsd: number;
+  /** Monthly price of the Pro plan, in USD. */
+  proPriceUsd: number;
   trialDays: number;
   /** Shown on the billing page: how to pay you (FIB number, bank details…). */
   paymentInstructions: string;
@@ -80,6 +83,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     appName: env.APP_NAME || 'Agency Ledger',
     priceUsd: Number(env.PRICE_USD || 15),
+    proPriceUsd: Number(env.PRO_PRICE_USD || 35),
     trialDays: Number(env.TRIAL_DAYS || 14),
     paymentInstructions:
       env.PAYMENT_INSTRUCTIONS ||
@@ -106,6 +110,7 @@ interface CompanyRow {
   suspended: number;
   rates_updated_at: string | null;
   created_at: string;
+  plan: Plan;
 }
 
 type AppEnv = {
@@ -156,6 +161,16 @@ function finance(c: C): boolean {
   return can(c.get('user').role, 'finance.view');
 }
 
+function isPro(c: C): boolean {
+  return c.get('company').plan === 'pro';
+}
+
+/** The accountant's tools: Pro plan, and a role that may see the books. */
+function needPro(c: C) {
+  need(c, 'finance.view');
+  if (!isPro(c)) throw forbidden('This is part of the Pro plan. The owner can upgrade under Subscription.');
+}
+
 /**
  * Staff without finance access (sales agents) never receive cost, profit or
  * supplier balances from the API — hiding them in the UI alone would not be enough.
@@ -180,6 +195,7 @@ function companyJson(co: CompanyRow) {
     invoiceNote: co.invoice_note,
     ratesUpdatedAt: co.rates_updated_at,
     createdAt: co.created_at,
+    plan: co.plan,
   };
 }
 
@@ -373,7 +389,11 @@ export function createApp(sql: Sql, config: Config) {
       subscription: c.get('sub'),
       rates: companyRates(sql, company.id),
       today: today(),
-      plan: { appName: config.appName, priceUsd: config.priceUsd, supportContact: config.supportContact },
+      product: {
+        appName: config.appName,
+        prices: { basic: config.priceUsd, pro: config.proPriceUsd },
+        supportContact: config.supportContact,
+      },
     });
   });
 
@@ -629,6 +649,8 @@ export function createApp(sql: Sql, config: Config) {
 
   app.get('/api/accounts/:id/ledger', (c) => {
     need(c, 'finance.view');
+    // A cash box's history is everyday; any other account's is an accountant's tool.
+    if (getAccount(sql, c.get('user').company_id, idParam(c)).role !== 'money') needPro(c);
     const t = today();
     return c.json(
       accountLedger(sql, c.get('user').company_id, idParam(c), qDate(c, 'from') ?? monthStart(t), qDate(c, 'to') ?? t),
@@ -723,7 +745,7 @@ export function createApp(sql: Sql, config: Config) {
 
   app.get('/api/bookings/:id', (c) => {
     const detail = bookingDetail(sql, c.get('user').company_id, idParam(c));
-    if (finance(c)) return c.json(detail);
+    if (finance(c)) return c.json(isPro(c) ? detail : { ...detail, entries: [] });
     return c.json({
       ...detail,
       booking: withoutCosts(detail.booking),
@@ -753,8 +775,27 @@ export function createApp(sql: Sql, config: Config) {
   app.post('/api/bookings/:id/refunds', async (c) => {
     need(c, 'bookings.manage');
     const input = S.parse(S.refundInput, await body(c));
-    const refundId = refundBooking(sql, ctxOf(c), idParam(c), input);
-    return c.json({ id: refundId }, 201);
+    const id = idParam(c);
+    if (input.payBackFrom) need(c, 'cash.write');
+    const result = sql.tx(() => {
+      const refundId = refundBooking(sql, ctxOf(c), id, input);
+      if (!input.payBackFrom || input.customerAmount === 0) return { id: refundId, voucherId: null };
+      // One step for the counter: credit the customer and hand the money back.
+      const b = getBooking(sql, c.get('user').company_id, id);
+      const voucherId = createVoucher(sql, ctxOf(c), {
+        type: 'payment',
+        date: input.date,
+        moneyAccountId: input.payBackFrom,
+        amount: input.customerAmount,
+        partyId: b.customer_id,
+        appliedCurrency: b.price_currency,
+        bookingId: b.id,
+        reference: null,
+        memo: 'Refund handed back',
+      });
+      return { id: refundId, voucherId };
+    });
+    return c.json(result, 201);
   });
 
   /* ----------------------------------------------------------- vouchers */
@@ -795,7 +836,7 @@ export function createApp(sql: Sql, config: Config) {
     if (!can(role, 'finance.view') && !(detail.voucher.type === 'receipt' && can(role, 'receipts.write'))) {
       throw forbidden();
     }
-    return c.json(detail);
+    return c.json(finance(c) && isPro(c) ? detail : { ...detail, lines: [] });
   });
 
   app.post('/api/vouchers/:id/void', async (c) => {
@@ -821,7 +862,7 @@ export function createApp(sql: Sql, config: Config) {
   });
 
   app.get('/api/reports/trial-balance', (c) => {
-    need(c, 'finance.view');
+    needPro(c);
     return c.json(trialBalance(sql, c.get('user').company_id, qDate(c, 'asOf') ?? today()));
   });
 
@@ -830,13 +871,14 @@ export function createApp(sql: Sql, config: Config) {
     const t = today();
     const groupBy = (c.req.query('groupBy') ?? 'service') as SalesGroup;
     if (!['service', 'agent', 'customer', 'supplier', 'month'].includes(groupBy)) throw badRequest('Unknown grouping.');
+    if (groupBy !== 'service') needPro(c);
     return c.json(
       salesSummary(sql, c.get('user').company_id, qDate(c, 'from') ?? monthStart(t), qDate(c, 'to') ?? t, groupBy),
     );
   });
 
   app.get('/api/journal', (c) => {
-    need(c, 'finance.view');
+    needPro(c);
     return c.json(
       journalList(sql, c.get('user').company_id, {
         from: qDate(c, 'from'),
@@ -849,6 +891,7 @@ export function createApp(sql: Sql, config: Config) {
   });
 
   app.post('/api/journal', async (c) => {
+    needPro(c);
     need(c, 'journal.write');
     const input = S.parse(S.journalInput, await body(c));
     const id = postManualJournal(sql, ctxOf(c), input);
@@ -857,6 +900,7 @@ export function createApp(sql: Sql, config: Config) {
   });
 
   app.post('/api/journal/:id/reverse', (c) => {
+    needPro(c);
     need(c, 'journal.write');
     const id = reverseManualEntry(sql, ctxOf(c), idParam(c));
     audit(sql, c.get('user').company_id, c.get('user').id, 'journal.reversed', `entry ${c.req.param('id')}`);
@@ -868,13 +912,14 @@ export function createApp(sql: Sql, config: Config) {
   app.get('/api/billing', (c) => {
     need(c, 'company.manage');
     const payments = sql.all(
-      `SELECT date, months, amount, method, reference, period_from AS periodFrom, period_to AS periodTo
+      `SELECT date, plan, months, amount, method, reference, period_from AS periodFrom, period_to AS periodTo
          FROM subscription_payments WHERE company_id = ? ORDER BY id DESC`,
       c.get('user').company_id,
     );
     return c.json({
       subscription: c.get('sub'),
-      priceUsd: config.priceUsd,
+      plan: c.get('company').plan,
+      prices: { basic: config.priceUsd, pro: config.proPriceUsd },
       paymentInstructions: config.paymentInstructions,
       supportContact: config.supportContact,
       payments,
@@ -918,9 +963,12 @@ export function createApp(sql: Sql, config: Config) {
       lastLogin: r.owner_login,
       ownerName: r.owner_name,
       ownerEmail: r.owner_email,
+      plan: r.plan,
       subscription: subscriptionOf(r),
     }));
-    const paying = companies.filter((x) => x.subscription.state === 'active').length;
+    const payingList = companies.filter((x) => x.subscription.state === 'active');
+    const paying = payingList.length;
+    const price = (plan: Plan) => (plan === 'pro' ? config.proPriceUsd : config.priceUsd);
     const revenue = sql.get<{ month: number | null; total: number | null }>(
       `SELECT SUM(CASE WHEN date >= ? THEN amount END) AS month, SUM(amount) AS total FROM subscription_payments`,
       monthStart(today()),
@@ -932,11 +980,12 @@ export function createApp(sql: Sql, config: Config) {
         paying,
         trial: companies.filter((x) => x.subscription.state === 'trial').length,
         expired: companies.filter((x) => x.subscription.state === 'expired').length,
-        mrrUsd: paying * config.priceUsd,
+        pro: companies.filter((x) => x.plan === 'pro').length,
+        mrrUsd: payingList.reduce((s, x) => s + price(x.plan), 0),
         collectedThisMonth: revenue.month ?? 0,
         collectedTotal: revenue.total ?? 0,
       },
-      priceUsd: config.priceUsd,
+      prices: { basic: config.priceUsd, pro: config.proPriceUsd },
     });
   });
 
@@ -963,11 +1012,13 @@ export function createApp(sql: Sql, config: Config) {
       const currentEnd = co.paid_until && co.paid_until > co.trial_ends_at ? co.paid_until : co.trial_ends_at;
       const periodFrom = currentEnd >= t ? addDays(currentEnd, 1) : t;
       const periodTo = addDays(addMonths(periodFrom, input.months), -1);
+      const plan = input.plan ?? co.plan;
       sql.run(
         `INSERT INTO subscription_payments
-           (company_id, date, months, amount, method, reference, note, period_from, period_to, recorded_by, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (company_id, plan, date, months, amount, method, reference, note, period_from, period_to, recorded_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
+        plan,
         input.date ?? t,
         input.months,
         input.amount,
@@ -979,11 +1030,21 @@ export function createApp(sql: Sql, config: Config) {
         c.get('user').id,
         nowIso(),
       );
-      sql.run(`UPDATE companies SET paid_until = ?, suspended = 0 WHERE id = ?`, periodTo, id);
-      audit(sql, id, null, 'subscription.paid', `${input.months} month(s) via ${input.method}, until ${periodTo}`);
+      sql.run(`UPDATE companies SET paid_until = ?, suspended = 0, plan = ? WHERE id = ?`, periodTo, plan, id);
+      audit(sql, id, null, 'subscription.paid', `${plan}, ${input.months} month(s) via ${input.method}, until ${periodTo}`);
       return { periodFrom, periodTo };
     });
     return c.json(result, 201);
+  });
+
+  app.post('/api/admin/companies/:id/plan', async (c) => {
+    requireAdmin(c);
+    const { plan } = S.parse(S.planInput, await body(c));
+    const id = idParam(c);
+    const { changes } = sql.run(`UPDATE companies SET plan = ? WHERE id = ?`, plan, id);
+    if (!changes) throw notFound('Company not found.');
+    audit(sql, id, null, 'subscription.plan_changed', plan);
+    return c.json({ ok: true, plan });
   });
 
   app.post('/api/admin/companies/:id/suspend', async (c) => {

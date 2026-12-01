@@ -1,3 +1,4 @@
+import { PRINT_VERB } from '../lib/env.ts';
 import { useEffect, useState } from 'react';
 import { CUSTOMER_CATEGORIES, SUPPLIER_CATEGORIES, type Currency } from '../../shared/domain.ts';
 import { patch, qs, useQuery } from '../lib/api.ts';
@@ -180,7 +181,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
           )}
           {kind === 'customer' && can('receipts.write') && (
             <button className="btn" onClick={() => setModal('money')}>
-              Receive payment
+              Customer paid
             </button>
           )}
           {kind === 'supplier' && can('cash.write') && (
@@ -190,7 +191,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
           )}
           {can('journal.write') && (
             <button className="btn" onClick={() => setModal('opening')}>
-              Opening balance
+              Starting balance
             </button>
           )}
           {can('parties.write') && (
@@ -225,7 +226,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
             balances.map(([cur, v]) => (
               <div key={cur} className="card stat">
                 <div className="stat-label">
-                  {v > 0 ? (kind === 'customer' ? 'Owes you' : 'You owe') : kind === 'customer' ? 'In credit (you owe them)' : 'Owes you (credit)'} · {cur}
+                  {v > 0 ? (kind === 'customer' ? 'Owes you' : 'You owe') : kind === 'customer' ? 'Paid in advance (you owe them)' : 'Owes you back'} · {cur}
                 </div>
                 <div className="stat-value">{money(Math.abs(v), cur)}</div>
               </div>
@@ -287,7 +288,7 @@ export function PartyPage({ kind, id }: { kind: Kind; id: number }) {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            toast('Opening balance recorded');
+            toast('Starting balance saved');
             q.reload();
           }}
         />
@@ -301,8 +302,6 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
   const from = query.get('from') ?? addMonthsIso(monthStartIso(today), -2);
   const to = query.get('to') ?? today;
   const q = useQuery<{ sections: StatementSection[] }>(`/parties/${id}/statement${qs({ from, to })}`);
-  const up = kind === 'customer' ? 'Charges' : 'Purchases';
-  const down = 'Payments & credits';
 
   return (
     <>
@@ -310,7 +309,7 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
         <DateRange today={today} value={{ from, to }} onChange={(r) => setQuery({ from: r.from, to: r.to })} />
         <span className="spacer" />
         <PrintLink className="btn" to={`/print/statement/${id}${qs({ from, to })}`}>
-          <Icon name="print" size={16} /> Print statement
+          <Icon name="print" size={16} /> {PRINT_VERB} statement
         </PrintLink>
       </div>
       <ErrorNote error={q.error} />
@@ -325,7 +324,7 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
       ) : (
         <div className="stack" style={{ opacity: q.loading ? 0.6 : 1 }}>
           {q.data.sections.map((s) => (
-            <StatementTable key={s.currency} section={s} up={up} down={down} from={from} />
+            <StatementTable key={s.currency} section={s} kind={kind} from={from} />
           ))}
         </div>
       )}
@@ -333,7 +332,16 @@ function Statement({ id, kind, today }: { id: number; kind: Kind; today: string 
   );
 }
 
-export function StatementTable({ section: s, up, down, from, print }: { section: StatementSection; up: string; down: string; from: string; print?: boolean }) {
+/**
+ * On screen the labels speak to the agency ("They bought"); a printed
+ * statement is read by the customer or supplier, so it uses neutral words.
+ */
+export function StatementTable({ section: s, kind, from, print }: { section: StatementSection; kind: Kind; from: string; print?: boolean }) {
+  const [up, down, owe] = print
+    ? ['Charges', 'Payments', 'Balance']
+    : kind === 'customer'
+      ? ['They bought', 'They paid', 'They owe']
+      : ['You bought', 'You paid', 'You owe'];
   return (
     <section className={print ? '' : 'card'}>
       <div className="table-wrap">
@@ -345,14 +353,16 @@ export function StatementTable({ section: s, up, down, from, print }: { section:
               <th style={{ width: '45%' }}>Description</th>
               <th className="num">{up}</th>
               <th className="num">{down}</th>
-              <th className="num">Balance ({s.currency})</th>
+              <th className="num">
+                {owe} ({s.currency})
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr className="subtotal">
               <td className="nowrap">{date(from, true)}</td>
               <td />
-              <td>Opening balance</td>
+              <td>Balance at the start</td>
               <td />
               <td />
               <td className="num">{money(s.opening, s.currency)}</td>
@@ -370,7 +380,7 @@ export function StatementTable({ section: s, up, down, from, print }: { section:
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={3}>Closing balance</td>
+              <td colSpan={3}>Balance at the end</td>
               <td className="num">{money(s.increase, s.currency)}</td>
               <td className="num">{money(s.decrease, s.currency)}</td>
               <td className={`num ${s.closing < 0 ? 'neg' : ''}`}>{money(s.closing, s.currency)}</td>
