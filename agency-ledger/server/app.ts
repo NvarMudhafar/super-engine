@@ -804,9 +804,13 @@ export function createApp(sql: Sql, config: Config) {
     const role = c.get('user').role;
     let type = c.req.query('type') as VoucherType | undefined;
     if (type && !['receipt', 'payment', 'expense', 'transfer'].includes(type)) throw badRequest('Unknown voucher type.');
+    // Staff without finance access see only the customer payments they took
+    // themselves, never the agency's takings as a whole.
+    let createdBy: number | undefined;
     if (!can(role, 'finance.view')) {
       if (!can(role, 'receipts.write')) throw forbidden();
       type = 'receipt';
+      createdBy = c.get('user').id;
     }
     const status = c.req.query('status');
     return c.json(
@@ -816,6 +820,7 @@ export function createApp(sql: Sql, config: Config) {
         to: qDate(c, 'to'),
         accountId: qInt(c, 'accountId'),
         partyId: qInt(c, 'partyId'),
+        createdBy,
         status: status === 'active' || status === 'void' ? status : 'all',
         limit: qInt(c, 'limit'),
         offset: qInt(c, 'offset'),

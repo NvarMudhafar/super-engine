@@ -110,12 +110,38 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
     companyId,
   )!;
 
+  // For the end-of-day handover: the customer payments this user took today,
+  // in the currency of the cash box or account the money went into.
+  const myReceiptsToday = sql.all<{
+    id: number;
+    number: number;
+    amount: number;
+    currency: Currency;
+    accountName: string;
+    customerName: string | null;
+    createdAt: string;
+  }>(
+    `SELECT v.id, v.number, v.amount, a.currency, a.name AS accountName, p.name AS customerName, v.created_at AS createdAt
+       FROM vouchers v
+       JOIN accounts a ON a.id = v.money_account_id
+       LEFT JOIN parties p ON p.id = v.party_id
+      WHERE v.company_id = ? AND v.type = 'receipt' AND v.status = 'active' AND v.date = ? AND v.created_by = ?
+      ORDER BY v.id`,
+    companyId,
+    t,
+    opts.userId,
+  );
+  const myTakingsToday: ByCurrency = {};
+  for (const r of myReceiptsToday) add(myTakingsToday, r.currency, r.amount);
+
   const common = {
     today: t,
     month: from.slice(0, 7),
     baseCurrency: base,
     myBookingsThisMonth: myBookings.month ?? 0,
     myBookingsToday: myBookings.today ?? 0,
+    myReceiptsToday,
+    myTakingsToday,
     recentBookings: recent,
     ratesUpdatedAt: company.rates_updated_at,
   };

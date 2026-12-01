@@ -115,7 +115,7 @@ const NAV: { section?: string; items: NavItem[] }[] = [
       { to: '/bookings', label: 'Bookings', icon: 'ticket' },
       { to: '/customers', label: 'Customers', icon: 'users' },
       { to: '/suppliers', label: 'Suppliers', icon: 'truck' },
-      { to: '/cash', label: 'Cash & bank', icon: 'wallet', show: ({ can }) => can('finance.view') || can('receipts.write') },
+      { to: '/cash', label: 'Cash & bank', icon: 'wallet', show: ({ can }) => can('finance.view') },
       { to: '/reports', label: 'Reports', icon: 'chart', show: ({ can }) => can('finance.view') },
     ],
   },

@@ -22,6 +22,16 @@ interface DashboardData {
   baseCurrency: Currency;
   myBookingsThisMonth: number;
   myBookingsToday: number;
+  myTakingsToday: Balances;
+  myReceiptsToday: {
+    id: number;
+    number: number;
+    amount: number;
+    currency: Currency;
+    accountName: string;
+    customerName: string | null;
+    createdAt: string;
+  }[];
   recentBookings: {
     id: number;
     number: number;
@@ -303,11 +313,55 @@ function FinanceTiles({ d, base }: { d: DashboardData; base: Currency }) {
 }
 
 function AgentTiles({ d }: { d: DashboardData }) {
+  const takings = Object.entries(d.myTakingsToday) as [Currency, number][];
   return (
-    <div className="kpis">
-      <Stat label="Your bookings today" value={String(d.myBookingsToday)} />
-      <Stat label={`Your bookings · ${monthName(d.month)}`} value={String(d.myBookingsThisMonth)} />
-    </div>
+    <>
+      <div className="kpis">
+        <Stat label="Your bookings today" value={String(d.myBookingsToday)} />
+        <Stat label={`Your bookings · ${monthName(d.month)}`} value={String(d.myBookingsThisMonth)} />
+      </div>
+      <Card
+        title="Money you took in today"
+        actions={
+          <Link to="/cash" className="btn sm ghost">
+            All your payments
+          </Link>
+        }
+      >
+        {takings.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Nothing yet. Payments you record with “Customer paid” add up here, ready to hand over at the end of the day.
+          </p>
+        ) : (
+          <div className="stack" style={{ gap: 12 }}>
+            <div className="takings">
+              {takings.map(([cur, v]) => (
+                <div key={cur} className="takings-total">
+                  <span className="stat-label">{cur}</span>
+                  <strong className="num">{money(v, cur)}</strong>
+                </div>
+              ))}
+            </div>
+            <table className="table">
+              <tbody>
+                {d.myReceiptsToday.map((r) => (
+                  <tr key={r.id} className="click" onClick={() => navigate(`/cash/vouchers/${r.id}`)}>
+                    <td className="nowrap">
+                      <Link to={`/cash/vouchers/${r.id}`} onClick={(e) => e.stopPropagation()}>
+                        R-{r.number}
+                      </Link>
+                    </td>
+                    <td>{r.customerName ?? '—'}</td>
+                    <td className="muted">{r.accountName}</td>
+                    <td className="num">{money(r.amount, r.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </>
   );
 }
 

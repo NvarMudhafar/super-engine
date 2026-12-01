@@ -90,8 +90,13 @@ module to build.
 | Exchange rates, accounts, categories | ✓ | ✓ | — |
 | Users, company details, subscription | ✓ | — | — |
 
+Sales agents don't get the Cash & bank section. Their Home screen shows the
+money they took in today, per currency, for handing over at the end of the
+day, and they can list only the payments they recorded themselves.
+
 Restrictions are enforced by the API, not just hidden in the interface: an
-agent's requests never return cost, profit or supplier balances.
+agent's requests never return cost, profit, supplier balances or other
+people's payments.
 
 ## Running it as a business
 

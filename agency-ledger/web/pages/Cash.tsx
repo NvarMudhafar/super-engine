@@ -29,8 +29,8 @@ export function CashPage() {
 
   return (
     <Page
-      title={finance ? 'Cash & bank' : 'Payments received'}
-      sub={finance ? 'Cash boxes, bank accounts and wallets, and every movement of money.' : 'Money you have taken from customers.'}
+      title={finance ? 'Cash & bank' : 'Your payments'}
+      sub={finance ? 'Cash boxes, bank accounts and wallets, and every movement of money.' : 'Customer payments you recorded yourself.'}
       actions={
         <>
           {can('receipts.write') && (
@@ -305,7 +305,7 @@ export function VoucherPage({ id }: { id: number }) {
   return (
     <Page
       title={`${ref} · ${v.label}`}
-      crumb={{ to: '/cash', label: can('finance.view') ? 'Cash & bank' : 'Payments received' }}
+      crumb={can('finance.view') ? { to: '/cash', label: 'Cash & bank' } : { to: '/', label: 'Home' }}
       sub={
         <span className="row">
           {date(v.date)} {v.status === 'void' && <Badge tone="bad">Deleted</Badge>}

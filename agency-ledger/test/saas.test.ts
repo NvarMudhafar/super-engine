@@ -396,3 +396,38 @@ test('a refund can hand the money back in the same step', async () => {
   assert.equal(detail.vouchers.filter((v: any) => v.type === 'payment').length, 1);
   assertLedgerBalanced(sql);
 });
+
+test('agents see only the payments they took, with today’s total for handing over', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  await owner.ok('POST', '/api/users', { name: 'Dana', email: 'dana@example.com', password: 'agent password 1', role: 'agent' });
+  const agent = new Client(app);
+  await agent.ok('POST', '/api/auth/login', { email: 'dana@example.com', password: 'agent password 1' });
+
+  const d = await companyWithData(owner); // the owner takes $50
+  const iqd = await accountId(owner, (a) => a.role === 'money' && a.currency === 'IQD');
+  await agent.ok('POST', '/api/vouchers', { type: 'receipt', date: today(), moneyAccountId: d.cash, amount: m(30), partyId: d.customer });
+  await agent.ok('POST', '/api/vouchers', {
+    type: 'receipt',
+    date: today(),
+    moneyAccountId: iqd,
+    amount: m(29_000),
+    partyId: d.customer,
+    appliedCurrency: 'USD',
+    appliedAmount: m(20),
+  });
+
+  const mine = await agent.ok('GET', '/api/vouchers');
+  assert.equal(mine.count, 2, 'the owner’s payment is not in the agent’s list');
+  assert.ok(mine.rows.every((r: any) => r.createdBy === 'Dana'));
+  // Even asking for another type or the whole agency gets only their own receipts.
+  assert.equal((await agent.ok('GET', '/api/vouchers?type=payment')).count, 2);
+
+  const dash = await agent.ok('GET', '/api/dashboard');
+  assert.deepEqual(dash.myTakingsToday, { USD: m(30), IQD: m(29_000) });
+  assert.equal(dash.myReceiptsToday.length, 2);
+
+  // The owner still sees every payment the agency took.
+  assert.equal((await owner.ok('GET', '/api/vouchers')).count, 3);
+  assert.deepEqual((await owner.ok('GET', '/api/dashboard')).myTakingsToday, { USD: m(50) });
+});

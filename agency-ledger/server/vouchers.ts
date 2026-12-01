@@ -197,6 +197,8 @@ export interface VoucherFilters {
   to?: string;
   accountId?: number;
   partyId?: number;
+  /** Only what this user recorded. */
+  createdBy?: number;
   status?: 'active' | 'void' | 'all';
   limit?: number;
   offset?: number;
@@ -210,6 +212,7 @@ export function listVouchers(sql: Sql, companyId: number, f: VoucherFilters) {
   if (f.to) (where.push('v.date <= ?'), params.push(f.to));
   if (f.accountId) (where.push('(v.money_account_id = ? OR v.counter_account_id = ?)'), params.push(f.accountId, f.accountId));
   if (f.partyId) (where.push('v.party_id = ?'), params.push(f.partyId));
+  if (f.createdBy) (where.push('v.created_by = ?'), params.push(f.createdBy));
   const status = f.status ?? 'all';
   if (status !== 'all') (where.push('v.status = ?'), params.push(status));
   const rows = sql.all(
