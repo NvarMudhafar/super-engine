@@ -62,10 +62,11 @@ if (process.env.PUSH_LANGS) {
 const startedAt = Date.now();
 
 // ── Meeting status confirmation ─────────────────────────────────────────────
-// "Started", "ended" and "postponed" are claims about the meeting, so they only
-// alert once two independent outlets report them. Language editions and Telegram
+// "Started", "ended", "postponed" and arrivals are claims about the meeting, so they
+// only alert once two independent outlets report them (on 1 Dec Kurdistan24 posted
+// "Barzani arrived" at 12:40 and "Barzani arrives at 2" at 12:55). Language editions and Telegram
 // channels of one outlet (Kurdistan24 Arabic/Sorani/English…) count as one.
-const STRICT = new Set(['started', 'ended', 'postponed']);
+const STRICT = new Set(['started', 'ended', 'postponed', 'arrival']);
 const FAMILIES = [
   [/kurdistan ?24|كوردستان ?24|k24/i, 'Kurdistan24'], [/rudaw|رووداو|روداو/i, 'Rudaw'], [/shafaq|شفق/i, 'Shafaq'],
   [/baghdad ?today|بغداد اليوم/i, 'Baghdad Today'], [/pukmedia/i, 'PUKmedia'], [/964/, '964'], [/المعلومة|maalomah/i, 'Al-Maalomah'],

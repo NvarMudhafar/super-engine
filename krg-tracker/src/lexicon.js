@@ -292,7 +292,7 @@ export const MEETING_ARRIVAL = [
   'arrive', 'arrives', 'arrived', 'landed', 'lands in', 'heads to baghdad', 'head to baghdad', 'en route',
   'وصل إلى بغداد', 'وصل الى بغداد', 'يصل إلى بغداد', 'يصل الى بغداد', 'وصول', 'يتوجه', 'تتوجه', 'متوجها',
   // "وصل [name] إلى بغداد": the verb usually comes first in Arabic headlines
-  '^وصل', '^وصلت',
+  '^وصل', '^وصلت', '^يصل', '^تصل',
   'گەیشتە', 'گەیشتنە', 'دەگاتە', 'بەڕێکەوت', 'ڕۆیشت بۆ بەغدا',
   'gihîşt', 'gihişt', 'diçe bexdayê',
 ];

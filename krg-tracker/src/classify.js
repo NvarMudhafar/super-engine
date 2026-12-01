@@ -91,9 +91,11 @@ function meetingStatus(relevant, title, summary) {
   let meeting = null;
   if (findTerms(M_POST, titleN).length) meeting = 'postponed';
   else if (findTerms(M_END, titleN).length) meeting = 'ended';
+  // An arrival verb wins over a clock time: "Barzani arrives in Baghdad at 2" is an
+  // arrival time, not the meeting's start time.
+  else if (findTerms(M_ARR, titleN).length) meeting = 'arrival';
   else if (time || findTerms(M_TIMING, titleN).length) meeting = 'schedule';
   else if (findTerms(M_START, titleN).length) meeting = 'started';
-  else if (findTerms(M_ARR, titleN).length) meeting = 'arrival';
   return { meeting, meetingTime: meeting ? time : null, meetingTimeEn: meeting ? timeToEnglish(time) : null };
 }
 

@@ -119,7 +119,7 @@ function itemHTML(it) {
     <span class="src"><span class="gdot" style="background:var(--g-${it.group})" aria-hidden="true"></span>${esc(it.sourceName)}</span>
     ${it.via ? `<span>via ${esc(it.via)}</span>` : ''}
     <span class="lang">${LANG_SHORT[it.lang] || ''}</span>
-    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${['started', 'ended', 'postponed'].includes(it.meeting) && (state.settings?.meetingStatus?.[it.meeting] || []).length < 2 ? ' · UNCONFIRMED' : ''}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>` : ''}
+    ${it.meeting ? `<span class="flag-meet">${esc(MEETING_KIND[it.meeting].icon)} ${esc(MEETING_KIND[it.meeting].label.toUpperCase())}${['arrival', 'started', 'ended', 'postponed'].includes(it.meeting) && (state.settings?.meetingStatus?.[it.meeting] || []).length < 2 ? ' · UNCONFIRMED' : ''}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>` : ''}
     ${it.breaking ? '<span class="flag">⚠ BREAKING</span>' : ''}
     ${it.priority ? '<span class="flag-prio">★ Priority source</span>' : ''}
     ${lag}
@@ -264,7 +264,7 @@ function renderMeeting() {
   const at = (it) => (it.undated ? 'earlier' : fmtHM.format(it.ts));
   let st = 'waiting';
   let status = 'Not started · no start time reported yet';
-  let sub = 'You get a top-priority push when an outlet reports a start time, and when two outlets confirm the meeting started or ended.';
+  let sub = 'You get a top-priority push when an outlet reports a start time, and when two outlets confirm an arrival, or that the meeting started or ended.';
   if (ended) { st = 'ended'; status = 'Meeting ended'; sub = `confirmed by ${outlets('ended').join(', ')} · first report ${at(ended)}`; }
   else if (started) { st = 'started'; status = 'Meeting underway'; sub = `confirmed by ${outlets('started').join(', ')} · first report ${at(started)}`; }
   else if (postponed) { st = 'postponed'; status = 'Postponed'; sub = `confirmed by ${outlets('postponed').join(', ')} · “${headline(postponed)}”`; }
@@ -273,7 +273,7 @@ function renderMeeting() {
     status = sched.meetingTime ? `Start time reported: ${sched.meetingTimeEn || sched.meetingTime}${sched.meetingTimeEn && sched.meetingTimeEn !== sched.meetingTime ? ' (Baghdad)' : ''}` : 'Start timing reported';
     sub = `per ${sched.sourceName} at ${at(sched)} · “${headline(sched)}”`;
   }
-  const unconfirmed = ['started', 'ended', 'postponed'].filter((k) => outlets(k).length === 1);
+  const unconfirmed = ['arrival', 'started', 'ended', 'postponed'].filter((k) => outlets(k).length === 1);
   if (unconfirmed.length) sub += ` · Not confirmed: ${unconfirmed.map((k) => `“${k}” reported only by ${outlets(k)[0]}`).join('; ')}`;
   startedAt = st === 'started' ? started.ts : null;
   card.dataset.state = st;
@@ -281,7 +281,7 @@ function renderMeeting() {
   $('#meeting-sub').textContent = sub;
   $('#meeting-sub').dir = 'auto';
   $('#meeting-log').innerHTML = list.slice(0, 6).map((it) => {
-    const strict = ['started', 'ended', 'postponed'].includes(it.meeting);
+    const strict = ['arrival', 'started', 'ended', 'postponed'].includes(it.meeting);
     const label = strict && !confirmed(it.meeting) ? `${MEETING_KIND[it.meeting].label.toUpperCase()} · UNCONFIRMED` : MEETING_KIND[it.meeting].label.toUpperCase();
     return `<li><a href="${esc(it.link)}" target="_blank" rel="noopener">
       <span class="mk">${esc(MEETING_KIND[it.meeting].icon)} ${esc(label)}${it.meetingTime ? ` · <bdi>${esc(it.meetingTimeEn || it.meetingTime)}</bdi>` : ''}</span>

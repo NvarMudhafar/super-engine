@@ -221,3 +221,9 @@ test('arrivals with the name between verb and place; gold prices never alert (re
   // "التواصل" (communication) must not read as "وصل" (arrived)
   assert.equal(classify({ title: 'التواصل بين بغداد وأربيل مستمر قبل الحوار الوطني' }).meeting, null);
 });
+
+test('an arrival time is not the meeting start time (Kurdistan24, 12:55 on 1 Dec)', () => {
+  const c = classify({ title: 'مراسل كوردستان 24: مسرور بارزاني يصل بغداد في الساعة الثانية' });
+  assert.equal(c.meeting, 'arrival');
+  assert.equal(c.meetingTimeEn, '2:00');
+});

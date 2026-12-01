@@ -9,7 +9,7 @@ const MEETING_LABEL = {
   arrival: { title: '🛬 ARRIVAL', tag: 'airplane' },
 };
 // Status claims need two outlets (server.js sets meetingConfirmed); start time and arrivals are attributed.
-const STRICT = new Set(['started', 'ended', 'postponed']);
+const STRICT = new Set(['started', 'ended', 'postponed', 'arrival']);
 const meetingTitle = (it) => {
   const lab = MEETING_LABEL[it.meeting];
   const time = it.meetingTimeEn || it.meetingTime;

@@ -14,7 +14,7 @@ const KIND = {
   postponed: '⏸ MEETING POSTPONED',
   arrival: '🛬 ARRIVAL',
 };
-const STRICT = new Set(['started', 'ended', 'postponed']);
+const STRICT = new Set(['started', 'ended', 'postponed', 'arrival']);
 const h = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
 export class TelegramPusher {
