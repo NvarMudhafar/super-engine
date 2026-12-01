@@ -46,6 +46,16 @@ export function extractTime(text) {
   return null;
 }
 
+// English for time-of-day phrases that stand in for a clock time.
+const TIMING_EN = Object.fromEntries([
+  ['noon', 'midday'], ['midday', 'midday'], ['this morning', 'this morning'], ['this afternoon', 'this afternoon'],
+  ['this evening', 'this evening'], ['later today', 'later today'], ['within hours', 'within hours'],
+  ['ظهرا', 'midday'], ['ظهراً', 'midday'], ['ظهر اليوم', 'midday'], ['صباح اليوم', 'this morning'],
+  ['مساء اليوم', 'this evening'], ['عصر اليوم', 'this afternoon'], ['بعد ساعات', 'within hours'],
+  ['نیوەڕۆ', 'midday'], ['ئەمڕۆ بەیانی', 'this morning'], ['دوای چەند کاتژمێرێک', 'within hours'],
+  ['nîvro', 'midday'], ['îro sibê', 'this morning'],
+].map(([k, v]) => [normalize(k).trim(), v]));
+
 // Spelled-out Arabic hour words (longest first so "الثانية عشرة" beats "الثانية").
 const AR_HOURS = [
   ['الحادية عشرة', 11], ['الحادية عشر', 11], ['الثانية عشرة', 12], ['الثانية عشر', 12], ['الأولى', 1], ['الاولى', 1],
@@ -99,6 +109,11 @@ function meetingStatus(relevant, title, summary) {
   else if (findTerms(M_ARRIVING, titleN).length) meeting = 'arriving';
   else if (time || findTerms(M_TIMING, titleN).length) meeting = 'schedule';
   else if (findTerms(M_START, titleN).length) meeting = 'started';
+  // No clock time but a time-of-day phrase ("مساء اليوم" = this evening): report that phrase.
+  if (meeting === 'schedule' && !time) {
+    const hit = findTerms(M_TIMING, titleN).sort((a, b) => a.index - b.index)[0];
+    if (hit) return { meeting, meetingTime: hit.term, meetingTimeEn: TIMING_EN[normalize(hit.term).trim()] || hit.term };
+  }
   return { meeting, meetingTime: meeting ? time : null, meetingTimeEn: meeting ? timeToEnglish(time) : null };
 }
 

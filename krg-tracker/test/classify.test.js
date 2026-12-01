@@ -241,3 +241,9 @@ test('present-tense arrival is "arriving", past tense is "arrived" (Baghdad Toda
   assert.equal(classify({ title: 'مسرور بارزاني يصل بغداد على رأس وفد كردي موحد لبحث الملفات العالقة' }).meeting, 'arriving');
   assert.equal(classify({ title: '● وصل رئيس حكومة إقليم كوردستان مسرور بارزاني إلى بغداد لإجراء حوار صريح' }).meeting, 'arrival');
 });
+
+test('"this evening" counts as a reported start time (ANF, 12:47 on 1 Dec)', () => {
+  const c = classify({ title: 'بغداد وهولير على طاولة "الحوار الوطني" مساء اليوم لبحث الملفات العالقة منذ 2003' });
+  assert.equal(c.meeting, 'schedule');
+  assert.equal(c.meetingTimeEn, 'this evening');
+});
