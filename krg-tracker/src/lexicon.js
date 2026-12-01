@@ -104,11 +104,11 @@ export const IRAQ = ['iraq', 'العراق', 'العراقي', 'العراقية
 
 // Never alerted (still shown on the dashboard): markets, health, weather, culture, conferences.
 export const NOISE = [
-  'exchange rate', 'usd iqd', 'dollar', 'weather', 'rain', 'flood', 'meningitis', 'aids', 'cinema', 'film festival',
+  'exchange rate', 'usd iqd', 'dollar', 'gold price', 'weather', 'rain', 'flood', 'meningitis', 'aids', 'cinema', 'film festival',
   'festival', 'meps', 'forum', 'hate speech', 'newspaper',
-  'سعر الصرف', 'أسعار الدولار', 'الدولار', 'دولار العراق', 'أمطار', 'الطقس', 'سيول', 'السحايا', 'الإيدز', 'السينما',
+  'سعر الصرف', 'أسعار الدولار', 'الدولار', 'دولار العراق', 'أسعار الذهب', 'الذهب', 'أمطار', 'الطقس', 'سيول', 'السحايا', 'الإيدز', 'السينما',
   'مهرجان', 'ملتقى', 'منتدى', 'خطاب الكراهية', 'التحريض', 'الحملات الموجهة', 'صحيفة',
-  'نرخی دۆلار', 'دۆلار', 'باران', 'کەشوهەوا', 'سەحایا', 'ئایدز', 'سینەما', 'فێستیڤاڵ', 'کۆڕبەندی', 'مێپس', 'هاندان', 'ڕق و کینە', 'رق و کینە', 'ڕۆژنامەی',
+  'نرخی دۆلار', 'دۆلار', 'تەڵا', 'زێڕ', 'باران', 'کەشوهەوا', 'سەحایا', 'ئایدز', 'سینەما', 'فێستیڤاڵ', 'کۆڕبەندی', 'مێپس', 'هاندان', 'ڕق و کینە', 'رق و کینە', 'ڕۆژنامەی',
   'dolar', 'baran', 'sînema', 'festîval', 'forûm', 'kîn û nefret',
 ];
 
@@ -266,7 +266,7 @@ export const MEETING_CONTEXT = [
   'diyaloga niştimanî', 'diyalog', 'zeydan', 'civîna bexdayê',
   // arrivals in Baghdad on the day are about the meeting too
   'arrives in baghdad', 'arrived in baghdad', 'lands in baghdad', 'landed in baghdad',
-  'يصل إلى بغداد', 'وصل إلى بغداد', 'يصل الى بغداد', 'وصل الى بغداد', 'يصل بغداد', 'وصل بغداد',
+  'يصل إلى بغداد', 'وصل إلى بغداد', 'يصل الى بغداد', 'وصل الى بغداد', 'يصل بغداد', 'وصل بغداد', 'إلى بغداد',
   'گەیشتە بەغدا', 'گەیشتنە بەغدا', 'gihîşt bexdayê',
 ];
 
@@ -291,6 +291,8 @@ export const MEETING_SCHEDULE = [
 export const MEETING_ARRIVAL = [
   'arrive', 'arrives', 'arrived', 'landed', 'lands in', 'heads to baghdad', 'head to baghdad', 'en route',
   'وصل إلى بغداد', 'وصل الى بغداد', 'يصل إلى بغداد', 'يصل الى بغداد', 'وصول', 'يتوجه', 'تتوجه', 'متوجها',
+  // "وصل [name] إلى بغداد": the verb usually comes first in Arabic headlines
+  '^وصل', '^وصلت',
   'گەیشتە', 'گەیشتنە', 'دەگاتە', 'بەڕێکەوت', 'ڕۆیشت بۆ بەغدا',
   'gihîşt', 'gihişt', 'diçe bexdayê',
 ];

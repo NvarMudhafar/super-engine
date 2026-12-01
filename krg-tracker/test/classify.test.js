@@ -211,3 +211,13 @@ test('loose wording is not a start (real posts from 1 Dec)', () => {
   assert.equal(classify({ title: 'Baghdad national dialogue begins Tuesday with Kurdish leaders' }).meeting, null);
   assert.equal(classify({ title: 'انطلاق أعمال الحوار الوطني بين بغداد وأربيل اليوم' }).meeting, null);
 });
+
+test('arrivals with the name between verb and place; gold prices never alert (real posts from 1 Dec)', () => {
+  const a = classify({ title: '● وصل رئيس حكومة إقليم كوردستان مسرور بارزاني إلى بغداد، الثلاثاء 1 كانون الأول 2026، لإجراء حوار صريح يرتكز على الدستور كمرجعية أساسية لحل' });
+  assert.equal(a.meeting, 'arrival');
+  assert.equal(a.core, true);
+  assert.equal(classify({ title: 'Gold prices edge lower in Baghdad, Erbil' }).core, false);
+  assert.equal(classify({ title: 'انخفاض طفيف بأسعار الذهب في بغداد وأربيل' }).core, false);
+  // "التواصل" (communication) must not read as "وصل" (arrived)
+  assert.equal(classify({ title: 'التواصل بين بغداد وأربيل مستمر قبل الحوار الوطني' }).meeting, null);
+});
