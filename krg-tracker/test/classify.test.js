@@ -263,3 +263,7 @@ test('direction marks in Telegram text are removed (Al Hadath, 16:49 on 1 Dec)',
   const { stripHtml } = await import('../src/text.js');
   assert.equal(stripHtml('&rlm;مصادر عراقية للحدث'), 'مصادر عراقية للحدث');
 });
+
+test('Awene misspelling of "began" is read as a start report (one outlet: still unconfirmed)', () => {
+  assert.equal(classify({ title: '🔴کۆبوونەوەی دیالۆگی نیشتیمانی ستیپێکرد' }).meeting, 'started');
+});
