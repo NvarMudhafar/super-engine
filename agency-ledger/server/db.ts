@@ -325,6 +325,16 @@ const MIGRATIONS: string[] = [
   /* 3 — the exchange rate a sale was agreed at */ `
   ALTER TABLE bookings ADD COLUMN rates TEXT;           -- JSON: units of each currency per 1 USD
   `,
+  /* 4 — ticket changes: sales and cost accounts for companies that predate them */ `
+  INSERT INTO accounts (company_id, code, name, type, role, service, system, created_at)
+  SELECT c.id, '4009', 'Sales – Ticket changes', 'income', 'revenue', 'change', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  FROM companies c
+  WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = c.id AND a.role = 'revenue' AND a.service = 'change');
+  INSERT INTO accounts (company_id, code, name, type, role, service, system, created_at)
+  SELECT c.id, '5009', 'Cost of sales – Ticket changes', 'expense', 'cost', 'change', 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  FROM companies c
+  WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = c.id AND a.role = 'cost' AND a.service = 'change');
+  `,
 ];
 
 function migrate(sql: Sql) {

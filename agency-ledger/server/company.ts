@@ -21,11 +21,10 @@ function starterChart(): ChartRow[] {
     { code: '3200', name: "Owner's drawings", type: 'equity', role: 'equity' },
     { code: '3900', name: 'Currency exchange', type: 'equity', role: 'fx' },
   ];
-  SERVICES.forEach((s, i) => {
-    const n = String(i + 1).padStart(2, '0');
-    rows.push({ code: `40${n}`, name: `Sales – ${s.label}`, type: 'income', role: 'revenue', service: s.key });
-    rows.push({ code: `50${n}`, name: `Cost of sales – ${s.label}`, type: 'expense', role: 'cost', service: s.key });
-  });
+  for (const s of SERVICES) {
+    rows.push({ code: `40${s.code}`, name: `Sales – ${s.label}`, type: 'income', role: 'revenue', service: s.key });
+    rows.push({ code: `50${s.code}`, name: `Cost of sales – ${s.label}`, type: 'expense', role: 'cost', service: s.key });
+  }
   return rows;
 }
 

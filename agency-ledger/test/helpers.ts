@@ -4,20 +4,21 @@ import { createApp, type Config } from '../server/app.ts';
 
 export type App = ReturnType<typeof createApp>;
 
+export const testConfig: Config = {
+  appName: 'Test Ledger',
+  priceUsd: 15,
+  proPriceUsd: 35,
+  trialDays: 14,
+  paymentInstructions: 'Pay us.',
+  supportContact: '',
+  secureCookies: false,
+  allowSignup: true,
+  trustProxy: false,
+};
+
 export function setup(overrides: Partial<Config> = {}) {
   const sql = openDatabase(':memory:');
-  const app = createApp(sql, {
-    appName: 'Test Ledger',
-    priceUsd: 15,
-    proPriceUsd: 35,
-    trialDays: 14,
-    paymentInstructions: 'Pay us.',
-    supportContact: '',
-    secureCookies: false,
-    allowSignup: true,
-    trustProxy: false,
-    ...overrides,
-  });
+  const app = createApp(sql, { ...testConfig, ...overrides });
   return { sql, app };
 }
 

@@ -136,6 +136,11 @@ export async function seedDemo(
 
   function plan(): Plan {
     const roll = rand();
+    if (roll < 0.04) {
+      // A customer moves their flight: the airline's fee and fare difference, plus the agency's fee.
+      const cost = between(25, 140);
+      return { service: 'change', supplier: sup.tickets, description: `Date change, ${pick(ROUTES)}`, cost: $(cost), costCurrency: 'USD', price: $(cost + between(10, 25)), priceCurrency: 'USD', pax: 1 };
+    }
     if (roll < 0.5) {
       const pax = between(1, 3);
       const cost = between(180, 850) * pax;
@@ -185,7 +190,7 @@ export async function seedDemo(
         supplierId: p.supplier,
         description: p.description,
         passengers: paxList(p.pax),
-        reference: p.service === 'flight' ? pnr() : p.service === 'visa' ? null : `V-${between(10000, 99999)}`,
+        reference: p.service === 'flight' || p.service === 'change' ? pnr() : p.service === 'visa' ? null : `V-${between(10000, 99999)}`,
         travelDate: travel,
         returnDate: p.stay ? addDays(travel, p.stay) : p.service === 'flight' && p.description.split('→').length === 3 ? addDays(travel, between(4, 21)) : null,
         price: p.price,

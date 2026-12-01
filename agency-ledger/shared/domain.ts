@@ -43,15 +43,22 @@ export const DEFAULT_RATES: Record<Currency, number> = {
   GBP: 0.76,
 };
 
+/**
+ * What an agency sells, in the order the booking form shows them. `code` is
+ * the last two digits of the service's sales (40xx) and cost (50xx) accounts;
+ * it never changes, so a new service takes the next unused code wherever it
+ * appears in the list (and a migration gives existing companies its accounts).
+ */
 export const SERVICES = [
-  { key: 'flight', label: 'Flight tickets', short: 'Flight' },
-  { key: 'hotel', label: 'Hotels', short: 'Hotel' },
-  { key: 'visa', label: 'Visas', short: 'Visa' },
-  { key: 'umrah_hajj', label: 'Umrah & Hajj', short: 'Umrah/Hajj' },
-  { key: 'package', label: 'Tour packages', short: 'Package' },
-  { key: 'transport', label: 'Transport & transfers', short: 'Transport' },
-  { key: 'insurance', label: 'Travel insurance', short: 'Insurance' },
-  { key: 'other', label: 'Other services', short: 'Other' },
+  { key: 'flight', label: 'Flight tickets', short: 'Flight', code: '01' },
+  { key: 'change', label: 'Ticket changes', short: 'Ticket change', code: '09' },
+  { key: 'hotel', label: 'Hotels', short: 'Hotel', code: '02' },
+  { key: 'visa', label: 'Visas', short: 'Visa', code: '03' },
+  { key: 'umrah_hajj', label: 'Umrah & Hajj', short: 'Umrah/Hajj', code: '04' },
+  { key: 'package', label: 'Tour packages', short: 'Package', code: '05' },
+  { key: 'transport', label: 'Transport & transfers', short: 'Transport', code: '06' },
+  { key: 'insurance', label: 'Travel insurance', short: 'Insurance', code: '07' },
+  { key: 'other', label: 'Other services', short: 'Other', code: '08' },
 ] as const;
 
 export type Service = (typeof SERVICES)[number]['key'];

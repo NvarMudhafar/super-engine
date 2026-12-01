@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountId, assertLedgerBalanced, m, makePro, setup, signup, type Client } from './helpers.ts';
+import { openDatabase } from '../server/db.ts';
+import { createApp } from '../server/app.ts';
+import { accountId, assertLedgerBalanced, m, makePro, setup, signup, testConfig, type Client } from './helpers.ts';
 
 async function seed(c: Client) {
   await c.ok('PUT', '/api/rates', { rates: { IQD: 1500 } });
@@ -402,4 +404,49 @@ test('a sale can carry its own exchange rate, and its refund uses it too', async
   const bad = await c.post('/api/bookings', flight(s.customer, s.supplier, 500, 450, { rates: { IQD: -3 } }));
   assert.equal(bad.status, 400);
   assertLedgerBalanced(sql);
+});
+
+test('a ticket change is its own booking type, with its own sales and cost accounts', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  const s = await seed(c);
+
+  // Customer pays the airline's change fee and fare difference plus the agency's fee.
+  const { id } = await c.ok('POST', '/api/bookings', flight(s.customer, s.supplier, 95, 75, { service: 'change', description: 'Date change, EBL → IST → EBL' }));
+  const detail = await c.ok('GET', `/api/bookings/${id}`);
+  assert.equal(detail.booking.service, 'change');
+  assert.equal(detail.booking.profitBase, m(20));
+
+  const accounts = sql.all<{ code: string; name: string; role: string }>(`SELECT code, name, role FROM accounts WHERE service = 'change' ORDER BY code`).map((a) => ({ ...a }));
+  assert.deepEqual(accounts, [
+    { code: '4009', name: 'Sales – Ticket changes', role: 'revenue' },
+    { code: '5009', name: 'Cost of sales – Ticket changes', role: 'cost' },
+  ]);
+  const pnl = await c.ok('GET', '/api/reports/pnl?from=2026-11-01&to=2026-11-30');
+  assert.equal(pnl.grossProfit.base, m(20));
+  assertLedgerBalanced(sql);
+});
+
+test('companies created before ticket changes get their accounts on upgrade', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
+  try {
+    const file = join(dir, 'old.db');
+    let sql = openDatabase(file);
+    const c = await signup(createApp(sql, testConfig));
+    await c.ok('GET', '/api/me');
+    // Roll the file back to how version 3 left it: no ticket-change accounts.
+    sql.run(`DELETE FROM accounts WHERE service = 'change'`);
+    sql.run(`UPDATE meta SET value = '3' WHERE key = 'schema_version'`);
+    sql.db.close();
+
+    sql = openDatabase(file);
+    const codes = sql.all<{ code: string }>(`SELECT code FROM accounts WHERE service = 'change' ORDER BY code`).map((r) => r.code);
+    assert.deepEqual(codes, ['4009', '5009']);
+    sql.db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

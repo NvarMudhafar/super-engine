@@ -29,8 +29,16 @@ interface FormState {
   rates: Partial<Record<Currency, number>>;
 }
 
-const HINTS: Record<Service, { description: string; reference: string; travel: string; ret: string | null }> = {
+const HINTS: Record<Service, { description: string; reference: string; travel: string; ret: string | null; price?: string; cost?: string }> = {
   flight: { description: 'EBL → IST → EBL, Turkish Airlines', reference: 'PNR or ticket number', travel: 'Departure', ret: 'Return' },
+  change: {
+    description: 'Which ticket, and what changed: new date, route or name',
+    reference: 'New PNR or ticket number',
+    travel: 'New departure',
+    ret: 'New return',
+    price: 'Change fee, fare difference and your service fee.',
+    cost: 'What the airline or ticketing agent charges you for the change.',
+  },
   hotel: { description: 'Hotel name, city, room, nights', reference: 'Hotel confirmation number', travel: 'Check-in', ret: 'Check-out' },
   visa: { description: 'Country and visa type', reference: 'Application or visa number', travel: 'Travel date', ret: null },
   umrah_hajj: { description: 'Package name, hotel, departure group', reference: 'Group or contract number', travel: 'Departure', ret: 'Return' },
@@ -222,10 +230,10 @@ export function BookingFormPage({ id }: { id?: number }) {
 
         <Card title={t("Price")}>
           <div className="form-grid">
-            <Field label={t("Customer pays you")} htmlFor="bf-price">
+            <Field label={t("Customer pays you")} htmlFor="bf-price" hint={hints.price ? t(hints.price) : undefined}>
               <MoneyField id="bf-price" value={form.price} currency={form.priceCurrency} currencies={currencies} onChange={(v) => set('price', v)} onCurrency={(c) => set('priceCurrency', c)} />
             </Field>
-            <Field label={t("You pay the supplier")} htmlFor="bf-cost" hint={t("Leave at 0 if it is your own service.")}>
+            <Field label={t("You pay the supplier")} htmlFor="bf-cost" hint={t(hints.cost ?? 'Leave at 0 if it is your own service.')}>
               <MoneyField id="bf-cost" value={form.cost} currency={form.costCurrency} currencies={currencies} onChange={(v) => set('cost', v)} onCurrency={(c) => set('costCurrency', c)} />
             </Field>
             <Field label={t("Supplier")} htmlFor="bf-supplier" hint={t("Who you bought it from: ticketing agent, airline, hotel, visa office.")}>

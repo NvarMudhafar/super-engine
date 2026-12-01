@@ -857,6 +857,16 @@ export const CKB: Record<string, string> = {
   "These books have not been shared with you. Ask the owner to give you access to this page.": "ئەم حسابانە لەگەڵ تۆ هاوبەش نەکراون. داوا لە خاوەن بکە ڕێگەت بدات ئەم لاپەڕەیە بکەیتەوە.",
   "You can view these books but not change them. Ask the owner for edit access.": "دەتوانیت ئەم حسابانە ببینیت بەڵام ناتوانیت بیانگۆڕیت. داوای ڕێگەی دەستکاری لە خاوەن بکە.",
 
+  // Ticket changes
+  "Ticket change": "گۆڕینی بلیت",
+  "Ticket changes": "گۆڕینی بلیت",
+  "Which ticket, and what changed: new date, route or name": "کام بلیت، و چی گۆڕا: بەروار، ڕێگا یان ناو",
+  "New PNR or ticket number": "PNR یان ژمارەی بلیتی نوێ",
+  "New departure": "ڕۆیشتنی نوێ",
+  "New return": "گەڕانەوەی نوێ",
+  "Change fee, fare difference and your service fee.": "کرێی گۆڕین، جیاوازی نرخ و کرێی خزمەتگوزاری خۆت.",
+  "What the airline or ticketing agent charges you for the change.": "ئەوەی هێڵی ئاسمانی یان بریکاری بلیت بۆ گۆڕینەکە لێت وەردەگرێت.",
+
   // Names in the sample agency
   "FIB wallet – USD": "جزدانی FIB – USD",
   "Bank account – IQD": "حسابی بانکی – IQD",

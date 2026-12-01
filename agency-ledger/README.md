@@ -47,7 +47,7 @@ right to left, dates use the month names used in the Region ("1 کانوونی �
 
 ### Basic: the everyday app
 
-- **Bookings** in a few taps: pick the service, the customer (new ones are
+- **Bookings** in a few taps: pick the service (flight, ticket change, hotel, visa, Umrah & Hajj, package, transport, insurance or other), the customer (new ones are
   added on the spot), what the customer pays and what you pay the supplier.
   The profit appears as you type. Passenger names, PNR and travel dates sit on
   the same screen; the booking date, sales agent and notes fold away. Each
