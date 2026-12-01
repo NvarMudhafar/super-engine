@@ -54,7 +54,7 @@ export const STRONG = [
   'irbil baghdad', 'baghdad irbil', 'zaidan', 'kurdistan region s share', 'region s borders',
   'الحوار الوطني', 'أربيل وبغداد', 'بغداد وأربيل', 'أربيل و بغداد', 'بغداد و أربيل', 'أربيل بغداد',
   'بغداد أربيل', 'فائق زيدان', 'منافذ الإقليم', 'منافذ إقليم',
-  'گفتوگۆی نیشتمانی', 'دیالۆگی نیشتمانی', 'هەولێر و بەغدا', 'بەغدا و هەولێر', 'هەولێر بەغدا',
+  'گفتوگۆی نیشتمانی', 'دیالۆگی نیشتمانی', 'گفتوگۆی نیشتیمانی', 'دیالۆگی نیشتیمانی', 'هەولێر و بەغدا', 'بەغدا و هەولێر', 'هەولێر بەغدا',
   'بەغدا هەولێر', 'زەیدان',
   'diyaloga niştimanî', 'hewlêr û bexda', 'bexda û hewlêr', 'zeydan',
 ];
@@ -262,7 +262,7 @@ export const MEETING_CONTEXT = [
   'talks in baghdad', 'baghdad summit', 'four presidencies', 'heads of the four',
   'الحوار الوطني', 'الحوار', 'حوار', 'زيدان', 'اجتماع بغداد', 'الاجتماع في بغداد', 'اجتماع الرئاسات',
   'الرئاسات الأربع', 'الرئاسات الاربع',
-  'گفتوگۆی نیشتمانی', 'گفتوگۆ', 'دیالۆگ', 'زەیدان', 'کۆبوونەوەی بەغدا', 'سەرۆکایەتییە چوارەکە',
+  'گفتوگۆی نیشتمانی', 'گفتوگۆی نیشتیمانی', 'دیالۆگی نیشتیمانی', 'گفتوگۆ', 'دیالۆگ', 'زەیدان', 'کۆبوونەوەی بەغدا', 'سەرۆکایەتییە چوارەکە',
   'diyaloga niştimanî', 'diyalog', 'zeydan', 'civîna bexdayê',
   // arrivals in Baghdad on the day are about the meeting too
   'arrives in baghdad', 'arrived in baghdad', 'lands in baghdad', 'landed in baghdad',
