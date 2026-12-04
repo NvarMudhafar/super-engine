@@ -80,8 +80,14 @@ right to left, dates use the month names used in the Region ("1 کانوونی �
   office expenses, equals profit, with a breakdown by service. Plus **who owes
   what**.
 - **Invoices, receipts and statements** that print or save as PDF.
+- **Export to Excel** (Settings, for the owner and accountant): bookings,
+  customers, suppliers and every money movement as CSV files, with headers in
+  the reader's language, amounts as plain numbers and the currency beside them
+  (the journal too, on Pro). Sales agents can't export, and every export shows
+  in "Who did what".
 - **Staff** with roles, a setup checklist on the first screen, and the dollar
-  rate front and centre.
+  rate front and centre. A password the owner sets for someone is temporary:
+  they choose their own the first time they sign in.
 
 ### Pro: the accountant's tools
 
@@ -163,10 +169,16 @@ you record it:
    day after the current period ends (or today if it already has), and sets the
    plan they paid for. You can also switch an agency between Basic and Pro,
    extend a trial, or suspend an account. New agencies start on Basic.
+4. **Reset password** helps someone who is locked out, the owner included
+   (there is no email reset). Pick the person, and the app makes a temporary
+   password such as `k7mp-3xq9-hdw2`, shown to you once. Check who is asking
+   (call back on the agency's number), then send it to them. Their sessions
+   end, the old password stops working, and they choose their own the next
+   time they sign in.
 
 When a subscription lapses the agency's account becomes **read-only**: they can
-still see, print and export everything, but can't save anything new until they
-renew. Their data is never locked away or deleted.
+still see, print and export everything (Settings → Export to Excel), but can't
+save anything new until they renew. Their data is never locked away or deleted.
 
 ### Backups
 
@@ -271,6 +283,7 @@ server/
   vouchers.ts        money in, money out, expenses, transfers
   parties.ts         customers, suppliers, statements, opening balances
   reports.ts         dashboard, P&L, trial balance, sales analysis, journal
+  export.ts          the whole book as rows, for Export to Excel
   company.ts         new-company setup, chart of accounts, subscription state
   demo-seed.ts       the demo agency (npm run seed-demo and the browser demo)
   auth.ts            passwords, sessions, rate limiting
@@ -285,7 +298,7 @@ web/lib/ckb.ts       the Kurdish (Sorani) dictionary
 web/lib/labels.ts    Kurdish for text the server writes (account names, errors)
 web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups, platform admin
-test/                accounting, multi-tenant, translation and brand tests (node:test)
+test/                accounting, multi-tenant, translation, CSV and brand tests (node:test)
 ```
 
 Schema changes go in `MIGRATIONS` in `server/db.ts`: append, never edit one
@@ -346,8 +359,8 @@ Likely next steps, roughly in order of what agencies ask for first:
   Airways…) instead of typing each ticket in.
 - **Online subscription payment** through FIB or FastPay merchant APIs, so
   renewals don't need you to record them.
-- **Email**: password reset (today an owner sets a new password), sending
-  invoices and statements.
+- **Email**: password reset by email (today the owner, or you as platform
+  admin, give a temporary password), sending invoices and statements.
 - **Receivables aging** (30 / 60 / 90 days) and credit limits for corporate
   customers and sub-agents.
 - **Period closing** (lock a month once it's reported) and multiple branches.

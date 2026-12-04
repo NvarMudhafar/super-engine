@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, accountId, assertLedgerBalanced, m, setup, signup, staffSignIn } from './helpers.ts';
+import { Client, accountId, assertLedgerBalanced, m, makePro, setup, signup, staffSignIn } from './helpers.ts';
 import { addDays, today } from '../server/util.ts';
 
 async function companyWithData(c: Client) {
@@ -536,4 +536,50 @@ test('the platform admin can give a locked-out user a temporary password', async
 
   const log = sql.get<{ action: string; detail: string }>(`SELECT action, detail FROM audit_log WHERE company_id = ? AND action LIKE 'user.password_reset%'`, co);
   assert.equal(log?.action, 'user.password_reset_by_platform');
+});
+
+test('export: the whole book for owners and accountants, nothing for sales agents', async () => {
+  const { app, sql } = setup();
+  const owner = await signup(app);
+  const d = await companyWithData(owner);
+  const other = await signup(app, { company: 'Someone Else Travel' });
+  await other.ok('POST', '/api/parties', { kind: 'customer', name: 'Not yours' });
+
+  const bookings = await owner.ok('GET', '/api/export/bookings');
+  assert.equal(bookings.rows.length, 1);
+  assert.deepEqual(
+    { number: bookings.rows[0].number, customer: bookings.rows[0].customer, price: bookings.rows[0].price, cost: bookings.rows[0].cost, profitBase: bookings.rows[0].profitBase },
+    { number: 1, customer: 'Hawre', price: m(120), cost: m(90), profitBase: m(30) },
+  );
+  const customers = await owner.ok('GET', '/api/export/customers');
+  assert.deepEqual(customers.rows.map((r: any) => [r.name, r.balances]), [['Hawre', { USD: m(70) }]]);
+  const suppliers = await owner.ok('GET', '/api/export/suppliers');
+  assert.deepEqual(suppliers.rows.map((r: any) => [r.name, r.balances]), [['Qandil Travel', { USD: m(90) }]]);
+  const money = await owner.ok('GET', '/api/export/money');
+  assert.deepEqual(money.rows.map((r: any) => [r.type, r.amount, r.currency, r.party]), [['receipt', m(50), 'USD', 'Hawre']]);
+  assert.deepEqual(bookings.currencies, ['USD', 'IQD']);
+  assert.equal(bookings.baseCurrency, 'USD');
+  assert.equal((await owner.get('/api/export/everything')).status, 404);
+
+  // The journal is a Pro tool.
+  assert.equal((await owner.get('/api/export/journal')).status, 403);
+  await makePro(sql, owner);
+  const journal = await owner.ok('GET', '/api/export/journal');
+  const sum = (cur: string) => journal.rows.filter((r: any) => r.currency === cur).reduce((s: number, r: any) => s + r.amount, 0);
+  assert.equal(sum('USD'), 0, 'the exported lines balance');
+
+  // Sales agents can't take the customer list.
+  await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', password: 'agent password 1', role: 'agent' });
+  const agent = await staffSignIn(app, 'shilan@example.com', 'agent password 1');
+  for (const name of ['bookings', 'customers', 'suppliers', 'money', 'journal']) {
+    assert.equal((await agent.get(`/api/export/${name}`)).status, 403, name);
+  }
+
+  // A lapsed account can still take its data out, and every export is logged.
+  const me = await owner.ok('GET', '/api/me');
+  sql.run(`UPDATE companies SET trial_ends_at = ? WHERE id = ?`, addDays(today(), -1), me.company.id);
+  await owner.ok('GET', '/api/export/customers');
+  const logged = sql.all<{ detail: string }>(`SELECT detail FROM audit_log WHERE company_id = ? AND action = 'data.exported' ORDER BY id`, me.company.id);
+  assert.deepEqual(logged.map((r) => r.detail.split(':')[0]), ['bookings', 'customers', 'suppliers', 'money', 'journal', 'customers']);
+  void d;
 });

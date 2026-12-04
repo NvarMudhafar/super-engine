@@ -24,7 +24,7 @@ interface Entry {
   lines: { code: string; account: string; party: string | null; currency: Currency; debit: number; credit: number; memo: string | null }[];
 }
 
-const KINDS: Record<string, string> = {
+export const ENTRY_KINDS: Record<string, string> = {
   booking: 'Booking',
   refund: 'Refund',
   receipt: 'Money received',
@@ -79,7 +79,7 @@ function Journal() {
           <label htmlFor="j-kind">{t("Kind")}</label>
           <select id="j-kind" className="select" value={kind} onChange={(e) => setQuery({ kind: e.target.value || null })}>
             <option value="">{t("All")}</option>
-            {Object.entries(KINDS).map(([k, label]) => (
+            {Object.entries(ENTRY_KINDS).map(([k, label]) => (
               <option key={k} value={k}>
                 {t(label)}
               </option>
@@ -103,7 +103,7 @@ function Journal() {
                 <span className="row" style={{ fontSize: 14 }}>
                   <span>J-{e.number}</span>
                   <span className="muted" style={{ fontWeight: 400 }}>
-                    {date(e.date)} · {t(KINDS[e.kind] ?? e.kind)}
+                    {date(e.date)} · {t(ENTRY_KINDS[e.kind] ?? e.kind)}
                   </span>
                   {e.ref && e.link && <Link to={e.link}>{e.ref}</Link>}
                   {e.reversedById && <Badge tone="warn">{t("Reversed")}</Badge>}

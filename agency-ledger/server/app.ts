@@ -62,6 +62,7 @@ import {
   type SalesGroup,
 } from './reports.ts';
 import { companyRates, getAccount, type Ctx } from './ledger.ts';
+import { EXPORTS, exportRows, type ExportName } from './export.ts';
 
 export interface Config {
   appName: string;
@@ -945,6 +946,21 @@ export function createApp(sql: Sql, config: Config) {
     const id = reverseManualEntry(sql, ctxOf(c), idParam(c));
     audit(sql, c.get('user').company_id, c.get('user').id, 'journal.reversed', `entry ${c.req.param('id')}`);
     return c.json({ id }, 201);
+  });
+
+  /* ------------------------------------------------------------- export */
+
+  // Everything, for Excel. Only people who can see the books, so a sales agent
+  // can't take the customer list; every export shows in "Who did what".
+  app.get('/api/export/:name', (c) => {
+    need(c, 'finance.view');
+    const name = c.req.param('name') as ExportName;
+    if (!EXPORTS.includes(name)) throw notFound();
+    if (name === 'journal') needPro(c);
+    const co = c.get('company');
+    const rows = exportRows(sql, co.id, name);
+    audit(sql, co.id, c.get('user').id, 'data.exported', `${name}: ${rows.length} rows`);
+    return c.json({ rows, baseCurrency: co.base_currency, currencies: JSON.parse(co.currencies) as Currency[] });
   });
 
   /* ------------------------------------------------------------ billing */

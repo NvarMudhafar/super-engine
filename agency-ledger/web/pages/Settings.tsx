@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENCIES, CURRENCY_CODES, MONEY_KINDS, ROLE_LABELS, ROLES, type Currency, type MoneyKind, type Role } from '../../shared/domain.ts';
 import { patch, post, put, useQuery } from '../lib/api.ts';
 import { dateTime, money, rateText } from '../lib/format.ts';
@@ -8,8 +8,9 @@ import type { Account, UserRow } from '../lib/types.ts';
 import { Badge, Card, ErrorNote, Field, FormModal, Icon, Loading, Page } from '../components/ui.tsx';
 import { accountName } from '../lib/labels.ts';
 import { t } from '../lib/i18n.tsx';
+import { ExportSettings } from './Export.tsx';
 
-type Tab = 'company' | 'rates' | 'accounts' | 'users' | 'activity' | 'me';
+type Tab = 'company' | 'rates' | 'accounts' | 'users' | 'activity' | 'export' | 'me';
 
 export function SettingsPage() {
   const { can } = useSession();
@@ -20,10 +21,15 @@ export function SettingsPage() {
     { key: 'accounts', label: t("Cash boxes & expense types"), show: can('settings.manage') },
     { key: 'users', label: t("Staff"), show: can('users.manage') },
     { key: 'activity', label: t("Who did what"), show: can('users.manage') },
+    { key: 'export', label: t("Export to Excel"), show: can('finance.view') },
     { key: 'me', label: t("My account"), show: true },
   ];
   const visible = tabs.filter((tb) => tb.show);
   const tab = visible.find((tb) => tb.key === query.get('tab'))?.key ?? visible[0].key;
+  // On a phone the tabs scroll sideways: keep the open one in view.
+  useEffect(() => {
+    document.querySelector('.tabs .on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
   return (
     <Page title={t("Settings")}>
       <div className="tabs" role="tablist">
@@ -38,6 +44,7 @@ export function SettingsPage() {
       {tab === 'accounts' && <AccountsSettings />}
       {tab === 'users' && <UsersSettings />}
       {tab === 'activity' && <Activity />}
+      {tab === 'export' && <ExportSettings />}
       {tab === 'me' && <MyAccount />}
     </Page>
   );

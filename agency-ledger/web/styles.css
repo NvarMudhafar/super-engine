@@ -1634,6 +1634,14 @@ a.list-item:hover {
   height: 36px;
 }
 
+/* Settings → Export to Excel */
+.export-item {
+  flex-wrap: wrap;
+}
+.export-item .btn {
+  flex: none;
+}
+
 /* ------------------------------------------------------- language switch */
 
 .lang-switch button {
