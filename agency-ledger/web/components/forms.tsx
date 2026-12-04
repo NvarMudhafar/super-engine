@@ -545,7 +545,7 @@ export function RefundForm({
             </div>
           ) : (
             <p className="hint full" style={{ margin: 0 }}>
-              {t("The accountant hands the money back to the customer. It shows on their home screen until it is paid.")}
+              {t("The accountant hands the money back to the customer. It waits on the accountant’s home screen until it is paid.")}
             </p>
           ))}
         <Field label={t("Date")} htmlFor="r-date">

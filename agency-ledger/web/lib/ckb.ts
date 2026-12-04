@@ -876,7 +876,7 @@ export const CKB: Record<string, string> = {
   "What the airline or ticketing agent refunds, after their penalty.": "ئەوەی هێڵی ئاسمانی یان بریکاری بلیت دەیگەڕێنێتەوە، دوای سزاکەیان.",
   "You keep {amount} from this refund.": "{amount} لەم گەڕاندنەوەیە بۆ خۆت دەمێنێتەوە.",
   "This refund costs you {amount}: you give back more than the supplier returns.": "ئەم گەڕاندنەوەیە بڕی {amount} لەسەرت دەکەوێت: زیاتر لەوەی دابینکەر دەیگەڕێنێتەوە دەیدەیتەوە.",
-  "The accountant hands the money back to the customer. It shows on their home screen until it is paid.": "ژمێریار پارەکە دەداتەوە بە کڕیار. تا دەدرێتەوە لە لاپەڕەی سەرەکی ژمێریار دەردەکەوێت.",
+  "The accountant hands the money back to the customer. It waits on the accountant’s home screen until it is paid.": "ژمێریار پارەکە دەداتەوە بە کڕیار. تا دەدرێتەوە لە لاپەڕەی سەرەکی ژمێریار دەردەکەوێت.",
   "Refund recorded. The accountant hands back the money.": "گەڕاندنەوەکە تۆمار کرا. ژمێریار پارەکە دەداتەوە.",
   "You kept": "بۆ خۆت مایەوە",
   "Customers you owe": "ئەو کڕیارانەی قەرزاریانیت",

@@ -21,7 +21,7 @@ export function BookingPage({ id }: { id: number }) {
   useEffect(() => {
     if (!askedRefund.current || !q.data) return;
     askedRefund.current = false;
-    if (q.data.booking.status === 'active' && can('bookings.manage')) setModal('refund');
+    if (q.data.booking.status === 'active' && can('bookings.refund')) setModal('refund');
   }, [q.data, can]);
 
   if (q.error && !q.data) return <ErrorNote error={q.error} />;
