@@ -175,7 +175,7 @@ function needPro(c: C) {
  * Staff without finance access (sales agents) never receive cost, profit or
  * supplier balances from the API — hiding them in the UI alone would not be enough.
  */
-const COST_FIELDS = ['cost', 'costCurrency', 'refundedCost', 'profitBase'] as const;
+const COST_FIELDS = ['cost', 'refundedCost', 'profitBase'] as const;
 function withoutCosts<T extends object>(row: T): Omit<T, (typeof COST_FIELDS)[number]> {
   const copy = { ...row } as Record<string, unknown>;
   for (const f of COST_FIELDS) delete copy[f];
@@ -773,7 +773,8 @@ export function createApp(sql: Sql, config: Config) {
   });
 
   app.post('/api/bookings/:id/refunds', async (c) => {
-    need(c, 'bookings.manage');
+    // Sales agents record refunds; only someone with cash access hands the money back.
+    need(c, 'bookings.refund');
     const input = S.parse(S.refundInput, await body(c));
     const id = idParam(c);
     if (input.payBackFrom) need(c, 'cash.write');

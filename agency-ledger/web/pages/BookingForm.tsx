@@ -284,7 +284,7 @@ function SaleForm({ id }: { id?: number }) {
     >
       <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
         <Card title={t("What did you sell?")}>
-          <TypePicker selected={form.service} onPick={(s) => set('service', s)} refund={!id && can('bookings.manage')} />
+          <TypePicker selected={form.service} onPick={(s) => set('service', s)} refund={!id && can('bookings.refund')} />
           <div className="form-grid" style={{ marginTop: 16 }}>
             <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
               <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />

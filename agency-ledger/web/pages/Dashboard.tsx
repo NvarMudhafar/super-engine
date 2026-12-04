@@ -4,7 +4,7 @@ import { useQuery } from '../lib/api.ts';
 import { balancesText, date, money, monthName, type Balances } from '../lib/format.ts';
 import { Link, navigate } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
-import { VoucherForm } from '../components/forms.tsx';
+import { VoucherForm, type VoucherPreset } from '../components/forms.tsx';
 import { Badge, Card, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { accountName } from '../lib/labels.ts';
 import { t, tn, tp } from '../lib/i18n.tsx';
@@ -59,12 +59,14 @@ interface DashboardData {
   cashBase?: number;
   salesByService?: { service: string; n: number; salesBase: number; profitBase: number }[];
   topDebtors?: { id: number; name: string; balances: Balances; value: number }[];
+  customersOwed?: { id: number; name: string; balances: Balances; value: number }[];
 }
 
 export function Dashboard() {
   const { me, can } = useSession();
   const q = useQuery<DashboardData>('/dashboard');
   const [voucher, setVoucher] = useState<VoucherType | null>(null);
+  const [giveBack, setGiveBack] = useState<VoucherPreset | null>(null);
   const d = q.data;
   const base = me.company.baseCurrency;
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Baghdad' }).format(new Date()));
@@ -164,6 +166,30 @@ export function Dashboard() {
           )}
 
           {d.thisMonth ? <FinanceTiles d={d} base={base} /> : <AgentTiles d={d} />}
+
+          {can('cash.write') && d.customersOwed && d.customersOwed.length > 0 && (
+            <Card title={t("Customers you owe")} flush>
+              <p className="muted small" style={{ margin: '0 16px 8px' }}>
+                {t("Usually after a refund. Give it back, or keep it for their next booking.")}
+              </p>
+              <div className="list">
+                {d.customersOwed.map((p) => {
+                  const [cur, amount] = Object.entries(p.balances)[0] as [Currency, number];
+                  return (
+                    <div key={p.id} className="list-item">
+                      <span style={{ flex: 1 }}>
+                        <Link to={`/customers/${p.id}`}>{p.name}</Link>
+                      </span>
+                      <span className="num">{balancesText(p.balances)}</span>
+                      <button className="btn sm" onClick={() => setGiveBack({ partyKind: 'customer', partyId: p.id, currency: cur, amount })}>
+                        {t("Give back")}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
 
           {d.salesByService && d.moneyAccounts && (
             <div className="grid-2">
@@ -267,6 +293,14 @@ export function Dashboard() {
         <VoucherForm
           type={voucher}
           onClose={() => setVoucher(null)}
+          onSaved={() => q.reload()}
+        />
+      )}
+      {giveBack && (
+        <VoucherForm
+          type="payment"
+          preset={giveBack}
+          onClose={() => setGiveBack(null)}
           onSaved={() => q.reload()}
         />
       )}

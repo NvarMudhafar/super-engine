@@ -92,6 +92,12 @@ function SimpleProfit() {
                 <span>{t("Profit on sales")}</span>
                 <span className={`num ${d.grossProfit.base < 0 ? 'neg' : ''}`}>{money(d.grossProfit.base, cur)}</span>
               </div>
+              {d.refundsKept !== 0 && (
+                <div className="sum-row sub">
+                  <span>{d.refundsKept > 0 ? t("Includes what you kept from refunds") : t("Includes what refunds cost you")}</span>
+                  <span className="num">{money(Math.abs(d.refundsKept), cur)}</span>
+                </div>
+              )}
               <div className="sum-row">
                 <span>{t("Office expenses")}</span>
                 <span className="num">−{money(d.expenses.total.base, cur)}</span>
@@ -196,6 +202,8 @@ interface Pnl {
   operatingProfit: { byCurrency: Balances; base: number };
   exchangeResult: number;
   netProfit: number;
+  /** Base-currency amount refunds left with the agency (already in the figures above). */
+  refundsKept: number;
 }
 
 function ProfitAndLoss() {

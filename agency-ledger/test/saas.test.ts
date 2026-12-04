@@ -127,7 +127,8 @@ test('sales agents can sell and take payments, but not see the books', async () 
   // Costs, margins and supplier balances never leave the server for them.
   const list = await agent.ok('GET', '/api/bookings');
   assert.equal(list.rows.length, 1);
-  for (const field of ['cost', 'costCurrency', 'refundedCost', 'profitBase']) {
+  // (The currency the supplier is paid in is shown, so agents can enter a supplier's refund.)
+  for (const field of ['cost', 'refundedCost', 'profitBase']) {
     assert.ok(!(field in list.rows[0]), `list row leaks ${field}`);
     assert.ok(!(field in booking.booking), `booking detail leaks ${field}`);
   }
@@ -430,4 +431,45 @@ test('agents see only the payments they took, with today’s total for handing o
   // The owner still sees every payment the agency took.
   assert.equal((await owner.ok('GET', '/api/vouchers')).count, 3);
   assert.deepEqual((await owner.ok('GET', '/api/dashboard')).myTakingsToday, { USD: m(50) });
+});
+
+test('sales agents record refunds; the cash goes back through someone with cash access', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', password: 'agent password 1', role: 'agent' });
+  const agent = new Client(app);
+  await agent.ok('POST', '/api/auth/login', { email: 'shilan@example.com', password: 'agent password 1' });
+  const d = await companyWithData(agent); // a $120 visa costing $90; $50 paid
+  await agent.ok('POST', '/api/vouchers', { type: 'receipt', date: today(), moneyAccountId: d.cash, amount: m(70), partyId: d.customer });
+
+  // The visa is refused: the supplier returns all $90, the customer gets $80 back.
+  const handBack = await agent.req('POST', `/api/bookings/${d.booking}/refunds`, {
+    date: today(),
+    customerAmount: m(80),
+    supplierAmount: m(90),
+    note: 'Visa refused',
+    payBackFrom: d.cash,
+  });
+  assert.equal(handBack.status, 403, 'agents cannot hand back cash');
+  await agent.ok('POST', `/api/bookings/${d.booking}/refunds`, { date: today(), customerAmount: m(80), supplierAmount: m(90), note: 'Visa refused' });
+
+  // The agent still sees no costs.
+  const seen = await agent.ok('GET', `/api/bookings/${d.booking}`);
+  assert.equal(seen.booking.cost, undefined);
+  assert.equal(seen.refunds[0].supplierAmount, undefined);
+  assert.equal(seen.booking.costCurrency, 'USD');
+
+  // The owner's home screen shows the $80 to give back; paying it clears the list.
+  const dash = await owner.ok('GET', '/api/dashboard');
+  assert.deepEqual(
+    dash.customersOwed.map((p: any) => [p.name, p.balances]),
+    [['Hawre', { USD: m(80) }]],
+  );
+  await owner.ok('POST', '/api/vouchers', { type: 'payment', date: today(), moneyAccountId: d.cash, amount: m(80), partyId: d.customer });
+  assert.deepEqual((await owner.ok('GET', '/api/dashboard')).customersOwed, []);
+  const booking = await owner.ok('GET', `/api/bookings/${d.booking}`);
+  assert.equal(booking.booking.profitBase, m(40)); // $30 on the sale + $10 kept from the refund
+
+  // Agents' dashboards never list it.
+  assert.equal((await agent.ok('GET', '/api/dashboard')).customersOwed, undefined);
 });

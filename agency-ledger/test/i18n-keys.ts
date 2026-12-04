@@ -51,6 +51,7 @@ export function collectKeys(): Set<string> {
     }
     // Lists of labels translated where they are shown: `label: 'Home'`, `receipt: 'Customer paid'`
     for (const m of src.matchAll(/\b\w+:\s*'([A-Z][^'\n]*[a-z][^'\n]*)'/g)) add(m[1]);
+    for (const m of src.matchAll(/\b\w+:\s*"([A-Z][^"\n]*[a-z][^"\n]*)"/g)) add(m[1]);
     // Arrays of sentences (the sign-up pitch)
     for (const m of src.matchAll(/^\s*'([A-Z][^'\n]*\s[^'\n]*)',?$/gm)) add(m[1]);
     // Labels picked in one line: ['They bought', 'They paid', 'They owe']

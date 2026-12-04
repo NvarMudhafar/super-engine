@@ -5,7 +5,7 @@ import { date, dateTime, money, usdRate } from '../lib/format.ts';
 import { Link, PrintLink, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
-import { RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
+import { refundKept, RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
 import { Badge, Card, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { accountName, memoText } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
@@ -73,11 +73,13 @@ export function BookingPage({ id }: { id: number }) {
               {t("Edit")}
             </Link>
           )}
+          {active && can('bookings.refund') && (
+            <button className="btn" onClick={() => setModal('refund')}>
+              {t("Refund")}
+            </button>
+          )}
           {active && can('bookings.manage') && (
             <>
-              <button className="btn" onClick={() => setModal('refund')}>
-                {t("Refund")}
-              </button>
               <button className="btn danger" onClick={() => setModal('void')}>
                 {t("Delete")}
               </button>
@@ -198,6 +200,7 @@ export function BookingPage({ id }: { id: number }) {
                     <th>{t("Note")}</th>
                     <th className="num">{t("To customer")}</th>
                     {finance && <th className="num">{t("From supplier")}</th>}
+                    {finance && <th className="num">{t("You kept")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -207,6 +210,14 @@ export function BookingPage({ id }: { id: number }) {
                       <td>{r.note ?? '—'}</td>
                       <td className="num">{money(r.customerAmount, b.priceCurrency)}</td>
                       {finance && <td className="num">{money(r.supplierAmount, b.costCurrency)}</td>}
+                      {finance && (
+                        <td className="num">
+                          {(() => {
+                            const kept = refundKept(r, b.priceCurrency, b.costCurrency, me.company.baseCurrency, { ...me.rates, ...(b.rates ?? {}) });
+                            return kept ? money(kept.value, kept.cur) : '—';
+                          })()}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -301,7 +312,7 @@ export function BookingPage({ id }: { id: number }) {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            toast(t("Refund recorded"));
+            toast(can('cash.write') ? t("Refund recorded") : t("Refund recorded. The accountant hands back the money."));
             q.reload();
           }}
         />
@@ -313,7 +324,7 @@ export function BookingPage({ id }: { id: number }) {
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);
-            toast(`B-${b.number} deleted`);
+            toast(t('{ref} deleted', { ref: `B-${b.number}` }));
             q.reload();
           }}
         />

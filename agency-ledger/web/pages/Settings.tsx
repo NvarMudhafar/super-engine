@@ -406,7 +406,7 @@ function SimpleNameForm({ title, initial = '', onClose, onSubmit }: { title: str
 const ROLE_HELP: Record<Role, string> = {
   owner: 'Everything, including users, company details and the subscription.',
   accountant: 'All bookings, money and reports. Cannot manage users or the subscription.',
-  agent: "Creates bookings and takes customer payments. Can't see reports, cash balances or costs.",
+  agent: 'Creates bookings, takes customer payments and records refunds. Can’t see reports, cash balances or costs.',
 };
 
 function UsersSettings() {

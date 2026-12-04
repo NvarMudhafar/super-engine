@@ -450,3 +450,28 @@ test('companies created before ticket changes get their accounts on upgrade', as
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a refund can leave money with the agency: the supplier gives back more than the customer gets', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  const s = await seed(c);
+  const { id } = await c.ok('POST', '/api/bookings', flight(s.customer, s.supplier, 500, 450));
+
+  // The airline refunds $100; the agency passes $75 on to the customer.
+  await c.ok('POST', `/api/bookings/${id}/refunds`, { date: '2026-11-03', customerAmount: m(75), supplierAmount: m(100), note: 'Cancelled' });
+  const detail = await c.ok('GET', `/api/bookings/${id}`);
+  assert.equal(detail.booking.profitBase, m(75)); // 50 on the sale + 25 kept from the refund
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.customer}`)).balances, { USD: m(425) });
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.supplier}`)).balances, { USD: m(350) });
+
+  const pnl = await c.ok('GET', '/api/reports/pnl?from=2026-11-01&to=2026-11-30');
+  assert.equal(pnl.grossProfit.base, m(75));
+  assert.equal(pnl.refundsKept, m(25));
+  assertLedgerBalanced(sql);
+
+  // Deleting the booking takes the refund's profit out too.
+  await c.ok('POST', `/api/bookings/${id}/void`, { reason: 'entered twice' });
+  const after = await c.ok('GET', '/api/reports/pnl?from=2026-11-01&to=2026-11-30');
+  assert.equal(after.refundsKept, 0);
+  assert.equal(after.grossProfit.base, 0);
+});

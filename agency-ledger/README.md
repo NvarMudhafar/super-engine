@@ -59,11 +59,16 @@ right to left, dates use the month names used in the Region ("1 کانوونی �
 - **Customer paid**: the form already knows what the customer owes and in which
   currency. If a dollar ticket is paid in dinars, it asks only for the rate
   ("1 USD = 1,460 IQD") and shows "219,000 IQD pays off $150.00".
-- **Refunds** for cancelled trips: what goes back to the customer, what the
-  supplier gives back, and optionally hand the customer their money in the same
-  step. The new profit on the booking is shown before saving. Start one from the
-  booking, or pick **Refund** on the new-booking screen and find the booking by
-  passenger, PNR, customer or B-number.
+- **Refunds** for cancelled trips: what the supplier gives back and what goes
+  back to the customer. When the supplier returns more than the customer gets
+  (the agency keeps a refund fee, or its penalty is lower than the one it
+  charges), the form shows "You keep $25 from this refund", the booking's
+  profit grows by that much, and the profit report shows how much of the
+  month's profit came from refunds. Start one from the booking, or pick
+  **Refund** on the new-booking screen and find the booking by passenger, PNR,
+  customer or B-number. Sales agents record refunds too; whoever handles cash
+  hands the money back, from **Customers you owe** on their home screen (or in
+  the same step, when they record the refund themselves).
 - **Delete** for anything entered by mistake. It comes out of every balance
   and report, and a crossed-out copy stays in the history.
 - **Customers and suppliers** with what they owe in each currency, and
@@ -95,8 +100,9 @@ right to left, dates use the month names used in the Region ("1 کانوونی �
 | Create bookings, customers, suppliers | ✓ | ✓ | ✓ |
 | Take payments from customers | ✓ | ✓ | ✓ |
 | See costs, profit, supplier balances, cash balances | ✓ | ✓ | — |
-| Edit, refund, delete bookings | ✓ | ✓ | — |
-| Pay suppliers, expenses, transfers | ✓ | ✓ | — |
+| Record refunds | ✓ | ✓ | ✓ |
+| Edit, delete bookings | ✓ | ✓ | — |
+| Pay suppliers, expenses, transfers; hand refunds back in cash | ✓ | ✓ | — |
 | Reports and starting balances | ✓ | ✓ | — |
 | Accountant tools (Pro plan only) | ✓ | ✓ | — |
 | Exchange rates, accounts, categories | ✓ | ✓ | — |

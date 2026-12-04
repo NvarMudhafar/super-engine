@@ -219,6 +219,16 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
     .filter((d) => d.value > 0)
     .sort((a, b) => b.value - a.value)
     .slice(0, 6);
+  // Customers the agency owes money to: usually after a refund, sometimes an advance.
+  const customersOwed = [...debtors.values()]
+    .map((d) => {
+      const owed: ByCurrency = {};
+      for (const [cur, v] of Object.entries(d.balances) as [Currency, number][]) if (v < 0) owed[cur] = -v;
+      return { id: d.id, name: d.name, balances: owed, value: safeValue(owed, base, rates) ?? 0 };
+    })
+    .filter((d) => Object.keys(d.balances).length > 0)
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 8);
 
   const counts = sql.get<{ month: number; today: number }>(
     `SELECT SUM(date >= ?) AS month, SUM(date = ?) AS today FROM bookings
@@ -252,6 +262,7 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
     cashBase,
     salesByService: byService,
     topDebtors,
+    customersOwed,
   };
 }
 
@@ -325,6 +336,21 @@ export function profitAndLoss(sql: Sql, companyId: number, from: string, to: str
     byCurrency: minus(grossProfit.byCurrency, expenses.total.byCurrency),
     base: grossProfit.base - expenses.total.base,
   };
+  // What refunds left with the agency: the supplier gave back more than the
+  // customer got back (both at the sale's rate). Already inside the figures
+  // above; reported on its own so the owner can see it.
+  const refundsKept =
+    sql.get<{ kept: number | null }>(
+      `SELECT -SUM(l.base_amount) AS kept
+         FROM journal_lines l
+         JOIN journal_entries e ON e.id = l.entry_id
+         JOIN accounts a ON a.id = l.account_id
+        WHERE e.company_id = ? AND e.kind = 'refund' AND e.reversed_by_id IS NULL
+          AND e.date >= ? AND e.date <= ? AND a.role IN ('revenue', 'cost')`,
+      companyId,
+      from,
+      to,
+    )?.kept ?? 0;
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   return {
     from,
@@ -338,6 +364,7 @@ export function profitAndLoss(sql: Sql, companyId: number, from: string, to: str
     operatingProfit,
     exchangeResult: fxBase,
     netProfit: operatingProfit.base + fxBase,
+    refundsKept,
   };
 }
 

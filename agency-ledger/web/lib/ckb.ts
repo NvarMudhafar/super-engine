@@ -871,6 +871,22 @@ export const CKB: Record<string, string> = {
   "Which booking is being refunded?": "پارەی کام حجز دەگەڕێنرێتەوە؟",
   "A refund goes against the original booking, so the customer’s balance and your profit stay right.": "گەڕاندنەوەی پارە لەسەر حجزە سەرەکییەکە تۆمار دەکرێت، بۆیە باڵانسی کڕیار و قازانجەکەت دروست دەمێننەوە.",
 
+  // Profit on refunds, and refunds by sales agents
+  "For a cancelled trip: enter what the supplier gives back to you and what you give back to the customer. Whatever you keep is your profit.": "بۆ گەشتێکی هەڵوەشاوە: ئەوە بنووسە کە دابینکەر بۆت دەگەڕێنێتەوە و ئەوەی تۆ بۆ کڕیار دەگەڕێنیتەوە. هەرچی بۆ خۆت دەمێنێتەوە قازانجی تۆیە.",
+  "What the airline or ticketing agent refunds, after their penalty.": "ئەوەی هێڵی ئاسمانی یان بریکاری بلیت دەیگەڕێنێتەوە، دوای سزاکەیان.",
+  "You keep {amount} from this refund.": "{amount} لەم گەڕاندنەوەیە بۆ خۆت دەمێنێتەوە.",
+  "This refund costs you {amount}: you give back more than the supplier returns.": "ئەم گەڕاندنەوەیە بڕی {amount} لەسەرت دەکەوێت: زیاتر لەوەی دابینکەر دەیگەڕێنێتەوە دەیدەیتەوە.",
+  "The accountant hands the money back to the customer. It shows on their home screen until it is paid.": "ژمێریار پارەکە دەداتەوە بە کڕیار. تا دەدرێتەوە لە لاپەڕەی سەرەکی ژمێریار دەردەکەوێت.",
+  "Refund recorded. The accountant hands back the money.": "گەڕاندنەوەکە تۆمار کرا. ژمێریار پارەکە دەداتەوە.",
+  "You kept": "بۆ خۆت مایەوە",
+  "Customers you owe": "ئەو کڕیارانەی قەرزاریانیت",
+  "Usually after a refund. Give it back, or keep it for their next booking.": "زۆربەی جار دوای گەڕاندنەوەی پارە. بیدەرەوە، یان بۆ حجزی داهاتوویان بیهێڵەرەوە.",
+  "Give back": "دانەوە",
+  "Includes what you kept from refunds": "لەگەڵ ئەوەی لە گەڕاندنەوەکان بۆت مایەوە",
+  "Includes what refunds cost you": "لەگەڵ ئەوەی گەڕاندنەوەکان لەسەرت کەوتن",
+  "Creates bookings, takes customer payments and records refunds. Can’t see reports, cash balances or costs.": "حجز دروست دەکات، پارە لە کڕیار وەردەگرێت و گەڕاندنەوەی پارە تۆمار دەکات. ناتوانێت ڕاپۆرت، باڵانسی قاسە یان تێچوو ببینێت.",
+  "{ref} deleted": "{ref} سڕایەوە",
+
   // Names in the sample agency
   "FIB wallet – USD": "جزدانی FIB – USD",
   "Bank account – IQD": "حسابی بانکی – IQD",

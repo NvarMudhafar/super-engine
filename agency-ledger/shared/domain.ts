@@ -134,7 +134,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export const PERMISSIONS = [
   'bookings.write', // create bookings
-  'bookings.manage', // edit, refund and void bookings
+  'bookings.manage', // edit and void bookings
+  'bookings.refund', // record a refund on a booking (handing back cash needs cash.write)
   'parties.write', // add and edit customers and suppliers
   'receipts.write', // take money in from customers
   'cash.write', // pay suppliers, record expenses, move money between accounts
@@ -149,7 +150,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   owner: PERMISSIONS,
   accountant: PERMISSIONS.filter((p) => p !== 'users.manage' && p !== 'company.manage'),
-  agent: ['bookings.write', 'parties.write', 'receipts.write'],
+  agent: ['bookings.write', 'bookings.refund', 'parties.write', 'receipts.write'],
 };
 
 export function can(role: Role, permission: Permission): boolean {
