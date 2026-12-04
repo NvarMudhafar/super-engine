@@ -131,7 +131,7 @@ export function PrintBooking({ id }: { id: number }) {
           ))}
         </tbody>
         <tfoot>
-          <tr>
+          <tr className="print-total-row">
             <td style={{ textAlign: 'end' }}>{t("Total")}</td>
             <td className="num" style={{ fontSize: 16 }}>
               {money(due, b.priceCurrency)}
@@ -178,7 +178,7 @@ export function PrintVoucher({ id }: { id: number }) {
             </Row>
           )}
           {v.type === 'expense' && <Row label={t("For")}>{accountName(v.counterAccountName ?? '')}</Row>}
-          <Row label={t("Amount")}>
+          <Row label={t("Amount")} total>
             <strong style={{ fontSize: 20 }}>{money(v.amount, v.currency)}</strong>
           </Row>
           {cross && (
@@ -206,10 +206,10 @@ export function PrintVoucher({ id }: { id: number }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, total, children }: { label: string; total?: boolean; children: ReactNode }) {
   return (
-    <tr>
-      <td style={{ width: 170, color: 'var(--folio-ink-muted)' }}>{label}</td>
+    <tr className={total ? 'print-total-row' : undefined}>
+      <td style={{ width: 170, color: total ? undefined : 'var(--folio-ink-muted)' }}>{label}</td>
       <td>{children}</td>
     </tr>
   );
@@ -252,10 +252,10 @@ export function PrintStatement({ id }: { id: number }) {
               <StatementTable section={s} kind={party.kind} from={from} print />
             </div>
           ))}
-          <p style={{ fontWeight: 650 }}>
-            {party.kind === 'customer' ? t('Balance due from {name}:', { name: party.name }) : t('Balance due to {name}:', { name: party.name })}{' '}
-            {sections.map((s) => money(s.closing, s.currency)).join(' · ')}
-          </p>
+          <div className="print-total">
+            <span>{party.kind === 'customer' ? t('Balance due from {name}:', { name: party.name }) : t('Balance due to {name}:', { name: party.name })}</span>
+            <strong className="num">{sections.map((s) => money(s.closing, s.currency)).join(' · ')}</strong>
+          </div>
         </div>
       )}
     </PrintFrame>

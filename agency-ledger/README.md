@@ -326,9 +326,10 @@ invent colours.
 - Manrope for Latin text and every number (tabular figures), Noto Kufi Arabic
   for Kurdish, drawn 10% smaller (`size-adjust`) with tall lines. Digits stay
   Western in both languages. Inputs are 16 px so phones don't zoom.
-- Invoices and statements lead with the agency's own name. Folio adds the
-  folded corner (top-right, also in Kurdish) and "Made with Folio" at the foot,
-  and they never show cost or profit. They print light even in dark mode.
+- Invoices, receipts and statements lead with the agency's own name. Folio
+  adds the folded corner (top-right, also in Kurdish), the final total on a
+  soft apricot fill under a thin apricot rule, and "Made with Folio" at the
+  foot. They never show cost or profit, and print light even in dark mode.
 - App icons and the manifest are in `public/`, copied byte for byte from
   `brand-kit/app-icons/`.
 

@@ -1300,6 +1300,31 @@ a.list-item:hover {
   font-weight: 700;
   text-align: end;
 }
+/* The final total of each document: a soft apricot fill under a thin
+   apricot rule, echoing the fold at the top. Text stays Deep: apricot is
+   never text. Printed even with "background graphics" off. */
+.print-page .table tr.print-total-row td,
+.print-total {
+  background: var(--folio-apricot-100);
+  border-top: 2px solid var(--folio-apricot);
+  border-bottom: none;
+  color: var(--folio-ink);
+  font-weight: 700;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.print-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 12px;
+  font-size: 15px;
+}
+.print-total strong {
+  font-size: 16px;
+}
 .print-credit {
   margin-top: 40px;
   padding-top: 10px;
