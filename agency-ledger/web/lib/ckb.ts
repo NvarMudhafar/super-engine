@@ -867,6 +867,10 @@ export const CKB: Record<string, string> = {
   "Change fee, fare difference and your service fee.": "کرێی گۆڕین، جیاوازی نرخ و کرێی خزمەتگوزاری خۆت.",
   "What the airline or ticketing agent charges you for the change.": "ئەوەی هێڵی ئاسمانی یان بریکاری بلیت بۆ گۆڕینەکە لێت وەردەگرێت.",
 
+  // Refund from the new-booking screen
+  "Which booking is being refunded?": "پارەی کام حجز دەگەڕێنرێتەوە؟",
+  "A refund goes against the original booking, so the customer’s balance and your profit stay right.": "گەڕاندنەوەی پارە لەسەر حجزە سەرەکییەکە تۆمار دەکرێت، بۆیە باڵانسی کڕیار و قازانجەکەت دروست دەمێننەوە.",
+
   // Names in the sample agency
   "FIB wallet – USD": "جزدانی FIB – USD",
   "Bank account – IQD": "حسابی بانکی – IQD",

@@ -404,6 +404,7 @@ export function VoucherForm({
 
 export function RefundForm({
   booking,
+  received,
   onClose,
   onSaved,
 }: {
@@ -418,6 +419,8 @@ export function RefundForm({
     refundedCost: number;
     supplierId: number | null;
   };
+  /** What the customer has paid against this booking; nothing paid means nothing to hand back. */
+  received?: number;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -430,7 +433,7 @@ export function RefundForm({
   const [customerAmount, setCustomerAmount] = useState<number | null>(leftPrice);
   const [supplierAmount, setSupplierAmount] = useState<number | null>(booking.supplierId ? leftCost : 0);
   const [note, setNote] = useState('');
-  const [payBack, setPayBack] = useState(can('cash.write'));
+  const [payBack, setPayBack] = useState(can('cash.write') && received !== 0);
   const [payFrom, setPayFrom] = useState<number | null>(null);
   const from = payFrom ?? boxes[0]?.id ?? null;
 

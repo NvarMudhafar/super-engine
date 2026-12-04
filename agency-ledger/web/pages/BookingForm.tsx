@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { SERVICES, type Currency, type Service } from '../../shared/domain.ts';
-import { post, put, useQuery } from '../lib/api.ts';
-import { money, rateText, toBase, usdRate } from '../lib/format.ts';
-import { navigate, useLocation } from '../lib/router.tsx';
+import { SERVICES, serviceLabel, type Currency, type Service } from '../../shared/domain.ts';
+import { post, put, qs, useQuery } from '../lib/api.ts';
+import { date, money, rateText, toBase, usdRate } from '../lib/format.ts';
+import { Link, navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
-import type { BookingDetail, UserRow } from '../lib/types.ts';
+import type { BookingDetail, BookingList, UserRow } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
-import { Card, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
+import { Badge, Card, Empty, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
 import { t } from '../lib/i18n.tsx';
 
 interface FormState {
@@ -48,7 +48,103 @@ const HINTS: Record<Service, { description: string; reference: string; travel: s
   other: { description: 'What was sold', reference: 'Reference', travel: 'Date', ret: null },
 };
 
+/**
+ * New booking, or editing one. On a new booking the type row also offers
+ * "Refund", which leads to the booking being refunded: a refund is always
+ * recorded against the original sale, so balances and profit stay right.
+ */
 export function BookingFormPage({ id }: { id?: number }) {
+  const { query } = useLocation();
+  return !id && query.get('type') === 'refund' ? <RefundStart /> : <SaleForm id={id} />;
+}
+
+/** The "What did you sell?" row. `selected` is a service, or 'refund'. */
+function TypePicker({ selected, onPick, refund }: { selected: Service | 'refund'; onPick: (s: Service) => void; refund: boolean }) {
+  return (
+    <div className="service-picker" role="radiogroup" aria-label={t("Service")}>
+      {SERVICES.map((sv) => (
+        <button key={sv.key} type="button" role="radio" aria-checked={selected === sv.key} className={selected === sv.key ? 'on' : ''} onClick={() => onPick(sv.key)}>
+          {t(sv.short)}
+        </button>
+      ))}
+      {refund && (
+        <button
+          type="button"
+          role="radio"
+          aria-checked={selected === 'refund'}
+          className={`refund ${selected === 'refund' ? 'on' : ''}`}
+          onClick={() => selected !== 'refund' && navigate('/bookings/new?type=refund', { replace: true })}
+        >
+          {t("Refund")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Refund: find the booking, then refund it on its own page. */
+function RefundStart() {
+  const [text, setText] = useState('');
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(text.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const list = useQuery<BookingList>(`/bookings${qs({ q: search, limit: 8 })}`);
+  const rows = list.data?.rows ?? [];
+
+  return (
+    <Page title={t("New booking")} crumb={{ to: '/bookings', label: t("Bookings") }}>
+      <div className="stack" style={{ maxWidth: 880 }}>
+        <Card title={t("What did you sell?")}>
+          <TypePicker selected="refund" onPick={(s) => navigate(`/bookings/new?service=${s}`, { replace: true })} refund />
+        </Card>
+        <Card title={t("Which booking is being refunded?")}>
+          <p className="muted" style={{ marginTop: 0 }}>
+            {t("A refund goes against the original booking, so the customer’s balance and your profit stay right.")}
+          </p>
+          <input
+            className="input"
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t("Passenger, PNR, ticket number, customer or B-number")}
+            aria-label={t("Search")}
+            autoFocus
+          />
+          {list.error && <ErrorNote error={list.error} />}
+          {list.data && rows.length === 0 && (
+            <Empty title={search ? t("No bookings match") : t("No bookings yet")}>{search ? t("Try another period or clear the search.") : null}</Empty>
+          )}
+          {rows.length > 0 && (
+            <div className="list" style={{ marginTop: 12 }}>
+              {rows.map((b) => (
+                <div key={b.id} className="list-item">
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="cell-main">
+                      B-{b.number} · {b.customerName}{' '}
+                      {b.refundedPrice > 0 && <Badge tone="warn">{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                    </div>
+                    <div className="cell-sub">
+                      {t(serviceLabel(b.service))} · {date(b.date, true)}
+                      {b.description ? ` · ${b.description}` : ''}
+                    </div>
+                  </div>
+                  <span className="num">{money(b.price, b.priceCurrency)}</span>
+                  <Link to={`/bookings/${b.id}?refund=1`} className="btn sm">
+                    {t("Refund")}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </Page>
+  );
+}
+
+function SaleForm({ id }: { id?: number }) {
   const { me, can, currencies } = useSession();
   const toast = useToast();
   const { query } = useLocation();
@@ -188,20 +284,7 @@ export function BookingFormPage({ id }: { id?: number }) {
     >
       <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
         <Card title={t("What did you sell?")}>
-          <div className="service-picker" role="radiogroup" aria-label={t("Service")}>
-            {SERVICES.map((sv) => (
-              <button
-                key={sv.key}
-                type="button"
-                role="radio"
-                aria-checked={form.service === sv.key}
-                className={form.service === sv.key ? 'on' : ''}
-                onClick={() => set('service', sv.key)}
-              >
-                {t(sv.short)}
-              </button>
-            ))}
-          </div>
+          <TypePicker selected={form.service} onPick={(s) => set('service', s)} refund={!id && can('bookings.manage')} />
           <div className="form-grid" style={{ marginTop: 16 }}>
             <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
               <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />

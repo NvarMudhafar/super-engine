@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
 import { date, dateTime, money, usdRate } from '../lib/format.ts';
-import { Link, PrintLink } from '../lib/router.tsx';
+import { Link, PrintLink, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
 import { RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
@@ -15,6 +15,14 @@ export function BookingPage({ id }: { id: number }) {
   const toast = useToast();
   const q = useQuery<BookingDetail>(`/bookings/${id}`);
   const [modal, setModal] = useState<'receive' | 'refund' | 'void' | null>(null);
+  // Arriving from "Refund" on the new-booking screen: open the refund form once.
+  const { query } = useLocation();
+  const askedRefund = useRef(query.get('refund') === '1');
+  useEffect(() => {
+    if (!askedRefund.current || !q.data) return;
+    askedRefund.current = false;
+    if (q.data.booking.status === 'active' && can('bookings.manage')) setModal('refund');
+  }, [q.data, can]);
 
   if (q.error && !q.data) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
@@ -289,6 +297,7 @@ export function BookingPage({ id }: { id: number }) {
       {modal === 'refund' && (
         <RefundForm
           booking={b}
+          received={received}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);

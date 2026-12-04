@@ -1268,6 +1268,11 @@ a.list-item:hover {
   border-color: var(--accent);
   color: var(--accent-ink);
 }
+/* Refund is not a sale: it leads to an existing booking. */
+.service-picker button.refund:not(.on) {
+  border-style: dashed;
+  color: var(--ink-2);
+}
 .profit-box {
   display: flex;
   flex-direction: column;
