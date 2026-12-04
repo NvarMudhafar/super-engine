@@ -111,14 +111,22 @@ async function start(engine: SqlJs, saved: Uint8Array | null) {
   });
 
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const flush = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    save(sql);
+  };
   setTransport(async (path, init) => {
     const res = await app.fetch(new Request(`https://demo.invalid/api${path}`, init));
     if (init.method && init.method !== 'GET') {
       clearTimeout(timer);
-      timer = setTimeout(() => save(sql), 400);
+      timer = setTimeout(flush, 400);
     }
     return res;
   });
+  // A reload or a closed tab right after a change must not lose it.
+  addEventListener('pagehide', flush);
 
   // First visit: open straight into the owner's dashboard.
   if (!hasCookie(SESSION_COOKIE)) {
@@ -141,6 +149,9 @@ async function start(engine: SqlJs, saved: Uint8Array | null) {
   );
 
   demoHooks.reset = () => {
+    removeEventListener('pagehide', flush);
+    clearTimeout(timer);
+    timer = undefined;
     forget();
     sql.db.close();
     void start(engine, null);
