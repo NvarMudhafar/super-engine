@@ -1,33 +1,60 @@
-/* Folio colour, type and shape tokens, taken unchanged from the brand kit
-   (brand-kit/tokens/tokens.css). The app follows the phone's or computer's
-   light/dark setting, so the kit's dark values are repeated here for
-   prefers-color-scheme; test/brand.test.ts checks that both copies below
-   still match the kit. Printed documents always use the light values. */
+/* Folio colour, type and shape tokens. Light mode uses the brand kit's
+   tokens unchanged (brand-kit/tokens/tokens.css).
+
+   Dark mode is the app's own: the kit's dark theme tinted every surface
+   green, so here the surfaces are a warm charcoal, buttons stay Folio Teal,
+   profit and "paid" stay teal, and apricot carries the highlights (links,
+   the selected item, focus, charts; see the dark block in styles.css).
+   It is written twice, for the device's dark setting and for a host page
+   that sets data-theme="dark"; test/brand.test.ts checks the copies match.
+   Printed documents always use the light values. */
 @import '../../brand-kit/tokens/tokens.css';
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --folio-surface: #0E1715;
-    --folio-surface-raised: #15211F;
-    --folio-surface-tint: #13302B;
-    --folio-ink: #E6F0ED;
-    --folio-ink-muted: #9FB5AF;
-    --folio-line: #22322E;
-    --folio-border: #2E413C;
-    --folio-control: #6E8681;
-    --folio-action: #5CC7B1;
-    --folio-action-hover: #86D8C6;
-    --folio-on-action: #0B2A27;
-    --folio-focus: #86D8C6;
-    --folio-profit: #6FD0BC;
+    --folio-surface: #121110;
+    --folio-surface-raised: #1B1A18;
+    --folio-surface-tint: #252320;
+    --folio-ink: #F3EFEA;
+    --folio-ink-muted: #ABA49C;
+    --folio-line: #2A2724;
+    --folio-border: #37332E;
+    --folio-control: #7B746C;
+    --folio-action: #127065;
+    --folio-action-hover: #22867A;
+    --folio-on-action: #FFFFFF;
+    --folio-focus: #F0956A;
+    --folio-profit: #86C4B6;
     --folio-collect: #F4A982;
     --folio-collect-soft: #3A2317;
     --folio-overdue: #FF9C92;
     --folio-overdue-soft: #3D1A17;
-    --folio-paid: #86D8C6;
-    --folio-paid-soft: #173A33;
+    --folio-paid: #86C4B6;
+    --folio-paid-soft: #1D332E;
     --folio-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
+}
+:root[data-theme='dark'] {
+  --folio-surface: #121110;
+  --folio-surface-raised: #1B1A18;
+  --folio-surface-tint: #252320;
+  --folio-ink: #F3EFEA;
+  --folio-ink-muted: #ABA49C;
+  --folio-line: #2A2724;
+  --folio-border: #37332E;
+  --folio-control: #7B746C;
+  --folio-action: #127065;
+  --folio-action-hover: #22867A;
+  --folio-on-action: #FFFFFF;
+  --folio-focus: #F0956A;
+  --folio-profit: #86C4B6;
+  --folio-collect: #F4A982;
+  --folio-collect-soft: #3A2317;
+  --folio-overdue: #FF9C92;
+  --folio-overdue-soft: #3D1A17;
+  --folio-paid: #86C4B6;
+  --folio-paid-soft: #1D332E;
+  --folio-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 /* Light values again, for things that must stay light in a dark theme:

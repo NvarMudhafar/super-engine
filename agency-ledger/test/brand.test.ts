@@ -22,10 +22,15 @@ function block(css: string, selector: string): Map<string, string> {
 const kit = read('brand-kit/tokens/tokens.css');
 const theme = read('web/brand/theme.css');
 
-test('the dark theme for the system setting is the kit’s dark theme', () => {
-  const kitDark = block(kit, '[data-theme="dark"], .dark');
-  const ours = block(theme, ":root:not([data-theme='light'])");
-  assert.deepEqual(ours, kitDark);
+test('the dark theme is the same for the device setting and a host page, and replaces all of the kit’s dark values', () => {
+  const system = block(theme, ":root:not([data-theme='light'])");
+  const host = block(theme, ":root[data-theme='dark']");
+  assert.deepEqual(host, system);
+  // The kit's green-tinted dark values must not show through anywhere.
+  assert.deepEqual([...system.keys()].sort(), [...block(kit, '[data-theme="dark"], .dark').keys()].sort());
+  // Brand colours stay the brand's: buttons are Folio Teal shades, the focus is apricot.
+  assert.match(system.get('--folio-action')!, /^#(127065|0C5E57|22867A)$/i);
+  assert.equal(system.get('--folio-focus'), '#F0956A');
 });
 
 test('documents stay light: .folio-light repeats the kit’s light values', () => {

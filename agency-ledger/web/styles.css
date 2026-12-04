@@ -42,6 +42,14 @@
   /* Flat: cards have a border, only sheets and menus get a shadow. */
   --shadow: none;
   --shadow-pop: var(--folio-shadow-overlay);
+  --toast: var(--folio-deep);
+  --toast-ink: #ffffff;
+  /* The sign-in panel. */
+  --pitch: var(--folio-teal);
+  --pitch-ink: #ffffff;
+  --pitch-mark: currentColor;
+  /* Dims the page behind the phone menu and dialogs. */
+  --scrim: rgba(11, 42, 39, 0.42);
   --radius: var(--folio-radius-md);
   --radius-sm: var(--folio-radius-sm);
   --radius-lg: var(--folio-radius-lg);
@@ -56,12 +64,33 @@
     color-scheme: dark;
     /* The overdue red is a text colour in dark; white text needs the deep one. */
     --bad-mark: #B42318;
+    /* Apricot highlights: links, the selected item, charts. Buttons stay teal. */
+    --accent-text: var(--folio-apricot);
+    --accent-soft: color-mix(in srgb, var(--folio-apricot) 14%, var(--folio-surface-raised));
+    --series-1: var(--folio-apricot);
+    --toast: var(--folio-ink);
+    --toast-ink: var(--folio-surface);
+    --pitch: var(--folio-surface-raised);
+    --pitch-ink: var(--folio-ink);
+    --pitch-mark: var(--folio-apricot);
+    --scrim: rgba(0, 0, 0, 0.6);
   }
 }
 /* A host page (claude.ai) may pick dark itself with data-theme="dark". */
 :root[data-theme='dark'] {
   color-scheme: dark;
+  /* The overdue red is a text colour in dark; white text needs the deep one. */
   --bad-mark: #B42318;
+  /* Apricot highlights: links, the selected item, charts. Buttons stay teal. */
+  --accent-text: var(--folio-apricot);
+  --accent-soft: color-mix(in srgb, var(--folio-apricot) 14%, var(--folio-surface-raised));
+  --series-1: var(--folio-apricot);
+  --toast: var(--folio-ink);
+  --toast-ink: var(--folio-surface);
+  --pitch: var(--folio-surface-raised);
+  --pitch-ink: var(--folio-ink);
+  --pitch-mark: var(--folio-apricot);
+  --scrim: rgba(0, 0, 0, 0.6);
 }
 .folio-light {
   color-scheme: light;
@@ -349,7 +378,7 @@ textarea {
   .scrim {
     position: fixed;
     inset: 0;
-    background: rgba(11, 42, 39, 0.4);
+    background: var(--scrim);
     z-index: 30;
   }
   .topbar {
@@ -559,7 +588,7 @@ textarea {
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: var(--accent);
+  border-color: var(--folio-focus);
   box-shadow: var(--focus);
   outline: none;
 }
@@ -938,7 +967,7 @@ a.list-item:hover {
 }
 .tabs .on {
   color: var(--accent-text);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--accent-text);
 }
 
 .empty {
@@ -956,7 +985,7 @@ a.list-item:hover {
 .modal-back {
   position: fixed;
   inset: 0;
-  background: rgba(11, 42, 39, 0.45);
+  background: var(--scrim);
   z-index: 100;
   display: grid;
   place-items: center;
@@ -1059,8 +1088,8 @@ a.list-item:hover {
   max-width: calc(100vw - 40px);
 }
 .toast {
-  background: var(--folio-deep);
-  color: #ffffff;
+  background: var(--toast);
+  color: var(--toast-ink);
   padding: 10px 16px;
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
@@ -1089,8 +1118,8 @@ a.list-item:hover {
 /* Flat Folio Teal panel with the reverse logo and the folded corner. */
 .auth-pitch {
   position: relative;
-  background: var(--folio-teal);
-  color: #ffffff;
+  background: var(--pitch);
+  color: var(--pitch-ink);
   padding: 56px 56px;
   display: flex;
   flex-direction: column;
@@ -1128,6 +1157,10 @@ a.list-item:hover {
   display: flex;
   gap: 10px;
   opacity: 0.95;
+}
+.auth-pitch li svg {
+  flex: none;
+  color: var(--pitch-mark);
 }
 .auth-pitch .price {
   margin-top: auto;
