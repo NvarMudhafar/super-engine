@@ -8,6 +8,7 @@ import { VoucherForm, type VoucherPreset } from '../components/forms.tsx';
 import { Badge, Card, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { accountName } from '../lib/labels.ts';
 import { t, tn, tp } from '../lib/i18n.tsx';
+import { Fold } from '../components/brand.tsx';
 
 interface Period {
   sales: Balances;
@@ -329,6 +330,7 @@ function FinanceTiles({ d, base }: { d: DashboardData; base: Currency }) {
         })}
         tone={profitTone(tm.grossProfitBase)}
         to="/reports"
+        folded
       />
       <Stat
         label={t("Customers owe you")}
@@ -405,9 +407,10 @@ function AgentTiles({ d }: { d: DashboardData }) {
   );
 }
 
-function Stat({ label, value, sub, to, tone }: { label: string; value: string; sub?: string; to?: string; tone?: '' | 'pos' | 'neg' }) {
+function Stat({ label, value, sub, to, tone, folded }: { label: string; value: string; sub?: string; to?: string; tone?: '' | 'pos' | 'neg'; folded?: boolean }) {
   const body = (
     <>
+      {folded && <Fold cut />}
       <div className="stat-label">{label}</div>
       <div className={`stat-value ${tone ?? ''}`}>{value}</div>
       {sub && <div className="stat-sub num" style={{ whiteSpace: 'normal' }}>{sub}</div>}
@@ -416,7 +419,7 @@ function Stat({ label, value, sub, to, tone }: { label: string; value: string; s
   return to ? (
     <a
       href={to}
-      className="card stat"
+      className={`card stat ${folded ? 'folded' : ''}`}
       style={{ color: 'inherit', textDecoration: 'none' }}
       onClick={(e) => {
         e.preventDefault();
@@ -426,7 +429,7 @@ function Stat({ label, value, sub, to, tone }: { label: string; value: string; s
       {body}
     </a>
   ) : (
-    <div className="card stat">{body}</div>
+    <div className={`card stat ${folded ? 'folded' : ''}`}>{body}</div>
   );
 }
 

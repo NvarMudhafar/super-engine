@@ -55,12 +55,17 @@ export function Logo({ ink = 'auto', stacked, className }: { ink?: 'positive' | 
 
 /**
  * The folded corner: an apricot flap in the top-right corner of a page whose
- * corner is cut at 45° (the cut is the parent's clip-path, see .print-page).
- * It stays top-right in Kurdish too, and appears once per screen or page.
+ * corner is cut at 45°. It stays top-right in Kurdish too, and appears once
+ * per screen or page.
+ *
+ * Pages and panels cut their corner with clip-path (.print-page, .auth-pitch).
+ * A card that can take keyboard focus can't, since clip-path would hide its
+ * focus ring, so `cut` paints the cut-away half in the page colour instead.
  */
-export function Fold() {
+export function Fold({ cut }: { cut?: boolean }) {
   return (
     <svg className="folio-fold" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+      {cut && <path className="fold-cut" d="M0 0H1V1z" />}
       <path d="M0 0L1 1H0z" fill="#F0956A" />
     </svg>
   );

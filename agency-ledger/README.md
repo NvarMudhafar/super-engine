@@ -315,8 +315,11 @@ invent colours.
   light teal. Money states are the kit's dark values. It follows the device
   setting and a host page's `data-theme`; `test/brand.test.ts` checks both
   copies match and that every other colour is one of the kit's.
-- Apricot appears only as a fill: the folded corner and the small mark on the
-  current menu item. Never as text.
+- Apricot is a small accent, always a fill or a mark, never text: the folded
+  corner (sign-in panel, invoices and statements, and the home screen's
+  "Profit this month" card, one per screen), the mark on the current menu
+  item, the underline of the current tab, and the ticks on the sign-in panel
+  (on teal or Deep, never on white).
 - Money states always carry a word or a sign: profit is teal with a `+`
   (`profitText()` / `profitTone()` in `web/lib/format.ts`), what a customer
   still owes is "to collect" (`.badge.warn`), "Paid" is teal on mint.

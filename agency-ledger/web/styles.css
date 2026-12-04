@@ -830,6 +830,21 @@ table.table {
 .stat {
   padding: 14px 16px;
 }
+/* The home screen's one folded corner, on the month's profit: a dog-eared
+   page in the ledger. Painted over the corner (see Fold) so the card keeps
+   its focus ring; the label keeps clear of it in Kurdish too. */
+.stat.folded {
+  position: relative;
+  padding-right: 32px;
+  --fold: calc(var(--folio-fold-card) + 1px);
+}
+.stat.folded .folio-fold {
+  top: -1px;
+  right: -1px;
+}
+.folio-fold .fold-cut {
+  fill: var(--page);
+}
 .stat-label {
   font-size: 12.5px;
   color: var(--ink-2);
@@ -980,7 +995,8 @@ a.list-item:hover {
 }
 .tabs .on {
   color: var(--accent-text);
-  border-bottom-color: var(--accent-text);
+  /* Apricot marks where you are, as with the menu. */
+  border-bottom-color: var(--folio-apricot);
 }
 
 .empty {
@@ -1170,6 +1186,11 @@ a.list-item:hover {
   display: flex;
   gap: 10px;
   opacity: 0.95;
+}
+/* Small apricot ticks: on teal or Deep, never on white. */
+.auth-pitch li svg {
+  flex: none;
+  color: var(--folio-apricot);
 }
 .auth-pitch .price {
   margin-top: auto;
