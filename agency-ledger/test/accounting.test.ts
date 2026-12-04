@@ -437,8 +437,10 @@ test('companies created before ticket changes get their accounts on upgrade', as
     let sql = openDatabase(file);
     const c = await signup(createApp(sql, testConfig));
     await c.ok('GET', '/api/me');
-    // Roll the file back to how version 3 left it: no ticket-change accounts.
+    // Roll the file back to how version 3 left it: no ticket-change accounts,
+    // and nothing from later versions.
     sql.run(`DELETE FROM accounts WHERE service = 'change'`);
+    sql.run(`ALTER TABLE users DROP COLUMN password_temporary`);
     sql.run(`UPDATE meta SET value = '3' WHERE key = 'schema_version'`);
     sql.db.close();
 

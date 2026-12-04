@@ -138,9 +138,57 @@ function Login({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         {busy ? t("Signing in…") : t("Sign in")}
       </button>
       <p className="faint small" style={{ textAlign: 'center' }}>
-        {t("Forgot your password? Ask your company owner to set a new one from Settings → Users.")}
+        {t("Forgot your password? Ask your agency’s owner to set a new one in Settings → Users. Owners can ask us for a temporary one.")}
       </p>
     </form>
+  );
+}
+
+/**
+ * After signing in with a password someone else chose (a new login, or a
+ * reset): pick your own before anything else. The server allows nothing else
+ * until this is done.
+ */
+export function ChoosePasswordScreen({ name, onDone }: { name: string; onDone: () => Promise<void> }) {
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const { busy, error, submit } = useSubmit(async () => {
+    if (password !== again) throw new Error(t("The two passwords are not the same."));
+    await post('/me/password', { newPassword: password });
+    await onDone();
+  });
+  const signOut = async () => {
+    await post('/auth/logout').catch(() => {});
+    await onDone();
+  };
+  return (
+    <div className="solo">
+      <div className="auth-lang">
+        <LanguageSwitch />
+      </div>
+      <form onSubmit={submit} className="auth-card stack">
+        <Logo className="solo-logo" />
+        <div>
+          <h1>{t("Choose your own password")}</h1>
+          <p className="muted" style={{ marginTop: 6 }}>
+            {t("Hello {name}. You signed in with a temporary password. Choose your own to continue: only you will know it.", { name })}
+          </p>
+        </div>
+        <Field label={t("New password")} htmlFor="cp-new" hint={t("At least 8 characters.")}>
+          <input id="cp-new" className="input" type="password" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required autoFocus />
+        </Field>
+        <Field label={t("Type it again")} htmlFor="cp-again">
+          <input id="cp-again" className="input" type="password" autoComplete="new-password" minLength={8} value={again} onChange={(e) => setAgain(e.target.value)} required />
+        </Field>
+        <ErrorNote error={error} />
+        <button className="btn primary" type="submit" disabled={busy} style={{ height: 40 }}>
+          {busy ? t("Saving…") : t("Save and continue")}
+        </button>
+        <button className="btn ghost" type="button" onClick={signOut}>
+          {t("Sign out")}
+        </button>
+      </form>
+    </div>
   );
 }
 

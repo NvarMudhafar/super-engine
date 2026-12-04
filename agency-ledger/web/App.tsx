@@ -8,7 +8,7 @@ import type { Me } from './lib/types.ts';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, OFFICE, SAMPLE, SESSION_EVENT, demoHooks } from './lib/env.ts';
 import { Icon, LanguageSwitch } from './components/ui.tsx';
 import { Logo, PRODUCT } from './components/brand.tsx';
-import { AuthScreen } from './pages/Auth.tsx';
+import { AuthScreen, ChoosePasswordScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { BookingsPage } from './pages/Bookings.tsx';
 import { BookingFormPage } from './pages/BookingForm.tsx';
@@ -60,6 +60,7 @@ export function App() {
   }
   if (me === undefined) return <div className="empty faint">{t("Loading…")}</div>;
   if (me === null) return <AuthScreen key={lang} onSignedIn={load} />;
+  if (me.user.mustChangePassword) return <ChoosePasswordScreen key={lang} name={me.user.name} onDone={load} />;
   return (
     <ToastProvider>
       <SessionProvider me={me} reload={load}>

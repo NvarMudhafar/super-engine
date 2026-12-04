@@ -26,7 +26,7 @@ export interface Company {
 }
 
 export interface Me {
-  user: { id: number; name: string; email: string; role: Role; isPlatformAdmin: boolean };
+  user: { id: number; name: string; email: string; role: Role; isPlatformAdmin: boolean; mustChangePassword: boolean };
   permissions: Permission[];
   company: Company;
   subscription: Subscription;

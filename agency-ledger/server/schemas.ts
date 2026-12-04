@@ -209,7 +209,8 @@ export const userUpdate = z.object({
 });
 
 export const changePasswordInput = z.object({
-  currentPassword: z.string().min(1).max(200),
+  // Not asked for when replacing a temporary password: signing in with it just now is the proof.
+  currentPassword: z.string().min(1).max(200).optional(),
   newPassword: password,
 });
 

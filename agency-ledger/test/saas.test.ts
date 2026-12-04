@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, accountId, assertLedgerBalanced, m, setup, signup } from './helpers.ts';
+import { Client, accountId, assertLedgerBalanced, m, setup, signup, staffSignIn } from './helpers.ts';
 import { addDays, today } from '../server/util.ts';
 
 async function companyWithData(c: Client) {
@@ -90,8 +90,7 @@ test('sales agents can sell and take payments, but not see the books', async () 
   const { app } = setup();
   const owner = await signup(app);
   await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', password: 'agent password 1', role: 'agent' });
-  const agent = new Client(app);
-  await agent.ok('POST', '/api/auth/login', { email: 'shilan@example.com', password: 'agent password 1' });
+  const agent = await staffSignIn(app, 'shilan@example.com', 'agent password 1');
   const d = await companyWithData(agent);
 
   const me = await agent.ok('GET', '/api/me');
@@ -402,8 +401,7 @@ test('agents see only the payments they took, with today’s total for handing o
   const { app } = setup();
   const owner = await signup(app);
   await owner.ok('POST', '/api/users', { name: 'Dana', email: 'dana@example.com', password: 'agent password 1', role: 'agent' });
-  const agent = new Client(app);
-  await agent.ok('POST', '/api/auth/login', { email: 'dana@example.com', password: 'agent password 1' });
+  const agent = await staffSignIn(app, 'dana@example.com', 'agent password 1');
 
   const d = await companyWithData(owner); // the owner takes $50
   const iqd = await accountId(owner, (a) => a.role === 'money' && a.currency === 'IQD');
@@ -437,8 +435,7 @@ test('sales agents record refunds; the cash goes back through someone with cash 
   const { app } = setup();
   const owner = await signup(app);
   await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', password: 'agent password 1', role: 'agent' });
-  const agent = new Client(app);
-  await agent.ok('POST', '/api/auth/login', { email: 'shilan@example.com', password: 'agent password 1' });
+  const agent = await staffSignIn(app, 'shilan@example.com', 'agent password 1');
   const d = await companyWithData(agent); // a $120 visa costing $90; $50 paid
   await agent.ok('POST', '/api/vouchers', { type: 'receipt', date: today(), moneyAccountId: d.cash, amount: m(70), partyId: d.customer });
 
@@ -472,4 +469,71 @@ test('sales agents record refunds; the cash goes back through someone with cash 
 
   // Agents' dashboards never list it.
   assert.equal((await agent.ok('GET', '/api/dashboard')).customersOwed, undefined);
+});
+
+test('a password someone else set must be replaced before anything else works', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const { id } = await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', password: 'given by owner', role: 'agent' });
+  const agent = new Client(app);
+  await agent.ok('POST', '/api/auth/login', { email: 'shilan@example.com', password: 'given by owner' });
+
+  const me = await agent.ok('GET', '/api/me');
+  assert.equal(me.user.mustChangePassword, true);
+  assert.equal((await agent.get('/api/bookings')).status, 403);
+  assert.equal((await agent.post('/api/parties', { kind: 'customer', name: 'X' })).status, 403);
+
+  // No current password needed, but it can't stay the same.
+  assert.equal((await agent.post('/api/me/password', { newPassword: 'given by owner' })).status, 400);
+  await agent.ok('POST', '/api/me/password', { newPassword: 'my own password' });
+  assert.equal((await agent.ok('GET', '/api/me')).user.mustChangePassword, false);
+  assert.equal((await agent.get('/api/bookings')).status, 200);
+  // From now on the current password is required again.
+  assert.equal((await agent.post('/api/me/password', { newPassword: 'another one 1' })).status, 400);
+
+  // The owner resets it: temporary again, and every session ends.
+  await owner.ok('PATCH', `/api/users/${id}`, { password: 'reset by owner' });
+  assert.equal((await agent.get('/api/me')).status, 401);
+  await agent.ok('POST', '/api/auth/login', { email: 'shilan@example.com', password: 'reset by owner' });
+  assert.equal((await agent.ok('GET', '/api/me')).user.mustChangePassword, true);
+
+  // Owners changing their own details are not asked again.
+  const ownerMe = await owner.ok('GET', '/api/me');
+  await owner.ok('PATCH', `/api/users/${ownerMe.user.id}`, { password: 'owner new pass' });
+  assert.equal((await owner.ok('GET', '/api/me')).user.mustChangePassword, false);
+});
+
+test('the platform admin can give a locked-out user a temporary password', async () => {
+  const { app, sql } = setup();
+  const admin = await signup(app, { company: 'Platform operator' });
+  sql.run(`UPDATE users SET is_platform_admin = 1 WHERE email = ?`, admin.email);
+  const owner = await signup(app);
+  const me = await owner.ok('GET', '/api/me');
+  const co = me.company.id;
+
+  // Only the platform admin can see or do this.
+  assert.equal((await owner.get(`/api/admin/companies/${co}/users`)).status, 404);
+  assert.equal((await owner.post(`/api/admin/companies/${co}/users/${me.user.id}/password`)).status, 404);
+
+  const { users } = await admin.ok('GET', `/api/admin/companies/${co}/users`);
+  assert.equal(users[0].email, owner.email);
+  assert.equal(users[0].role, 'owner');
+  assert.ok(!('password_hash' in users[0]));
+  // A user from another company can't be reached through this one.
+  const adminMe = await admin.ok('GET', '/api/me');
+  assert.equal((await admin.post(`/api/admin/companies/${co}/users/${adminMe.user.id}/password`)).status, 404);
+
+  const { password } = await admin.ok('POST', `/api/admin/companies/${co}/users/${me.user.id}/password`);
+  assert.match(password, /^[a-hj-km-np-z2-9]{4}-[a-hj-km-np-z2-9]{4}-[a-hj-km-np-z2-9]{4}$/);
+
+  // Old sessions and the old password stop working; the temporary one works once, then theirs.
+  assert.equal((await owner.get('/api/me')).status, 401);
+  assert.equal((await owner.post('/api/auth/login', { email: owner.email, password: 'correct horse battery' })).status, 401);
+  await owner.ok('POST', '/api/auth/login', { email: owner.email, password });
+  assert.equal((await owner.ok('GET', '/api/me')).user.mustChangePassword, true);
+  await owner.ok('POST', '/api/me/password', { newPassword: 'back in business' });
+  assert.equal((await owner.get('/api/bookings')).status, 200);
+
+  const log = sql.get<{ action: string; detail: string }>(`SELECT action, detail FROM audit_log WHERE company_id = ? AND action LIKE 'user.password_reset%'`, co);
+  assert.equal(log?.action, 'user.password_reset_by_platform');
 });

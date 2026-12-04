@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAN_LABELS, PLANS, SUBSCRIPTION_METHODS, type Plan } from '../../shared/domain.ts';
+import { PLAN_LABELS, PLANS, ROLE_LABELS, SUBSCRIPTION_METHODS, type Plan, type Role } from '../../shared/domain.ts';
 import { post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
 import { useSession, useToast } from '../lib/session.tsx';
@@ -44,7 +44,7 @@ export function AdminPage() {
   const toast = useToast();
   const q = useQuery<AdminData>(me.user.isPlatformAdmin ? '/admin/companies' : null);
   const [filter, setFilter] = useState('');
-  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend'; company: AdminCompany } | null>(null);
+  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend' | 'password'; company: AdminCompany } | null>(null);
   if (!me.user.isPlatformAdmin) return <ErrorNote error={t("Not found.")} />;
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
@@ -139,6 +139,9 @@ export function AdminPage() {
                       <button className="btn sm" onClick={() => setModal({ kind: 'trial', company: c })}>
                         {t("Extend trial")}
                       </button>{' '}
+                      <button className="btn sm" onClick={() => setModal({ kind: 'password', company: c })}>
+                        {t("Reset password")}
+                      </button>{' '}
                       <button
                         className="btn sm ghost"
                         onClick={() => (c.subscription.state === 'suspended' ? setSuspended(c, false) : setModal({ kind: 'suspend', company: c }))}
@@ -181,6 +184,7 @@ export function AdminPage() {
           </p>
         </FormModal>
       )}
+      {modal?.kind === 'password' && <PasswordReset company={modal.company} onClose={() => setModal(null)} />}
       {modal?.kind === 'trial' && (
         <TrialForm
           company={modal.company}
@@ -302,6 +306,84 @@ function PaymentForm({
           <input id="pay-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
+    </FormModal>
+  );
+}
+
+/**
+ * For someone locked out of their agency (there is no email reset): a
+ * temporary password, shown here once, for you to pass on by phone or
+ * WhatsApp. They choose their own the next time they sign in.
+ */
+function PasswordReset({ company, onClose }: { company: AdminCompany; onClose: () => void }) {
+  const q = useQuery<{ users: { id: number; name: string; email: string; role: Role; lastLoginAt: string | null }[] }>(`/admin/companies/${company.id}/users`);
+  const [userId, setUserId] = useState<number | null>(null);
+  const [result, setResult] = useState<{ name: string; email: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const users = q.data?.users ?? [];
+  const chosen = users.find((u) => u.id === (userId ?? users[0]?.id));
+
+  if (result) {
+    return (
+      <FormModal key="result" title={t('New password for {name}', { name: result.name })} submitLabel={t("Done")} onClose={onClose} onSubmit={async () => onClose()}>
+        <p>{t("Send this to them yourself, by phone or WhatsApp. It is shown only once.")}</p>
+        <div className="secret">
+          <code>{result.password}</code>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(result.password);
+                setCopied(true);
+              } catch {
+                /* clipboard blocked: they can still read it off the screen */
+              }
+            }}
+          >
+            {copied ? t("Copied") : t("Copy")}
+          </button>
+        </div>
+        <p className="muted small" style={{ marginTop: 12 }}>
+          {t("They sign in as {email} with this password, then choose their own. They have been signed out everywhere.", { email: ltr(result.email) })}
+        </p>
+      </FormModal>
+    );
+  }
+
+  return (
+    <FormModal
+      key="choose"
+      title={t('Reset a password · {name}', { name: company.name })}
+      submitLabel={t("Make a temporary password")}
+      danger
+      onClose={onClose}
+      onSubmit={async () => {
+        if (!chosen) return;
+        const r = await post<{ password: string }>(`/admin/companies/${company.id}/users/${chosen.id}/password`);
+        setResult({ name: chosen.name, email: chosen.email, password: r.password });
+      }}
+    >
+      {q.error ? (
+        <ErrorNote error={q.error} />
+      ) : !q.data ? (
+        <Loading />
+      ) : (
+        <>
+          <Field label={t("Whose password?")} htmlFor="reset-user">
+            <select id="reset-user" className="select" value={chosen?.id ?? ''} onChange={(e) => setUserId(Number(e.target.value))}>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {`${u.name} · ${t(ROLE_LABELS[u.role])} · ${u.email}`}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p className="muted small" style={{ marginTop: 12 }}>
+            {t("Only do this once you are sure who is asking: call them back on the agency's number. Their current password stops working and they are signed out everywhere.")}
+          </p>
+        </>
+      )}
     </FormModal>
   );
 }

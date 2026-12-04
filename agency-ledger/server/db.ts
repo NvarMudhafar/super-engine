@@ -335,6 +335,9 @@ const MIGRATIONS: string[] = [
   FROM companies c
   WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.company_id = c.id AND a.role = 'cost' AND a.service = 'change');
   `,
+  /* 5 — a password someone else set (a new login, or a reset) must be replaced at the next sign-in */ `
+  ALTER TABLE users ADD COLUMN password_temporary INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 function migrate(sql: Sql) {

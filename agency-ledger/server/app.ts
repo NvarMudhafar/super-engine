@@ -205,9 +205,25 @@ function isUniqueViolation(err: unknown): err is Error {
 
 /* ------------------------------------------------------------------- app */
 
+/** An easy-to-read one-off password such as "k7mp-3xq9-hdw2": no 0/o, 1/l/i. */
+function temporaryPassword(): string {
+  const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const limit = 256 - (256 % letters.length); // drop the remainder so every letter is equally likely
+  const chars: string[] = [];
+  while (chars.length < 12) {
+    for (const b of crypto.getRandomValues(new Uint8Array(16))) {
+      if (b < limit && chars.length < 12) chars.push(letters[b % letters.length]);
+    }
+  }
+  return [chars.slice(0, 4), chars.slice(4, 8), chars.slice(8)].map((g) => g.join('')).join('-');
+}
+
 export function createApp(sql: Sql, config: Config) {
   const app = new Hono<AppEnv>();
   const loginLimiter = new RateLimiter(10, 15 * 60_000);
+
+  const passwordIsTemporary = (userId: number) =>
+    !!sql.get<{ t: number }>(`SELECT password_temporary AS t FROM users WHERE id = ?`, userId)?.t;
   const ipLimiter = new RateLimiter(60, 15 * 60_000);
 
   const clientIp = (c: C): string => {
@@ -360,6 +376,13 @@ export function createApp(sql: Sql, config: Config) {
     c.set('sub', sub);
     c.set('token', token);
 
+    // Someone else chose this password (a new login, or a reset): nothing else
+    // works until the user picks their own.
+    if (passwordIsTemporary(user.id)) {
+      const allowed = (c.req.method === 'GET' && c.req.path === '/api/me') || (c.req.method === 'POST' && c.req.path === '/api/me/password');
+      if (!allowed) throw new ApiError(403, 'Choose your own password first.');
+    }
+
     const writing = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
     const exempt = c.req.path.startsWith('/api/admin/') || c.req.path === '/api/me/password';
     if (writing && !sub.writable && !exempt) {
@@ -383,6 +406,7 @@ export function createApp(sql: Sql, config: Config) {
         email: user.email,
         role: user.role,
         isPlatformAdmin: !!user.is_platform_admin,
+        mustChangePassword: passwordIsTemporary(user.id),
       },
       permissions: ROLE_PERMISSIONS[user.role],
       company: companyJson(company),
@@ -400,12 +424,18 @@ export function createApp(sql: Sql, config: Config) {
   app.post('/api/me/password', async (c) => {
     const input = S.parse(S.changePasswordInput, await body(c));
     const user = c.get('user');
-    const row = sql.get<{ password_hash: string }>(`SELECT password_hash FROM users WHERE id = ?`, user.id)!;
-    if (!(await verifyPassword(input.currentPassword, row.password_hash))) {
+    const row = sql.get<{ password_hash: string; password_temporary: number }>(
+      `SELECT password_hash, password_temporary FROM users WHERE id = ?`,
+      user.id,
+    )!;
+    if (!row.password_temporary && !(input.currentPassword && (await verifyPassword(input.currentPassword, row.password_hash)))) {
       throw badRequest('Your current password is not correct.');
     }
+    if (row.password_temporary && (await verifyPassword(input.newPassword, row.password_hash))) {
+      throw badRequest('Choose a new password, not the temporary one.');
+    }
     const hash = await hashPassword(input.newPassword);
-    sql.run(`UPDATE users SET password_hash = ? WHERE id = ?`, hash, user.id);
+    sql.run(`UPDATE users SET password_hash = ?, password_temporary = 0 WHERE id = ?`, hash, user.id);
     deleteUserSessions(sql, user.id, c.get('token'));
     audit(sql, user.company_id, user.id, 'user.password_changed');
     return c.json({ ok: true });
@@ -541,7 +571,7 @@ export function createApp(sql: Sql, config: Config) {
     const hash = await hashPassword(input.password);
     const me = c.get('user');
     const { id } = sql.run(
-      `INSERT INTO users (company_id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO users (company_id, email, name, password_hash, password_temporary, role, created_at) VALUES (?, ?, ?, ?, 1, ?, ?)`,
       me.company_id,
       input.email,
       input.name,
@@ -577,15 +607,19 @@ export function createApp(sql: Sql, config: Config) {
       }
       sql.run(
         `UPDATE users SET name = COALESCE(?, name), role = COALESCE(?, role), active = COALESCE(?, active),
-                          password_hash = COALESCE(?, password_hash)
+                          password_hash = COALESCE(?, password_hash),
+                          password_temporary = CASE WHEN ? IS NULL THEN password_temporary ELSE ? END
           WHERE id = ?`,
         input.name ?? null,
         input.role ?? null,
         input.active === undefined ? null : input.active ? 1 : 0,
         hash,
+        hash,
+        id === me.id ? 0 : 1, // a password set for someone else is temporary
         id,
       );
-      if (input.active === false || hash) deleteUserSessions(sql, id);
+      // Their other sessions end; an owner editing themselves stays signed in here.
+      if (input.active === false || hash) deleteUserSessions(sql, id, id === me.id ? c.get('token') : undefined);
       const what = Object.keys(input).filter((k) => k !== 'password');
       if (hash) what.push('password');
       audit(sql, me.company_id, me.id, 'user.updated', `${target.name}: ${what.join(', ')}`);
@@ -1061,6 +1095,40 @@ export function createApp(sql: Sql, config: Config) {
     if (!changes) throw notFound('Company not found.');
     audit(sql, id, null, input.suspended ? 'subscription.suspended' : 'subscription.restored');
     return c.json({ ok: true });
+  });
+
+  app.get('/api/admin/companies/:id/users', (c) => {
+    requireAdmin(c);
+    const users = sql.all<{ id: number; name: string; email: string; role: string; last_login_at: string | null }>(
+      `SELECT id, name, email, role, last_login_at FROM users WHERE company_id = ? AND active = 1
+        ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'accountant' THEN 1 ELSE 2 END, name`,
+      idParam(c),
+    );
+    return c.json({ users: users.map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, lastLoginAt: u.last_login_at })) });
+  });
+
+  // For someone locked out (there is no email reset): a temporary password,
+  // shown once to the platform admin to pass on. Their sessions end, and they
+  // choose their own password the next time they sign in.
+  app.post('/api/admin/companies/:id/users/:userId/password', async (c) => {
+    requireAdmin(c);
+    const companyId = idParam(c);
+    const userId = Number(c.req.param('userId'));
+    const target = sql.get<{ id: number; name: string }>(
+      `SELECT id, name FROM users WHERE id = ? AND company_id = ? AND active = 1`,
+      userId,
+      companyId,
+    );
+    if (!target) throw notFound('User not found.');
+    const password = temporaryPassword();
+    const hash = await hashPassword(password);
+    sql.tx(() => {
+      sql.run(`UPDATE users SET password_hash = ?, password_temporary = 1 WHERE id = ?`, hash, target.id);
+      deleteUserSessions(sql, target.id);
+      loginLimiter.reset(sql.get<{ email: string }>(`SELECT email FROM users WHERE id = ?`, target.id)!.email);
+      audit(sql, companyId, null, 'user.password_reset_by_platform', target.name);
+    });
+    return c.json({ password });
   });
 
   app.post('/api/admin/companies/:id/trial', async (c) => {

@@ -90,6 +90,15 @@ export async function signup(app: App, opts: { company?: string; baseCurrency?: 
   return Object.assign(c, { email });
 }
 
+/** A staff member's first sign-in: with the password the owner gave them,
+ *  then their own, as the app asks. */
+export async function staffSignIn(app: App, email: string, given: string) {
+  const c = new Client(app);
+  await c.ok('POST', '/api/auth/login', { email, password: given });
+  await c.ok('POST', '/api/me/password', { newPassword: `${given} mine` });
+  return c;
+}
+
 /** Dollars (or any currency) to hundredths. */
 export const m = (x: number) => Math.round(x * 100);
 

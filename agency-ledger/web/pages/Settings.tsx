@@ -525,7 +525,7 @@ function UserForm({ user, onClose, onSaved }: { user?: UserRow; onClose: () => v
         <Field
           label={user ? t("New password") : t("Temporary password")}
           htmlFor="u-pw"
-          hint={user ? t("Leave empty to keep their password. Setting one signs them out everywhere.") : t("At least 8 characters. Give it to them in person; they can change it under Settings → My account.")}
+          hint={user ? t("Leave empty to keep their password. Setting one signs them out everywhere, and they choose their own when they next sign in.") : t("At least 8 characters. Give it to them in person; they choose their own the first time they sign in.")}
           className="full"
         >
           <input id="u-pw" className="input" type="text" autoComplete="new-password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required={!user} />
