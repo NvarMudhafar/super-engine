@@ -2,7 +2,7 @@ import { PRINT_VERB } from '../lib/env.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { VOUCHER_PREFIX, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { get, post, useQuery } from '../lib/api.ts';
-import { balancesText, convert, money, pair, rateText, toBase } from '../lib/format.ts';
+import { balancesText, convert, money, pair, profitText, rateText, toBase } from '../lib/format.ts';
 import { PrintLink } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import { accountName } from '../lib/labels.ts';
@@ -565,7 +565,7 @@ export function RefundForm({
           {after && (
             <>
               {' '}
-              {tn('After this refund your profit on the booking is {amount}.', { amount: <strong className="num">{money(after.value, after.cur)}</strong> })}
+              {tn('After this refund your profit on the booking is {amount}.', { amount: <strong className="num">{profitText(after.value, after.cur)}</strong> })}
             </>
           )}
         </div>
@@ -641,10 +641,10 @@ export function OpeningBalanceForm({
     >
       <p className="muted">
         {target.kind === 'customer'
-          ? t("How much did this customer already owe you before you started using Agency Ledger?")
+          ? t("How much did this customer already owe you before you started using Folio?")
           : target.kind === 'supplier'
-            ? t("How much did you already owe this supplier before you started using Agency Ledger?")
-            : t("How much money was in here when you started using Agency Ledger?")}{' '}
+            ? t("How much did you already owe this supplier before you started using Folio?")
+            : t("How much money was in here when you started using Folio?")}{' '}
         {t("Enter it once; everything after that is added automatically.")}
       </p>
       <div className="form-grid">

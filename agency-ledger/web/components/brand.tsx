@@ -1,0 +1,67 @@
+/**
+ * Folio brand pieces: the logo and the folded corner. The logo files come
+ * unchanged from brand-kit/logo/svg; their clear space is built in.
+ */
+import horizontalPositive from '../../brand-kit/logo/svg/folio-horizontal-positive.svg';
+import horizontalReverse from '../../brand-kit/logo/svg/folio-horizontal-reverse.svg';
+import soraniPositive from '../../brand-kit/logo/svg/folio-sorani-first-positive.svg';
+import soraniReverse from '../../brand-kit/logo/svg/folio-sorani-first-reverse.svg';
+import stackedPositive from '../../brand-kit/logo/svg/folio-stacked-positive.svg';
+import stackedReverse from '../../brand-kit/logo/svg/folio-stacked-reverse.svg';
+import { t, useLang } from '../lib/i18n.tsx';
+
+/** The product's own name. Folio is written فۆلیۆ in Sorani. */
+export const PRODUCT = 'Folio';
+
+/** The name to show for the product: Folio in the reader's language, or a
+ *  white-label name set with APP_NAME on the server. */
+export function productName(appName: string = PRODUCT): string {
+  return appName === PRODUCT ? t('Folio') : appName;
+}
+
+/** A browser tab title, such as Bookings · Folio. */
+export function tabTitle(title: string, appName?: string): string {
+  return `${title} · ${productName(appName)}`;
+}
+
+const FILES = {
+  en: { positive: horizontalPositive, reverse: horizontalReverse },
+  // Sorani layouts use the Sorani-first lockup: فۆلیۆ, symbol on the right.
+  ckb: { positive: soraniPositive, reverse: soraniReverse },
+  stacked: { positive: stackedPositive, reverse: stackedReverse },
+};
+
+/**
+ * The Folio logo: the horizontal lockup in English, Sorani-first in Kurdish,
+ * or the stacked one for square spaces such as the loading screen.
+ * - `positive` on white, cloud or mint.
+ * - `reverse` on Folio Teal or Deep.
+ * - `auto` is positive, and reverse wherever the dark theme is on (see
+ *   .logo-auto in styles.css, which follows both the system setting and a
+ *   host page's data-theme).
+ */
+export function Logo({ ink = 'auto', stacked, className }: { ink?: 'positive' | 'reverse' | 'auto'; stacked?: boolean; className?: string }) {
+  const lang = useLang();
+  const files = stacked ? FILES.stacked : FILES[lang] ?? FILES.en;
+  const alt = t('Folio');
+  if (ink !== 'auto') return <img className={className} src={files[ink]} alt={alt} />;
+  return (
+    <span className="logo-auto">
+      <img className={`logo-positive ${className ?? ''}`} src={files.positive} alt={alt} />
+      <img className={`logo-reverse ${className ?? ''}`} src={files.reverse} alt={alt} />
+    </span>
+  );
+}
+
+/**
+ * The folded corner: an apricot flap in the top-right corner of a page whose
+ * corner is cut at 45° (the cut is the parent's clip-path, see .print-page).
+ * It stays top-right in Kurdish too, and appears once per screen or page.
+ */
+export function Fold() {
+  return (
+    <svg className="folio-fold" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0L1 1H0z" fill="#F0956A" />
+    </svg>
+  );
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
-import { date, dateTime, money, usdRate } from '../lib/format.ts';
+import { date, dateTime, money, profitText, profitTone, usdRate } from '../lib/format.ts';
 import { Link, PrintLink, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
@@ -41,7 +41,7 @@ export function BookingPage({ id }: { id: number }) {
         ? { tone: 'good' as const, label: t("Paid") }
         : received > 0
           ? { tone: 'warn' as const, label: t('Part paid · {amount} left', { amount: money(netPrice - received, b.priceCurrency) }) }
-          : { tone: 'bad' as const, label: t("Not paid yet") };
+          : { tone: 'warn' as const, label: t("Not paid yet") };
   const service = SERVICES.find((s) => s.key === b.service);
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const base = me.company.baseCurrency;
@@ -55,7 +55,7 @@ export function BookingPage({ id }: { id: number }) {
           {customer.name} · {date(b.date)}
           {!active && <Badge tone="bad">{t("Deleted")}</Badge>}
           {active && paid && <Badge tone={paid.tone}>{paid.label}</Badge>}
-          {active && b.refundedPrice > 0 && <Badge tone="warn">{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+          {active && b.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
         </span>
       }
       actions={
@@ -168,7 +168,7 @@ export function BookingPage({ id }: { id: number }) {
                     )}
                     <tr className="total">
                       <td>{t("Your profit")}</td>
-                      <td className={`num ${b.profitBase < 0 ? 'neg' : 'pos'}`}>{money(b.profitBase, base)}</td>
+                      <td className={`num ${profitTone(b.profitBase)}`}>{profitText(b.profitBase, base)}</td>
                     </tr>
                   </>
                 )}

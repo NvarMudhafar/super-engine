@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SERVICES, serviceLabel, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
-import { date, money, monthStartIso } from '../lib/format.ts';
+import { date, money, monthStartIso, profitText, profitTone } from '../lib/format.ts';
 import { Link, navigate, setQuery, useLocation } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
 import type { BookingList, BookingRow } from '../lib/types.ts';
@@ -148,13 +148,13 @@ export function BookingTable({
                 </div>
                 {(b.status === 'void' || b.refundedPrice > 0) && (
                   <div style={{ marginTop: 4 }}>
-                    {b.status === 'void' ? <Badge tone="bad">{t("Deleted")}</Badge> : <Badge tone="warn">{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                    {b.status === 'void' ? <Badge tone="bad">{t("Deleted")}</Badge> : <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
                   </div>
                 )}
               </td>
               <td className="num">{money(b.price - b.refundedPrice, b.priceCurrency)}</td>
               {finance && <td className="num">{money(b.cost - b.refundedCost, b.costCurrency)}</td>}
-              {finance && <td className={`num ${b.profitBase < 0 ? 'neg' : ''}`}>{money(b.profitBase, base)}</td>}
+              {finance && <td className={`num ${profitTone(b.profitBase)}`}>{profitText(b.profitBase, base)}</td>}
             </tr>
           );
         })}
@@ -175,7 +175,7 @@ function Totals({ list, finance, base }: { list: BookingList; finance: boolean; 
         </span>
       ))}
       {finance && (
-        <strong className={`num ${list.profitBase < 0 ? 'neg' : ''}`}>{t('Profit {amount}', { amount: money(list.profitBase, base) })}</strong>
+        <strong className={`num ${profitTone(list.profitBase)}`}>{t('Profit {amount}', { amount: profitText(list.profitBase, base) })}</strong>
       )}
     </div>
   );

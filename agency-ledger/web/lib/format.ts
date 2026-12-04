@@ -35,6 +35,17 @@ export function money(minor: number | null | undefined, cur: Currency, opts: { c
   return cur === 'IQD' ? `${LRI}${figure}${PDI} دینار` : `${LRI}${figure} ${cur}${PDI}`;
 }
 
+/** A profit or loss: "+$25.00" or "−$10.00". The sign carries the meaning,
+ *  so it reads right without colour; profitTone() adds the colour. */
+export function profitText(minor: number | null | undefined, cur: Currency, opts: { compact?: boolean } = {}): string {
+  return money(minor, cur, { ...opts, sign: true });
+}
+
+/** Class for a profit figure: Folio teal when up, red when down. */
+export function profitTone(minor: number | null | undefined): '' | 'pos' | 'neg' {
+  return minor == null || minor === 0 ? '' : minor < 0 ? 'neg' : 'pos';
+}
+
 /** A number with the currency's decimals and no symbol, for inputs and tables. */
 export function plain(minor: number, cur: Currency): string {
   return nf(CURRENCIES[cur].decimals).format(minor / 100);

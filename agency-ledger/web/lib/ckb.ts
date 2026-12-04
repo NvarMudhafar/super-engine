@@ -672,9 +672,9 @@ export const CKB: Record<string, string> = {
   "From dinars or other currencies taken or changed at a different rate than the day's.": "لە دینار یان دراوی تر کە بە نرخێکی جیاواز لە نرخی ڕۆژ وەرگیراون یان گۆڕدراون.",
   "How many dinars you get for one dollar today: the market rate you actually use, not the official one. Change it whenever the rate moves. Past bookings and payments keep the rate of their own day.": "ئەمڕۆ بە یەک دۆلار چەند دینار وەردەگریت: ئەو نرخی بازاڕەی بەڕاستی بەکاری دەهێنیت، نەک نرخی فەرمی. هەر کاتێک نرخ گۆڕا بیگۆڕە. حجز و پارەدانە کۆنەکان نرخی ڕۆژی خۆیان دەهێڵنەوە.",
   "How many dinars you get for one dollar, so dinar payments are counted correctly.": "بە یەک دۆلار چەند دینار وەردەگریت، بۆ ئەوەی پارەدانی دینار بە دروستی هەژمار بکرێت.",
-  "How much did this customer already owe you before you started using Agency Ledger?": "ئەم کڕیارە پێش ئەوەی Agency Ledger بەکاربهێنیت چەندی قەرزار بوو؟",
-  "How much did you already owe this supplier before you started using Agency Ledger?": "پێش ئەوەی Agency Ledger بەکاربهێنیت چەندت قەرزاری ئەم دابینکەرە بوو؟",
-  "How much money was in here when you started using Agency Ledger?": "کاتێک دەستت کرد بە بەکارهێنانی Agency Ledger چەند پارە لێرەدا بوو؟",
+  "How much did this customer already owe you before you started using Folio?": "ئەم کڕیارە پێش ئەوەی فۆلیۆ بەکاربهێنیت چەندی قەرزار بوو؟",
+  "How much did you already owe this supplier before you started using Folio?": "پێش ئەوەی فۆلیۆ بەکاربهێنیت چەندت قەرزاری ئەم دابینکەرە بوو؟",
+  "How much money was in here when you started using Folio?": "کاتێک دەستت کرد بە بەکارهێنانی فۆلیۆ چەند پارە لێرەدا بوو؟",
   "If they paid without choosing this booking, the money is on their statement.": "ئەگەر بێ هەڵبژاردنی ئەم حجزە پارەیان دابێت، پارەکە لە کەشف حسابەکەیاندایە.",
   "In the installed app this opens in its own tab, ready to print or save as PDF.": "لە بەرنامە دامەزراوەکەدا ئەمە لە تابێکی جیادا دەکرێتەوە، ئامادە بۆ چاپکردن یان پاشەکەوتکردن وەک PDF.",
   "Know who owes you, what you owe, and what you earned.": "بزانە کێ قەرزارتە، تۆ قەرزاری کێیت، و چەندت قازانج کردووە.",
@@ -890,4 +890,8 @@ export const CKB: Record<string, string> = {
   // Names in the sample agency
   "FIB wallet – USD": "جزدانی FIB – USD",
   "Bank account – IQD": "حسابی بانکی – IQD",
+
+  // Folio brand
+  "Folio": "فۆلیۆ",
+  "Made with Folio": "بە فۆلیۆ دروستکراوە",
 };

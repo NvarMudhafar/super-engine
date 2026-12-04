@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { serviceLabel, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
-import { balancesText, date, money, monthName, type Balances } from '../lib/format.ts';
+import { balancesText, date, money, monthName, profitText, profitTone, type Balances } from '../lib/format.ts';
 import { Link, navigate } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
 import { VoucherForm, type VoucherPreset } from '../components/forms.tsx';
@@ -322,12 +322,12 @@ function FinanceTiles({ d, base }: { d: DashboardData; base: Currency }) {
       />
       <Stat
         label={t("Profit this month")}
-        value={big(tm.grossProfitBase)}
+        value={profitText(tm.grossProfitBase, base, { compact: Math.abs(tm.grossProfitBase) >= 10_000_000 })}
         sub={t('After office expenses: {net} · last month {last}', {
-          net: money(tm.netProfitBase, base),
-          last: money(l.grossProfitBase, base),
+          net: profitText(tm.netProfitBase, base),
+          last: profitText(l.grossProfitBase, base),
         })}
-        negative={tm.grossProfitBase < 0}
+        tone={profitTone(tm.grossProfitBase)}
         to="/reports"
       />
       <Stat
@@ -405,11 +405,11 @@ function AgentTiles({ d }: { d: DashboardData }) {
   );
 }
 
-function Stat({ label, value, sub, to, negative }: { label: string; value: string; sub?: string; to?: string; negative?: boolean }) {
+function Stat({ label, value, sub, to, tone }: { label: string; value: string; sub?: string; to?: string; tone?: '' | 'pos' | 'neg' }) {
   const body = (
     <>
       <div className="stat-label">{label}</div>
-      <div className={`stat-value ${negative ? 'neg' : ''}`}>{value}</div>
+      <div className={`stat-value ${tone ?? ''}`}>{value}</div>
       {sub && <div className="stat-sub num" style={{ whiteSpace: 'normal' }}>{sub}</div>}
     </>
   );
@@ -446,7 +446,7 @@ function SalesByService({ rows, base }: { rows: NonNullable<DashboardData['sales
         <div key={r.service} className="ranked-row" role="listitem" aria-label={t('{service}: {sales} sales, {profit} profit, {n} bookings', {
             service: t(serviceLabel(r.service)),
             sales: money(r.salesBase, base),
-            profit: money(r.profitBase, base),
+            profit: profitText(r.profitBase, base),
             n: r.n,
           })}>
           <span className="ranked-name">{t(serviceLabel(r.service))}</span>
@@ -455,7 +455,7 @@ function SalesByService({ rows, base }: { rows: NonNullable<DashboardData['sales
           </div>
           <span className="ranked-figure num">{money(r.salesBase, base)}</span>
           <span className="ranked-meta">
-            {tp('{n} booking', '{n} bookings', r.n)} · {tn('profit {amount}', { amount: <span className="num">{money(r.profitBase, base)}</span> })}
+            {tp('{n} booking', '{n} bookings', r.n)} · {tn('profit {amount}', { amount: <span className={`num ${profitTone(r.profitBase)}`}>{profitText(r.profitBase, base)}</span> })}
           </span>
         </div>
       ))}

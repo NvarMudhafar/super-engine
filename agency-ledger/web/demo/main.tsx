@@ -17,6 +17,7 @@ import { DEMO_OWNER, DEMO_PASSWORD, demoExists, seedDemo } from '../../server/de
 import { setTransport } from '../lib/api.ts';
 import { demoHooks } from '../lib/env.ts';
 import { navigate } from '../lib/router.tsx';
+import { Logo, PRODUCT } from '../components/brand.tsx';
 import { hashPassword, SESSION_COOKIE } from './auth-shim.ts';
 import { clearCookies, hasCookie } from './cookie-shim.ts';
 import { provideSqlJs, type DatabaseSync, type SqlJs } from './sqlite-shim.ts';
@@ -33,7 +34,7 @@ const root = createRoot(document.getElementById('root')!);
 function Splash({ children }: { children: ReactNode }) {
   return (
     <div className="empty" style={{ paddingTop: 96 }}>
-      <h3>Agency Ledger</h3>
+      <Logo stacked className="splash-logo" />
       <p>{children}</p>
     </div>
   );
@@ -97,7 +98,7 @@ async function start(engine: SqlJs, saved: Uint8Array | null) {
   }
 
   const app = createApp(sql, {
-    appName: 'Agency Ledger',
+    appName: PRODUCT,
     priceUsd: 15,
     proPriceUsd: 35,
     trialDays: 14,

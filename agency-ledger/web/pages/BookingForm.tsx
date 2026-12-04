@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { SERVICES, serviceLabel, type Currency, type Service } from '../../shared/domain.ts';
 import { post, put, qs, useQuery } from '../lib/api.ts';
-import { date, money, rateText, toBase, usdRate } from '../lib/format.ts';
+import { date, money, profitText, rateText, toBase, usdRate } from '../lib/format.ts';
 import { Link, navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, BookingList, UserRow } from '../lib/types.ts';
@@ -123,7 +123,7 @@ function RefundStart() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="cell-main">
                       B-{b.number} · {b.customerName}{' '}
-                      {b.refundedPrice > 0 && <Badge tone="warn">{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                      {b.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
                     </div>
                     <div className="cell-sub">
                       {t(serviceLabel(b.service))} · {date(b.date, true)}
@@ -325,7 +325,7 @@ function SaleForm({ id }: { id?: number }) {
             <div className={`profit-box ${profit && profit.value < 0 ? 'loss' : ''}`}>
               <span className="label">{t("Your profit")}</span>
               <strong className="num">
-                {profit ? money(profit.value, profit.cur) : '—'}
+                {profit ? profitText(profit.value, profit.cur) : '—'}
               </strong>
               <span className="hint">
                 {profit?.approx

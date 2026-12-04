@@ -3,6 +3,7 @@ import { get, post } from '../lib/api.ts';
 import { ErrorNote, Field, Icon, LanguageSwitch } from '../components/ui.tsx';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SAMPLE } from '../lib/env.ts';
 import { t, tn } from '../lib/i18n.tsx';
+import { Fold, Logo, PRODUCT, tabTitle } from '../components/brand.tsx';
 
 /** The demo cannot change its own URL; the real app keeps /signup bookmarkable. */
 function setUrl(path: string) {
@@ -17,19 +18,24 @@ interface PublicConfig {
 }
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
-  const [cfg, setCfg] = useState<PublicConfig>({ appName: 'Agency Ledger', priceUsd: 15, trialDays: 14, allowSignup: true });
+  const [cfg, setCfg] = useState<PublicConfig>({ appName: PRODUCT, priceUsd: 15, trialDays: 14, allowSignup: true });
   const [mode, setMode] = useState<'login' | 'signup'>(!DEMO && location.pathname === '/signup' ? 'signup' : 'login');
   useEffect(() => {
     get<PublicConfig>('/public-config').then(setCfg, () => {});
   }, []);
   useEffect(() => {
-    document.title = `${mode === 'login' ? t('Sign in') : t('Start your free trial')} · ${cfg.appName}`;
+    document.title = tabTitle(mode === 'login' ? t('Sign in') : t('Start your free trial'), cfg.appName);
   }, [mode, cfg.appName]);
 
   return (
     <div className="auth">
       <div className="auth-pitch">
-        <div style={{ fontWeight: 700, fontSize: 16, opacity: 0.95 }}>{cfg.appName}</div>
+        <Fold />
+        {cfg.appName === PRODUCT ? (
+          <Logo ink="reverse" className="auth-logo" />
+        ) : (
+          <div style={{ fontWeight: 700, fontSize: 16, opacity: 0.95 }}>{cfg.appName}</div>
+        )}
         <h1>{t("Know who owes you, what you owe, and what you earned.")}</h1>
         <p style={{ margin: 0, opacity: 0.9, maxWidth: 520, fontSize: 15 }}>
           {t("Simple bookkeeping for travel agencies in Kurdistan. No accounting knowledge needed.")}

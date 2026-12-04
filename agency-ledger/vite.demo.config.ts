@@ -48,6 +48,9 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       modulePreload: false,
       cssCodeSplit: false,
+      // One self-contained page: the Folio fonts (≈170 kB) and logos go inline
+      // as data: URIs instead of separate files.
+      assetsInlineLimit: 200_000,
       rollupOptions: { input: resolve(here, office ? 'office.html' : 'demo.html') },
     },
   };

@@ -1,6 +1,6 @@
-# Agency Ledger
+# Folio
 
-Bookkeeping for travel agencies in the Kurdistan Region, sold as a
+**Folio** (فۆلیۆ in Sorani, فوليو in Arabic) is bookkeeping for travel agencies in the Kurdistan Region, sold as a
 subscription with a 14-day free trial.
 
 It is built for ordinary travel agents, not accountants. They record what they
@@ -139,7 +139,7 @@ ledger.example.com {
 |---|---|---|
 | `PORT` | `3000` | |
 | `DATABASE_FILE` | `data/ledger.db` | One SQLite file holds every agency. |
-| `APP_NAME` | `Agency Ledger` | Product name shown everywhere. |
+| `APP_NAME` | `Folio` | Product name. Leave it as Folio to get the Folio logo; any other name is shown as plain text instead (white label). |
 | `PRICE_USD` | `15` | Monthly price of the Basic plan. |
 | `PRO_PRICE_USD` | `35` | Monthly price of the Pro plan. |
 | `TRIAL_DAYS` | `14` | |
@@ -276,12 +276,16 @@ server/
   auth.ts            passwords, sessions, rate limiting
   app.ts             HTTP API (Hono), roles, Pro gate, read-only gate
 web/                 React app (no UI framework; styles in web/styles.css)
+web/brand/           Folio fonts (Manrope, Noto Kufi Arabic) and theme tokens
+web/components/brand.tsx  the Folio logo and the folded corner
+brand-kit/           the Folio brand kit as delivered: logos, icons, tokens, BRAND.md
+public/              app icons and the web app manifest, served at the site root
 web/lib/i18n.tsx     t() and the language switch; English text is the key
 web/lib/ckb.ts       the Kurdish (Sorani) dictionary
 web/lib/labels.ts    Kurdish for text the server writes (account names, errors)
 web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups, platform admin
-test/                accounting, multi-tenant and translation tests (node:test)
+test/                accounting, multi-tenant, translation and brand tests (node:test)
 ```
 
 Schema changes go in `MIGRATIONS` in `server/db.ts`: append, never edit one
@@ -295,6 +299,28 @@ Write interface text in English inside `t()`: `t('New booking')`,
 `web/lib/ckb.ts`. `npm test` fails while any text is missing a translation;
 `node test/i18n-keys.ts` lists what is missing. Names, notes and anything else
 people type are shown as typed.
+
+### Brand
+
+The look comes from the Folio brand kit in `brand-kit/` (read
+`brand-kit/BRAND.md`). Use its files as they are: don't redraw the logo or
+invent colours.
+
+- Colours are the kit's `--folio-*` tokens (`brand-kit/tokens/tokens.css`);
+  `web/styles.css` maps its own names (`--accent`, `--good`, …) onto them.
+  The app follows the device's light/dark setting, so `web/brand/theme.css`
+  repeats the kit's dark values for it; `test/brand.test.ts` checks the copy.
+- Money states always carry a word or a sign: profit is teal with a `+`
+  (`profitText()` / `profitTone()` in `web/lib/format.ts`), what a customer
+  still owes is "to collect" (`.badge.warn`), "Paid" is teal on mint.
+- Manrope for Latin text and every number (tabular figures), Noto Kufi Arabic
+  for Kurdish, drawn 10% smaller (`size-adjust`) with tall lines. Digits stay
+  Western in both languages. Inputs are 16 px so phones don't zoom.
+- Invoices and statements lead with the agency's own name. Folio adds the
+  folded corner (top-right, also in Kurdish) and "Made with Folio" at the foot,
+  and they never show cost or profit. They print light even in dark mode.
+- App icons and the manifest are in `public/`, copied byte for byte from
+  `brand-kit/app-icons/`.
 
 ## Not built yet
 

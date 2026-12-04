@@ -1,6 +1,6 @@
 import { serviceLabel, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
-import { date, money, monthName, monthStartIso, type Balances } from '../lib/format.ts';
+import { date, money, monthName, monthStartIso, profitText, profitTone, type Balances } from '../lib/format.ts';
 import { Link, navigate, setQuery, useLocation } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
 import { DEMO } from '../lib/env.ts';
@@ -90,7 +90,7 @@ function SimpleProfit() {
               </div>
               <div className="sum-row total">
                 <span>{t("Profit on sales")}</span>
-                <span className={`num ${d.grossProfit.base < 0 ? 'neg' : ''}`}>{money(d.grossProfit.base, cur)}</span>
+                <span className={`num ${profitTone(d.grossProfit.base)}`}>{profitText(d.grossProfit.base, cur)}</span>
               </div>
               {d.refundsKept !== 0 && (
                 <div className="sum-row sub">
@@ -121,7 +121,7 @@ function SimpleProfit() {
               )}
               <div className="sum-row grand">
                 <span>{t("Profit")}</span>
-                <span className={`num ${d.netProfit < 0 ? 'neg' : ''}`}>{money(d.netProfit, cur)}</span>
+                <span className={`num ${profitTone(d.netProfit)}`}>{profitText(d.netProfit, cur)}</span>
               </div>
             </div>
             <p className="faint small" style={{ margin: '12px 0 0' }}>
@@ -149,7 +149,7 @@ function SimpleProfit() {
                       <td>{t(serviceLabel(r.label))}</td>
                       <td className="num">{r.bookings}</td>
                       <td className="num">{money(r.salesBase, cur)}</td>
-                      <td className={`num ${r.profitBase < 0 ? 'neg' : ''}`}>{money(r.profitBase, cur)}</td>
+                      <td className={`num ${profitTone(r.profitBase)}`}>{profitText(r.profitBase, cur)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -314,8 +314,8 @@ function PnlTable({ d }: { d: Pnl }) {
           {cols.map((c) => (
             <td key={c} />
           ))}
-          <td className={`num ${d.netProfit < 0 ? 'neg' : ''}`} style={{ fontSize: 15, fontWeight: 700 }}>
-            {money(d.netProfit, d.baseCurrency)}
+          <td className={`num ${profitTone(d.netProfit)}`} style={{ fontSize: 15, fontWeight: 700 }}>
+            {profitText(d.netProfit, d.baseCurrency)}
           </td>
         </tr>
       </tbody>
@@ -401,7 +401,7 @@ function Sales() {
                       </td>
                       <td className="num">{money(r.salesBase, d.baseCurrency)}</td>
                       <td className="num">{money(r.costBase, d.baseCurrency)}</td>
-                      <td className={`num ${r.profitBase < 0 ? 'neg' : ''}`}>{money(r.profitBase, d.baseCurrency)}</td>
+                      <td className={`num ${profitTone(r.profitBase)}`}>{profitText(r.profitBase, d.baseCurrency)}</td>
                       <td className="num">{r.margin == null ? '—' : `${(r.margin * 100).toFixed(1)}%`}</td>
                     </tr>
                   );
@@ -414,7 +414,7 @@ function Sales() {
                   <td />
                   <td className="num">{money(d.total.salesBase, d.baseCurrency)}</td>
                   <td className="num">{money(d.total.costBase, d.baseCurrency)}</td>
-                  <td className="num">{money(d.total.profitBase, d.baseCurrency)}</td>
+                  <td className={`num ${profitTone(d.total.profitBase)}`}>{profitText(d.total.profitBase, d.baseCurrency)}</td>
                   <td className="num">{d.total.salesBase ? `${((d.total.profitBase / d.total.salesBase) * 100).toFixed(1)}%` : '—'}</td>
                 </tr>
               </tfoot>

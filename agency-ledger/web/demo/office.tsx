@@ -31,6 +31,7 @@ import { nowIso } from '../../server/util.ts';
 import { dataChanged, setTransport } from '../lib/api.ts';
 import { SESSION_EVENT } from '../lib/env.ts';
 import { t } from '../lib/i18n.tsx';
+import { Logo, PRODUCT } from '../components/brand.tsx';
 import { hashPassword } from './auth-shim.ts';
 import { provideSqlJs, type DatabaseSync, type SqlJs } from './sqlite-shim.ts';
 
@@ -67,7 +68,7 @@ export const OWNER_EMAIL = 'owner@agency.test';
 const OWNER_PASSWORD = 'erbil2026';
 
 const CONFIG: Config = {
-  appName: 'Agency Ledger',
+  appName: PRODUCT,
   priceUsd: 15,
   proPriceUsd: 35,
   trialDays: 14,
@@ -305,7 +306,7 @@ const root = createRoot(document.getElementById('root')!);
 function Splash({ children }: { children: ReactNode }) {
   return (
     <div className="empty" style={{ paddingTop: 96 }}>
-      <h3>Agency Ledger</h3>
+      <Logo stacked className="splash-logo" />
       {children}
     </div>
   );

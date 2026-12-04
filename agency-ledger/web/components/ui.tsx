@@ -4,6 +4,7 @@ import { CURRENCIES, type Currency } from '../../shared/domain.ts';
 import { balancesText, money, parseMoney, plain, type Balances } from '../lib/format.ts';
 import { Link } from '../lib/router.tsx';
 import { backArrow, LANGS, setLang, t, useLang } from '../lib/i18n.tsx';
+import { tabTitle } from './brand.tsx';
 
 /* ------------------------------------------------------------------ icons */
 
@@ -41,7 +42,7 @@ export function Icon({ name, size = 18 }: { name: keyof typeof PATHS | string; s
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -67,7 +68,7 @@ export function Page({
   children: ReactNode;
 }) {
   useEffect(() => {
-    if (typeof title === 'string') document.title = title;
+    if (typeof title === 'string') document.title = tabTitle(title);
   }, [title]);
   return (
     <>

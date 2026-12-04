@@ -10,6 +10,7 @@ import { ErrorNote, Icon, Loading } from '../components/ui.tsx';
 import { StatementTable } from './Parties.tsx';
 import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
+import { Fold } from '../components/brand.tsx';
 
 function PrintFrame({ title, docTitle, meta, children }: { title: string; docTitle: string; meta: ReactNode; children: ReactNode }) {
   const { me } = useSession();
@@ -18,7 +19,7 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
     document.title = title;
   }, [title]);
   return (
-    <div className="print-root" style={{ minHeight: '100vh', paddingBottom: 24 }}>
+    <div className="print-root folio-light" style={{ minHeight: '100vh', paddingBottom: 24 }}>
       <div className="print-toolbar no-print">
         {DEMO ? (
           <>
@@ -43,10 +44,11 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
         )}
       </div>
       <article className="print-page">
+        <Fold />
         <header className="print-head">
           <div>
-            <div style={{ fontSize: 18, fontWeight: 700 }}>{c.name}</div>
-            <div style={{ color: '#555', fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>
+            <div className="print-agency">{c.name}</div>
+            <div className="print-sub">
               {[c.address, c.city].filter(Boolean).join(', ')}
               {(c.address || c.city) && <br />}
               {[ltr(c.phone), ltr(c.email)].filter(Boolean).join(' · ')}
@@ -54,10 +56,11 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
           </div>
           <div>
             <div className="print-title">{docTitle}</div>
-            <div style={{ textAlign: 'end', color: '#555', fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>{meta}</div>
+            <div className="print-sub" style={{ textAlign: 'end' }}>{meta}</div>
           </div>
         </header>
         {children}
+        <footer className="print-credit">{t("Made with Folio")}</footer>
       </article>
     </div>
   );
@@ -88,9 +91,9 @@ export function PrintBooking({ id }: { id: number }) {
       }
     >
       <section style={{ marginBottom: 20 }}>
-        <div style={{ color: '#777', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t("Bill to")}</div>
+        <div className="print-kicker">{t("Bill to")}</div>
         <div style={{ fontWeight: 650, fontSize: 15, marginTop: 4 }}>{customer.name}</div>
-        <div style={{ color: '#555', fontSize: 13 }}>{[ltr(customer.phone), ltr(customer.email)].filter(Boolean).join(' · ')}</div>
+        <div className="print-sub">{[ltr(customer.phone), ltr(customer.email)].filter(Boolean).join(' · ')}</div>
       </section>
       <table className="table">
         <thead>
@@ -136,7 +139,7 @@ export function PrintBooking({ id }: { id: number }) {
           </tr>
         </tfoot>
       </table>
-      {me.company.invoiceNote && <p style={{ marginTop: 24, whiteSpace: 'pre-line', color: '#444' }}>{me.company.invoiceNote}</p>}
+      {me.company.invoiceNote && <p style={{ marginTop: 24, whiteSpace: 'pre-line', unicodeBidi: 'plaintext', color: 'var(--folio-ink-muted)' }}>{me.company.invoiceNote}</p>}
       <div className="signatures">
         <div>{t("Issued by")}</div>
         <div>{t("Customer signature")}</div>
@@ -206,7 +209,7 @@ export function PrintVoucher({ id }: { id: number }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <tr>
-      <td style={{ width: 170, color: '#666' }}>{label}</td>
+      <td style={{ width: 170, color: 'var(--folio-ink-muted)' }}>{label}</td>
       <td>{children}</td>
     </tr>
   );
@@ -233,11 +236,11 @@ export function PrintStatement({ id }: { id: number }) {
       }
     >
       <section style={{ marginBottom: 20 }}>
-        <div style={{ color: '#777', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div className="print-kicker">
           {party.kind === 'customer' ? t("Customer") : t("Supplier")}
         </div>
         <div style={{ fontWeight: 650, fontSize: 15, marginTop: 4 }}>{party.name}</div>
-        {party.phone && <div style={{ color: '#555', fontSize: 13 }}>{ltr(party.phone)}</div>}
+        {party.phone && <div className="print-sub">{ltr(party.phone)}</div>}
       </section>
       {sections.length === 0 ? (
         <p>{t("No transactions in this period.")}</p>

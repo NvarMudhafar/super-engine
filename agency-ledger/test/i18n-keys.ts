@@ -23,7 +23,7 @@ function files(dir: string, ext: RegExp): string[] {
 const unescape = (s: string) => s.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\n/g, '\n');
 
 /** Not interface text: CSS selectors, the product name, and similar. */
-const IGNORE = new Set(['Agency Ledger', 'English', 'کوردی', 'Language / زمان', 'Asia/Baghdad', 'My Travel Agency']);
+const IGNORE = new Set(['English', 'کوردی', 'Language / زمان', 'Asia/Baghdad', 'My Travel Agency']);
 const textLike = (s: string) =>
   /\p{L}{2,}/u.test(s) && !IGNORE.has(s) && !/^[.#/]/.test(s) && !/^M[\d.]+ [\d.]/.test(s); // SVG icon paths
 

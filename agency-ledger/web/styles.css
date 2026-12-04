@@ -1,79 +1,93 @@
 /* ------------------------------------------------------------------ tokens */
 
+/* Folio brand: fonts and the --folio-* tokens from the brand kit. */
+@import './brand/fonts.css';
+@import './brand/theme.css';
+
+/* The app's own names for things, all pointing at Folio tokens. They are
+   declared again on .folio-light so invoices stay light in a dark theme. */
+:root,
+.folio-light {
+  --page: var(--folio-surface);
+  --surface: var(--folio-surface-raised);
+  --surface-2: var(--folio-surface);
+  --surface-hover: var(--folio-surface-tint);
+  --ink: var(--folio-ink);
+  --ink-2: var(--folio-ink-muted);
+  --ink-3: var(--folio-control);
+  --hairline: var(--folio-line);
+  --border: var(--folio-border);
+  --baseline: var(--folio-control);
+
+  --accent: var(--folio-action);
+  --accent-hover: var(--folio-action-hover);
+  --accent-ink: var(--folio-on-action);
+  /* Mint in light, its dark counterpart in dark: selected rows and nav. */
+  --accent-soft: var(--folio-paid-soft);
+  --accent-text: var(--folio-action);
+
+  --series-1: var(--folio-action);
+
+  /* Money states. Each one also carries a word or a sign on screen. */
+  --good: var(--folio-profit);
+  --good-soft: var(--folio-paid-soft);
+  --warn: var(--folio-collect);
+  --warn-soft: var(--folio-collect-soft);
+  --bad: var(--folio-overdue);
+  --bad-soft: var(--folio-overdue-soft);
+  /* Solid red fill behind white text (danger button, error toast). */
+  --bad-mark: var(--folio-overdue);
+
+  --focus: 0 0 0 2px var(--folio-surface-raised), 0 0 0 4px var(--folio-focus);
+  /* Flat: cards have a border, only sheets and menus get a shadow. */
+  --shadow: none;
+  --shadow-pop: var(--folio-shadow-overlay);
+  --radius: var(--folio-radius-md);
+  --radius-sm: var(--folio-radius-sm);
+  --radius-lg: var(--folio-radius-lg);
+
+  --font: var(--folio-font-sans);
+}
 :root {
   color-scheme: light;
-  --page: #f6f6f4;
-  --surface: #ffffff;
-  --surface-2: #f9f9f8;
-  --surface-hover: #f2f2f0;
-  --ink: #191919;
-  --ink-2: #5f5f5f;
-  --ink-3: #8a8a8a;
-  --hairline: #e7e7e7;
-  --border: #d9d9d6;
-  --baseline: #c2c2c2;
-
-  --accent: #1b64be;
-  --accent-hover: #1757ac;
-  --accent-ink: #ffffff;
-  --accent-soft: #e8f1fc;
-  --accent-text: #1757ac;
-
-  --series-1: #257de0;
-
-  --good: #006c10;
-  --good-soft: #e7f4e8;
-  --warn: #8a5a00;
-  --warn-soft: #fdf3dc;
-  --warn-mark: #fbb315;
-  --bad: #c22f30;
-  --bad-soft: #fcebeb;
-  --bad-mark: #dc3c3d;
-
-  --focus: 0 0 0 3px rgba(27, 100, 190, 0.35);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow-pop: 0 10px 40px rgba(0, 0, 0, 0.18);
-  --radius: 10px;
-  --radius-sm: 6px;
-
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Agency Arabic', 'Noto Sans Arabic', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    /* The overdue red is a text colour in dark; white text needs the deep one. */
+    --bad-mark: #B42318;
+  }
+}
+/* A host page (claude.ai) may pick dark itself with data-theme="dark". */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bad-mark: #B42318;
+}
+.folio-light {
+  color-scheme: light;
+  --bad-mark: var(--folio-overdue);
 }
 
+/* Logo ink follows the theme: positive in light, reverse in dark. */
+.logo-auto {
+  display: contents;
+}
+.logo-auto .logo-reverse {
+  display: none;
+}
 @media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --surface-2: #1f1f1f;
-    --surface-hover: #242424;
-    --ink: #efefef;
-    --ink-2: #a8a8a8;
-    --ink-3: #7c7c7c;
-    --hairline: #303030;
-    --border: #3a3a3a;
-    --baseline: #474747;
-
-    --accent: #2370cd;
-    --accent-hover: #2a7fe0;
-    --accent-ink: #ffffff;
-    --accent-soft: #15273d;
-    --accent-text: #6aabf1;
-
-    --series-1: #338ced;
-
-    --good: #53c556;
-    --good-soft: #142a16;
-    --warn: #f2c14e;
-    --warn-soft: #2c2410;
-    --warn-mark: #fbb315;
-    --bad: #f07070;
-    --bad-soft: #321a1a;
-    --bad-mark: #dc3c3d;
-
-    --focus: 0 0 0 3px rgba(106, 171, 241, 0.4);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-pop: 0 10px 40px rgba(0, 0, 0, 0.6);
+  :root:not([data-theme='light']) .logo-auto .logo-positive {
+    display: none;
   }
+  :root:not([data-theme='light']) .logo-auto .logo-reverse {
+    display: block;
+  }
+}
+:root[data-theme='dark'] .logo-auto .logo-positive {
+  display: none;
+}
+:root[data-theme='dark'] .logo-auto .logo-reverse {
+  display: block;
 }
 
 /* -------------------------------------------------------------------- base */
@@ -89,7 +103,9 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
+  /* Every number lines up: Manrope's tabular figures. */
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -109,7 +125,7 @@ h3 {
 }
 h1 {
   font-size: 22px;
-  font-weight: 650;
+  font-weight: 700;
 }
 h2 {
   font-size: 16px;
@@ -213,13 +229,20 @@ textarea {
 }
 
 .brand {
-  padding: 18px 18px 14px;
+  padding: 14px 18px 12px;
   border-bottom: 1px solid var(--hairline);
+}
+/* The logo files carry their own clear space, so they sit a little outside
+   the padding to line up with the text below. */
+.brand-logo {
+  display: block;
+  height: 40px;
+  width: auto;
+  margin-inline-start: -8px;
 }
 .brand-name {
   font-weight: 700;
   font-size: 15px;
-  letter-spacing: -0.01em;
 }
 .brand-company {
   color: var(--ink-2);
@@ -237,10 +260,9 @@ textarea {
   gap: 1px;
 }
 .nav-section {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
   padding: 14px 10px 4px;
 }
 .nav a {
@@ -250,7 +272,7 @@ textarea {
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 550;
 }
 .nav a:hover {
   background: var(--surface-hover);
@@ -259,6 +281,7 @@ textarea {
 .nav a.active {
   background: var(--accent-soft);
   color: var(--accent-text);
+  font-weight: 650;
 }
 .nav svg {
   flex: none;
@@ -326,7 +349,7 @@ textarea {
   .scrim {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(11, 42, 39, 0.4);
     z-index: 30;
   }
   .topbar {
@@ -406,9 +429,8 @@ textarea {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 .card-head {
   display: flex;
@@ -424,6 +446,10 @@ textarea {
 }
 .card-body.flush {
   padding: 0;
+  /* Rows that run to the edge follow the card's rounded corners. */
+  border-end-start-radius: calc(var(--radius) - 1px);
+  border-end-end-radius: calc(var(--radius) - 1px);
+  overflow: hidden;
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -433,13 +459,13 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--folio-radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
-  font-weight: 550;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
@@ -466,7 +492,7 @@ textarea {
 .btn.danger.solid {
   background: var(--bad-mark);
   border-color: var(--bad-mark);
-  color: #fff;
+  color: #ffffff;
 }
 .btn.ghost {
   border-color: transparent;
@@ -476,13 +502,16 @@ textarea {
   background: var(--surface-hover);
 }
 .btn.sm {
-  height: 28px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 12px;
   font-size: 13px;
 }
 .btn.icon {
   padding: 0;
-  width: 34px;
+  width: 36px;
+}
+.btn.sm.icon {
+  width: 30px;
 }
 
 /* ------------------------------------------------------------------ forms */
@@ -508,21 +537,23 @@ textarea {
   color: var(--bad);
 }
 
+/* 16px so phones don't zoom in when a field is tapped. */
 .input,
 .select,
 .textarea {
-  height: 36px;
-  padding: 0 10px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 16px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--baseline);
   background: var(--surface);
   width: 100%;
   min-width: 0;
 }
 .textarea {
   height: auto;
-  min-height: 72px;
-  padding: 8px 10px;
+  min-height: 76px;
+  padding: 8px 12px;
   resize: vertical;
 }
 .input:focus,
@@ -555,7 +586,7 @@ textarea {
   display: grid;
   place-items: center;
   padding: 0 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--baseline);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--ink-2);
@@ -588,7 +619,7 @@ textarea {
   display: inline-flex;
   flex-wrap: wrap;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--folio-radius-pill);
   overflow: hidden;
   background: var(--surface);
 }
@@ -607,6 +638,7 @@ textarea {
 .segmented button.on {
   background: var(--accent-soft);
   color: var(--accent-text);
+  font-weight: 650;
 }
 
 .filters {
@@ -763,8 +795,7 @@ table.table {
 }
 .stat-value {
   font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 700;
   margin-top: 6px;
   line-height: 1.15;
 }
@@ -925,7 +956,7 @@ a.list-item:hover {
 .modal-back {
   position: fixed;
   inset: 0;
-  background: rgba(10, 10, 10, 0.42);
+  background: rgba(11, 42, 39, 0.45);
   z-index: 100;
   display: grid;
   place-items: center;
@@ -934,7 +965,7 @@ a.list-item:hover {
 }
 .modal {
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop);
   width: 100%;
   max-width: 560px;
@@ -1000,7 +1031,7 @@ a.list-item:hover {
 }
 .combo-option {
   padding: 7px 10px;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   display: flex;
   gap: 8px;
@@ -1028,16 +1059,24 @@ a.list-item:hover {
   max-width: calc(100vw - 40px);
 }
 .toast {
-  background: var(--ink);
-  color: var(--page);
-  padding: 10px 14px;
-  border-radius: 8px;
+  background: var(--folio-deep);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
   font-weight: 500;
 }
 .toast.bad {
   background: var(--bad-mark);
-  color: #fff;
+  color: #ffffff;
+}
+
+/* The loading screen of the in-browser editions. */
+.splash-logo {
+  display: block;
+  width: 168px;
+  height: auto;
+  margin: 0 auto 8px;
 }
 
 /* ------------------------------------------------------------------- auth */
@@ -1047,13 +1086,29 @@ a.list-item:hover {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
+/* Flat Folio Teal panel with the reverse logo and the folded corner. */
 .auth-pitch {
-  background: linear-gradient(160deg, #0e3d7e 0%, #1b64be 100%);
-  color: #fff;
+  position: relative;
+  background: var(--folio-teal);
+  color: #ffffff;
   padding: 56px 56px;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  --fold: var(--folio-fold-panel);
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+}
+.auth-logo {
+  display: block;
+  height: 56px;
+  width: auto;
+  margin: -12px 0 6px;
+  margin-inline-start: -14px;
+  align-self: flex-start;
+}
+/* The fold stays top-right in Kurdish, where the logo starts: keep it clear. */
+[dir='rtl'] .auth-pitch {
+  padding-top: calc(var(--fold) + 20px);
 }
 .auth-pitch h1 {
   font-size: 30px;
@@ -1103,6 +1158,12 @@ a.list-item:hover {
   }
   .auth-pitch {
     padding: 32px 20px;
+    --fold: var(--folio-fold-card);
+  }
+  .auth-logo {
+    height: 44px;
+    margin: -8px 0 4px;
+    margin-inline-start: -11px;
   }
   .auth-pitch .price {
     margin-top: 8px;
@@ -1111,35 +1172,78 @@ a.list-item:hover {
 
 /* ------------------------------------------------------------------ print */
 
+/* Invoices and statements belong to the agency: its name leads. Folio adds
+   the folded corner (top-right, also in Kurdish) and a small credit at the
+   foot. They always use the light colours (.folio-light), on screen and paper. */
+.print-root {
+  display: flow-root;
+  background: var(--folio-surface);
+}
 .print-page {
-  background: #fff;
-  color: #111;
+  position: relative;
+  background: #ffffff;
+  color: var(--folio-ink);
   max-width: 800px;
   margin: 24px auto;
-  padding: 40px 44px;
-  box-shadow: var(--shadow);
-  border-radius: 4px;
+  padding: 40px 44px 28px;
+  border: 1px solid var(--folio-border);
+  border-radius: var(--folio-radius-sm);
+  --fold: var(--folio-fold-card);
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+}
+.folio-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--fold);
+  height: var(--fold);
+  display: block;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .print-page .table th {
-  background: #f4f4f4;
-  color: #333;
+  background: var(--folio-surface);
+  color: var(--folio-ink-muted);
 }
 .print-page .table td,
 .print-page .table th {
-  border-color: #ddd;
+  border-color: var(--folio-border);
 }
 .print-head {
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 2px solid #111;
+  border-bottom: 2px solid var(--folio-ink);
   padding-bottom: 16px;
   margin-bottom: 20px;
+}
+.print-agency {
+  font-size: 18px;
+  font-weight: 700;
+}
+.print-sub {
+  color: var(--folio-ink-muted);
+  font-size: 13px;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.print-kicker {
+  color: var(--folio-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .print-title {
   font-size: 24px;
   font-weight: 700;
   text-align: end;
+}
+.print-credit {
+  margin-top: 40px;
+  padding-top: 10px;
+  border-top: 1px solid var(--folio-line);
+  color: var(--folio-ink-muted);
+  font-size: 11px;
+  text-align: center;
 }
 .print-toolbar {
   max-width: 800px;
@@ -1154,16 +1258,30 @@ a.list-item:hover {
   margin-top: 56px;
 }
 .signatures div {
-  border-top: 1px solid #999;
+  border-top: 1px solid var(--folio-control);
   padding-top: 6px;
-  color: #555;
+  color: var(--folio-ink-muted);
   font-size: 12.5px;
+}
+@media (max-width: 640px) {
+  .print-page {
+    margin: 12px 0;
+    padding: 28px 18px 20px;
+  }
+  .print-head {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .print-toolbar {
+    padding: 0 12px;
+  }
 }
 
 @media print {
   html,
-  body {
-    background: #fff;
+  body,
+  .print-root {
+    background: #ffffff;
   }
   .no-print {
     display: none !important;
@@ -1171,17 +1289,22 @@ a.list-item:hover {
   .print-page {
     margin: 0;
     padding: 0;
-    box-shadow: none;
+    border: none;
+    border-radius: 0;
     max-width: none;
+    --fold: var(--folio-fold-print);
+    clip-path: none;
+  }
+  /* The fold sits in the page's top-right corner; keep the heading clear of it. */
+  .print-head {
+    padding-right: calc(var(--fold) + 4mm);
+  }
+  .print-credit {
+    margin-top: 28px;
   }
   @page {
+    size: A4;
     margin: 16mm;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .print-root {
-    background: #2a2a2a;
   }
 }
 
@@ -1365,7 +1488,7 @@ a.list-item:hover {
 }
 .takings-total strong {
   font-size: 24px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 /* Per-sale exchange rate, a single quiet line under the price */
@@ -1386,7 +1509,7 @@ a.list-item:hover {
 }
 .rate-input .input {
   width: 120px;
-  height: 32px;
+  height: 36px;
 }
 
 /* ------------------------------------------------------- language switch */
@@ -1409,9 +1532,20 @@ a.list-item:hover {
 
 /* ------------------------------------------------ right to left (Kurdish) */
 
-/* Arabic script needs a little more room than Latin at the same size. */
+/* Noto Kufi Arabic needs tall lines (1.75-1.9) and no letter-spacing,
+   which would break the joins between letters. */
 [dir='rtl'] body {
-  line-height: 1.6;
+  line-height: 1.8;
+}
+[dir='rtl'] h1,
+[dir='rtl'] h2,
+[dir='rtl'] h3,
+[dir='rtl'] .stat-value,
+[dir='rtl'] .print-title {
+  line-height: 1.5;
+}
+[dir='rtl'] * {
+  letter-spacing: normal;
 }
 [dir='rtl'] .icon-directional {
   transform: scaleX(-1);

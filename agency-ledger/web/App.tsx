@@ -7,6 +7,7 @@ import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
 import type { Me } from './lib/types.ts';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, OFFICE, SAMPLE, SESSION_EVENT, demoHooks } from './lib/env.ts';
 import { Icon, LanguageSwitch } from './components/ui.tsx';
+import { Logo, PRODUCT } from './components/brand.tsx';
 import { AuthScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { BookingsPage } from './pages/Bookings.tsx';
@@ -165,7 +166,7 @@ function Shell({ children }: { children: ReactNode }) {
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className="sidebar" aria-label={t("Main navigation")}>
         <div className="brand">
-          <div className="brand-name">{me.product.appName}</div>
+          {me.product.appName === PRODUCT ? <Logo className="brand-logo" /> : <div className="brand-name">{me.product.appName}</div>}
           <div className="brand-company" title={me.company.name}>
             {me.company.name}
           </div>

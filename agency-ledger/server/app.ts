@@ -81,7 +81,7 @@ export interface Config {
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   return {
-    appName: env.APP_NAME || 'Agency Ledger',
+    appName: env.APP_NAME || 'Folio',
     priceUsd: Number(env.PRICE_USD || 15),
     proPriceUsd: Number(env.PRO_PRICE_USD || 35),
     trialDays: Number(env.TRIAL_DAYS || 14),

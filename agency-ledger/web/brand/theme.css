@@ -1,0 +1,56 @@
+/* Folio colour, type and shape tokens, taken unchanged from the brand kit
+   (brand-kit/tokens/tokens.css). The app follows the phone's or computer's
+   light/dark setting, so the kit's dark values are repeated here for
+   prefers-color-scheme; test/brand.test.ts checks that both copies below
+   still match the kit. Printed documents always use the light values. */
+@import '../../brand-kit/tokens/tokens.css';
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --folio-surface: #0E1715;
+    --folio-surface-raised: #15211F;
+    --folio-surface-tint: #13302B;
+    --folio-ink: #E6F0ED;
+    --folio-ink-muted: #9FB5AF;
+    --folio-line: #22322E;
+    --folio-border: #2E413C;
+    --folio-control: #6E8681;
+    --folio-action: #5CC7B1;
+    --folio-action-hover: #86D8C6;
+    --folio-on-action: #0B2A27;
+    --folio-focus: #86D8C6;
+    --folio-profit: #6FD0BC;
+    --folio-collect: #F4A982;
+    --folio-collect-soft: #3A2317;
+    --folio-overdue: #FF9C92;
+    --folio-overdue-soft: #3D1A17;
+    --folio-paid: #86D8C6;
+    --folio-paid-soft: #173A33;
+    --folio-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* Light values again, for things that must stay light in a dark theme:
+   invoices and statements on screen and on paper. */
+.folio-light {
+  --folio-surface: #F5F7F6;
+  --folio-surface-raised: #FFFFFF;
+  --folio-surface-tint: #EEF7F5;
+  --folio-ink: #0B2A27;
+  --folio-ink-muted: #4E6461;
+  --folio-line: #E6ECEA;
+  --folio-border: #D5DEDB;
+  --folio-control: #7D8F8B;
+  --folio-action: #0C5E57;
+  --folio-action-hover: #0A4A45;
+  --folio-on-action: #FFFFFF;
+  --folio-focus: #0C5E57;
+  --folio-profit: #0C5E57;
+  --folio-collect: #A6532C;
+  --folio-collect-soft: #FDECE3;
+  --folio-overdue: #B42318;
+  --folio-overdue-soft: #FDECEA;
+  --folio-paid: #0C5E57;
+  --folio-paid-soft: #DCEFE9;
+  --folio-shadow-overlay: 0 12px 32px rgba(11, 42, 39, 0.18);
+}
