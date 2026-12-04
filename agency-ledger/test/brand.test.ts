@@ -28,9 +28,19 @@ test('the dark theme is the same for the device setting and a host page, and rep
   assert.deepEqual(host, system);
   // The kit's green-tinted dark values must not show through anywhere.
   assert.deepEqual([...system.keys()].sort(), [...block(kit, '[data-theme="dark"], .dark').keys()].sort());
-  // Brand colours stay the brand's: buttons are Folio Teal shades, the focus is apricot.
-  assert.match(system.get('--folio-action')!, /^#(127065|0C5E57|22867A)$/i);
-  assert.equal(system.get('--folio-focus'), '#F0956A');
+  // Only the surfaces, lines and muted text are the app's own (less green
+  // than the kit's); every other colour is one of the kit's.
+  const OWN = new Set(['--folio-surface', '--folio-surface-raised', '--folio-surface-tint', '--folio-ink-muted', '--folio-line', '--folio-border', '--folio-control']);
+  const kitHexes = new Set([...kit.matchAll(/#[0-9A-F]{6}/gi)].map((m) => m[0].toUpperCase()));
+  for (const [name, value] of system) {
+    if (OWN.has(name)) continue;
+    for (const hex of value.match(/#[0-9A-F]{6}/gi) ?? []) assert.ok(kitHexes.has(hex.toUpperCase()), `${name} ${hex} is not a brand colour`);
+  }
+  // Money states read the same as the kit's dark theme.
+  const kitDark = block(kit, '[data-theme="dark"], .dark');
+  for (const k of ['--folio-profit', '--folio-collect', '--folio-collect-soft', '--folio-overdue', '--folio-overdue-soft', '--folio-paid', '--folio-paid-soft', '--folio-focus']) {
+    assert.equal(system.get(k), kitDark.get(k), k);
+  }
 });
 
 test('documents stay light: .folio-light repeats the kit’s light values', () => {

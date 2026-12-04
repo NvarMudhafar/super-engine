@@ -1,59 +1,62 @@
 /* Folio colour, type and shape tokens. Light mode uses the brand kit's
    tokens unchanged (brand-kit/tokens/tokens.css).
 
-   Dark mode is the app's own: the kit's dark theme tinted every surface
-   green, so here the surfaces are a warm charcoal, buttons stay Folio Teal,
-   profit and "paid" stay teal, and apricot carries the highlights (links,
-   the selected item, focus, charts; see the dark block in styles.css).
+   Dark mode follows the kit's dark theme with three changes:
+   - Surfaces, lines and muted text keep the brand's teal undertone at about
+     half the kit's saturation, so the app reads as Folio ink, not green.
+   - Buttons are a solid Folio Teal (teal-600, teal-500 on hover) with white
+     text, like light mode, instead of a pale mint fill.
+   - Money states, focus and "paid" are the kit's dark values, unchanged.
    It is written twice, for the device's dark setting and for a host page
-   that sets data-theme="dark"; test/brand.test.ts checks the copies match.
+   that sets data-theme="dark"; test/brand.test.ts checks the copies match
+   and that every non-surface colour is one of the kit's.
    Printed documents always use the light values. */
 @import '../../brand-kit/tokens/tokens.css';
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --folio-surface: #121110;
-    --folio-surface-raised: #1B1A18;
-    --folio-surface-tint: #252320;
-    --folio-ink: #F3EFEA;
-    --folio-ink-muted: #ABA49C;
-    --folio-line: #2A2724;
-    --folio-border: #37332E;
-    --folio-control: #7B746C;
+    --folio-surface: #0E1312;
+    --folio-surface-raised: #151B1A;
+    --folio-surface-tint: #1C2523;
+    --folio-ink: #E6F0ED;
+    --folio-ink-muted: #9DAEAA;
+    --folio-line: #222B29;
+    --folio-border: #2C3735;
+    --folio-control: #6A7C78;
     --folio-action: #127065;
     --folio-action-hover: #22867A;
     --folio-on-action: #FFFFFF;
-    --folio-focus: #F0956A;
-    --folio-profit: #86C4B6;
+    --folio-focus: #86D8C6;
+    --folio-profit: #6FD0BC;
     --folio-collect: #F4A982;
     --folio-collect-soft: #3A2317;
     --folio-overdue: #FF9C92;
     --folio-overdue-soft: #3D1A17;
-    --folio-paid: #86C4B6;
-    --folio-paid-soft: #1D332E;
+    --folio-paid: #86D8C6;
+    --folio-paid-soft: #173A33;
     --folio-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
 }
 :root[data-theme='dark'] {
-  --folio-surface: #121110;
-  --folio-surface-raised: #1B1A18;
-  --folio-surface-tint: #252320;
-  --folio-ink: #F3EFEA;
-  --folio-ink-muted: #ABA49C;
-  --folio-line: #2A2724;
-  --folio-border: #37332E;
-  --folio-control: #7B746C;
+  --folio-surface: #0E1312;
+  --folio-surface-raised: #151B1A;
+  --folio-surface-tint: #1C2523;
+  --folio-ink: #E6F0ED;
+  --folio-ink-muted: #9DAEAA;
+  --folio-line: #222B29;
+  --folio-border: #2C3735;
+  --folio-control: #6A7C78;
   --folio-action: #127065;
   --folio-action-hover: #22867A;
   --folio-on-action: #FFFFFF;
-  --folio-focus: #F0956A;
-  --folio-profit: #86C4B6;
+  --folio-focus: #86D8C6;
+  --folio-profit: #6FD0BC;
   --folio-collect: #F4A982;
   --folio-collect-soft: #3A2317;
   --folio-overdue: #FF9C92;
   --folio-overdue-soft: #3D1A17;
-  --folio-paid: #86C4B6;
-  --folio-paid-soft: #1D332E;
+  --folio-paid: #86D8C6;
+  --folio-paid-soft: #173A33;
   --folio-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 

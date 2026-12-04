@@ -308,11 +308,15 @@ invent colours.
 
 - Colours are the kit's `--folio-*` tokens (`brand-kit/tokens/tokens.css`);
   `web/styles.css` maps its own names (`--accent`, `--good`, …) onto them.
-- Dark mode is the app's own, in `web/brand/theme.css`, not the kit's (whose
-  surfaces were green): warm charcoal surfaces, Folio Teal buttons, teal
-  profit, and apricot for highlights (links, the selected item, focus rings,
-  charts). It follows the device setting and a host page's `data-theme`;
-  `test/brand.test.ts` checks both copies match.
+- Dark mode follows the kit's dark theme with three changes, in
+  `web/brand/theme.css`: surfaces keep the brand's teal undertone at about
+  half the kit's saturation (so it reads as Folio ink, not green), buttons are
+  solid Folio Teal with white text as in light mode, and links use the kit's
+  light teal. Money states are the kit's dark values. It follows the device
+  setting and a host page's `data-theme`; `test/brand.test.ts` checks both
+  copies match and that every other colour is one of the kit's.
+- Apricot appears only as a fill: the folded corner and the small mark on the
+  current menu item. Never as text.
 - Money states always carry a word or a sign: profit is teal with a `+`
   (`profitText()` / `profitTone()` in `web/lib/format.ts`), what a customer
   still owes is "to collect" (`.badge.warn`), "Paid" is teal on mint.

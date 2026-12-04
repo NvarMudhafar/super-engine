@@ -47,7 +47,6 @@
   /* The sign-in panel. */
   --pitch: var(--folio-teal);
   --pitch-ink: #ffffff;
-  --pitch-mark: currentColor;
   /* Dims the page behind the phone menu and dialogs. */
   --scrim: rgba(11, 42, 39, 0.42);
   --radius: var(--folio-radius-md);
@@ -64,15 +63,14 @@
     color-scheme: dark;
     /* The overdue red is a text colour in dark; white text needs the deep one. */
     --bad-mark: #B42318;
-    /* Apricot highlights: links, the selected item, charts. Buttons stay teal. */
-    --accent-text: var(--folio-apricot);
-    --accent-soft: color-mix(in srgb, var(--folio-apricot) 14%, var(--folio-surface-raised));
-    --series-1: var(--folio-apricot);
+    /* Text links and the selected item: the kit's light teal for dark
+       backgrounds. Buttons keep the solid Folio Teal fill. */
+    --accent-text: #86D8C6;
+    --series-1: var(--folio-teal-500);
     --toast: var(--folio-ink);
-    --toast-ink: var(--folio-surface);
-    --pitch: var(--folio-surface-raised);
-    --pitch-ink: var(--folio-ink);
-    --pitch-mark: var(--folio-apricot);
+    --toast-ink: var(--folio-deep);
+    /* Deep is the brand's dark-panel colour; the reverse logo sits on it. */
+    --pitch: var(--folio-deep);
     --scrim: rgba(0, 0, 0, 0.6);
   }
 }
@@ -81,15 +79,14 @@
   color-scheme: dark;
   /* The overdue red is a text colour in dark; white text needs the deep one. */
   --bad-mark: #B42318;
-  /* Apricot highlights: links, the selected item, charts. Buttons stay teal. */
-  --accent-text: var(--folio-apricot);
-  --accent-soft: color-mix(in srgb, var(--folio-apricot) 14%, var(--folio-surface-raised));
-  --series-1: var(--folio-apricot);
+  /* Text links and the selected item: the kit's light teal for dark
+     backgrounds. Buttons keep the solid Folio Teal fill. */
+  --accent-text: #86D8C6;
+  --series-1: var(--folio-teal-500);
   --toast: var(--folio-ink);
-  --toast-ink: var(--folio-surface);
-  --pitch: var(--folio-surface-raised);
-  --pitch-ink: var(--folio-ink);
-  --pitch-mark: var(--folio-apricot);
+  --toast-ink: var(--folio-deep);
+  /* Deep is the brand's dark-panel colour; the reverse logo sits on it. */
+  --pitch: var(--folio-deep);
   --scrim: rgba(0, 0, 0, 0.6);
 }
 .folio-light {
@@ -307,10 +304,26 @@ textarea {
   background: var(--surface-hover);
   text-decoration: none;
 }
+.nav a {
+  position: relative;
+}
 .nav a.active {
   background: var(--accent-soft);
   color: var(--accent-text);
   font-weight: 650;
+}
+/* A small apricot mark on the current page, like the fold on the logo's F.
+   A fill, never text: the brand keeps apricot off text. */
+.nav a.active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  background: var(--folio-apricot);
 }
 .nav svg {
   flex: none;
@@ -1157,10 +1170,6 @@ a.list-item:hover {
   display: flex;
   gap: 10px;
   opacity: 0.95;
-}
-.auth-pitch li svg {
-  flex: none;
-  color: var(--pitch-mark);
 }
 .auth-pitch .price {
   margin-top: auto;
