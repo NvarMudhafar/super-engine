@@ -19,7 +19,8 @@
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
     "make-admin": "node --disable-warning=ExperimentalWarning scripts/make-platform-admin.ts",
     "seed-demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.ts",
-    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.ts"
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.ts",
+    "check-backup": "node --disable-warning=ExperimentalWarning scripts/check-backup.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

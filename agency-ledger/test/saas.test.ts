@@ -583,3 +583,9 @@ test('export: the whole book for owners and accountants, nothing for sales agent
   assert.deepEqual(logged.map((r) => r.detail.split(':')[0]), ['bookings', 'customers', 'suppliers', 'money', 'journal', 'customers']);
   void d;
 });
+
+test('payment instructions written on one line in the settings file keep their line breaks', async () => {
+  const { configFromEnv } = await import('../server/app.ts');
+  assert.equal(configFromEnv({ PAYMENT_INSTRUCTIONS: 'FIB 0750 000 0000\\nSend the reference on WhatsApp' }).paymentInstructions, 'FIB 0750 000 0000\nSend the reference on WhatsApp');
+  assert.match(configFromEnv({}).paymentInstructions, /^Pay by FIB/);
+});

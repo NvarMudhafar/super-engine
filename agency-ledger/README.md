@@ -126,14 +126,21 @@ people's payments.
 
 ### Deploying
 
+**[deploy/README.md](deploy/README.md)** walks through putting Folio on an
+Ubuntu 24.04 server: one script (`deploy/setup-server.sh`) installs it behind
+Caddy for HTTPS, runs it with systemd, schedules nightly encrypted off-site
+backups and turns on the firewall; then a `folio` command handles status,
+backups, restores, updates (with automatic rollback) and settings.
+
+By hand, it is:
+
 ```bash
 npm ci
 npm run build                      # web app into dist/
 NODE_ENV=production npm start      # serves the app and API on PORT (default 3000)
 ```
 
-Put it behind a reverse proxy that terminates HTTPS. With Caddy, the whole
-config is:
+behind a reverse proxy that terminates HTTPS. With Caddy, the whole config is:
 
 ```
 ledger.example.com {
@@ -149,11 +156,12 @@ ledger.example.com {
 | `PRICE_USD` | `15` | Monthly price of the Basic plan. |
 | `PRO_PRICE_USD` | `35` | Monthly price of the Pro plan. |
 | `TRIAL_DAYS` | `14` | |
-| `PAYMENT_INSTRUCTIONS` | generic text | Shown on the Subscription page: your FIB / FastPay number, bank details, office address. Newlines are kept. |
+| `PAYMENT_INSTRUCTIONS` | generic text | Shown on the Subscription page: your FIB / FastPay number, bank details, office address. Newlines are kept; on one line, write `\n`. |
 | `SUPPORT_CONTACT` | — | e.g. a WhatsApp number. |
 | `ALLOW_SIGNUP` | `true` | `false` to close self-service sign-up. |
 | `COOKIE_SECURE` | `true` in production | Requires HTTPS. |
 | `TRUST_PROXY` | `false` | `true` behind your own proxy, so sign-in rate limiting sees real client IPs. |
+| `HOST` | `0.0.0.0` | `127.0.0.1` behind a proxy on the same server, so only the proxy reaches the app. |
 
 ### Collecting payment
 
@@ -184,11 +192,15 @@ save anything new until they renew. Their data is never locked away or deleted.
 
 ```bash
 npm run backup        # consistent copy into backups/, safe while the server runs
+npm run check-backup -- backups/ledger-….db   # opens it read-only: sound? every entry balanced?
 ```
 
-Schedule it (cron or a systemd timer) and copy the files off the server. A
-backup is a complete SQLite database. To restore, stop the server and put the
-file back at `DATABASE_FILE`.
+A backup is a complete SQLite database. The server kit in `deploy/` runs
+both every night, keeps 14 days on the server and sends an encrypted copy
+off it (35 days of dailies, monthlies for good), and `sudo folio
+restore-drill` proves the newest off-site copy can be restored. By hand: stop
+the server, put the file back at `DATABASE_FILE`, and delete any
+`-wal` / `-shm` files beside it.
 
 ## How the accounting works
 
@@ -297,7 +309,8 @@ web/lib/i18n.tsx     t() and the language switch; English text is the key
 web/lib/ckb.ts       the Kurdish (Sorani) dictionary
 web/lib/labels.ts    Kurdish for text the server writes (account names, errors)
 web/demo/            browser stand-ins and entry point for the demo build
-scripts/             dev runner, demo seed, backups, platform admin
+scripts/             dev runner, demo seed, backups and backup checks, platform admin
+deploy/              server setup, the folio command, systemd units, nightly backups
 test/                accounting, multi-tenant, translation, CSV and brand tests (node:test)
 ```
 

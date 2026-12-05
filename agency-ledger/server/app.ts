@@ -86,8 +86,9 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     priceUsd: Number(env.PRICE_USD || 15),
     proPriceUsd: Number(env.PRO_PRICE_USD || 35),
     trialDays: Number(env.TRIAL_DAYS || 14),
+    // One line in an environment file: write \n where a new line should start.
     paymentInstructions:
-      env.PAYMENT_INSTRUCTIONS ||
+      env.PAYMENT_INSTRUCTIONS?.replace(/\\n/g, '\n') ||
       'Pay by FIB, FastPay, ZainCash, bank transfer or cash, then send us the reference and your company name. We extend your subscription the same day.',
     supportContact: env.SUPPORT_CONTACT || '',
     secureCookies: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : env.NODE_ENV === 'production',

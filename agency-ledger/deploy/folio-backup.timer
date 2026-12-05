@@ -1,0 +1,11 @@
+# Every night at 02:30 Erbil time, and at the next boot if the server was off then.
+[Unit]
+Description=Nightly Folio backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Baghdad
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

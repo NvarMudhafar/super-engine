@@ -1,0 +1,32 @@
+# Folio: the web app and API. Installed by deploy/setup-server.sh.
+[Unit]
+Description=Folio (accounting for travel agencies)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=folio
+Group=folio
+WorkingDirectory=/opt/folio/current/agency-ledger
+EnvironmentFile=/etc/folio/folio.env
+Environment=HOME=/var/lib/folio
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.ts
+Restart=always
+RestartSec=3
+
+# Only the database folder is writable; the rest of the system is read-only to it.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/folio
+
+[Install]
+WantedBy=multi-user.target
