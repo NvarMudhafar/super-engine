@@ -98,6 +98,18 @@ export function collectKeys(): Set<string> {
   for (const m of company.matchAll(/name: (['"])((?:(?!\1).)+)\1/g)) add(m[2]);
   for (const m of company.matchAll(/^\s*'([^']+)',$/gm)) add(m[1]);
 
+  // The iPhone app (ios/): it reads the same dictionary, as ckb.json.
+  for (const file of [...files('ios/Folio', /\.swift$/), ...files('ios/FolioKit/Sources', /\.swift$/)]) {
+    const src = readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, ''); // not the examples in comments
+    for (const m of src.matchAll(/\bt\(\s*"((?:\\.|[^"\\])*)"/g)) add(m[1]);
+    for (const m of src.matchAll(/\btp\(\s*"((?:\\.|[^"\\])*)"\s*,\s*"((?:\\.|[^"\\])*)"/g)) (add(m[1]), add(m[2]));
+    // t(cond ? "A" : "B")
+    for (const m of src.matchAll(/\bt\([^"()]*(?:"[\w-]*"[^"()]*)?\?\s*"([^"]+)"\s*:\s*"([^"]+)"\s*\)/g)) (add(m[1]), add(m[2]));
+    // Messages the app shows through t(error.message), and the service names.
+    if (file.endsWith('APIError.swift')) for (const m of src.matchAll(/return "([^"\\]+)"/g)) add(m[1]);
+    if (file.endsWith('Models.swift')) for (const m of src.matchAll(/"\w+": "([A-Z][^"]+)"/g)) add(m[1]);
+  }
+
   // Error messages the server sends as fixed text.
   for (const file of files('server', /\.ts$/)) {
     const src = readFileSync(file, 'utf8');

@@ -20,7 +20,8 @@
     "make-admin": "node --disable-warning=ExperimentalWarning scripts/make-platform-admin.ts",
     "seed-demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.ts",
     "backup": "node --disable-warning=ExperimentalWarning scripts/backup.ts",
-    "check-backup": "node --disable-warning=ExperimentalWarning scripts/check-backup.ts"
+    "check-backup": "node --disable-warning=ExperimentalWarning scripts/check-backup.ts",
+    "ios:strings": "node --disable-warning=ExperimentalWarning scripts/export-ios-strings.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

@@ -1,0 +1,133 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import Testing
+@testable import FolioKit
+
+/// A server stand-in: answers from a script and remembers what it was sent.
+final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
+    enum Step {
+        case answer(Int, String)
+        case dropConnection
+    }
+
+    private let lock = NSLock()
+    private var steps: [Step]
+    private(set) var requests: [URLRequest] = []
+
+    init(_ steps: [Step]) { self.steps = steps }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let step: Step = lock.withLock {
+            requests.append(request)
+            return steps.isEmpty ? .answer(500, #"{"error":"no more steps"}"#) : steps.removeFirst()
+        }
+        switch step {
+        case .dropConnection:
+            throw URLError(.networkConnectionLost)
+        case let .answer(status, body):
+            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+            return (Data(body.utf8), response)
+        }
+    }
+
+    var sent: [URLRequest] { lock.withLock { requests } }
+}
+
+@Suite struct APIClientTests {
+    func client(_ transport: ScriptedTransport, token: String? = "secret-token", cache: ResponseCache? = nil) -> APIClient {
+        APIClient(
+            baseURL: URL(string: "https://app.example.iq")!,
+            tokens: MemoryTokenStore(token),
+            clientInfo: ClientInfo(version: "1.0", build: 7),
+            cache: cache,
+            transport: transport,
+            retryDelays: [.zero, .zero, .zero]
+        )
+    }
+
+    @Test func sendsTheTokenAndSaysWhoItIs() async throws {
+        let transport = ScriptedTransport([.answer(200, #"{"version":3,"changedAt":null}"#)])
+        let state = try await client(transport).syncState()
+        #expect(state.version == 3)
+        let request = try #require(transport.sent.first)
+        #expect(request.url?.absoluteString == "https://app.example.iq/api/sync")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer secret-token")
+        #expect(request.value(forHTTPHeaderField: "X-Folio-Client") == "ios/1.0 (7)")
+    }
+
+    @Test func aWriteRetriedAfterADroppedConnectionKeepsItsKey() async throws {
+        let transport = ScriptedTransport([.dropConnection, .dropConnection, .answer(201, #"{"id":42}"#)])
+        let input = ReceiptInput(date: "2026-12-05", moneyAccountId: 1, amount: 5_000, partyId: 9)
+        let created = try await client(transport).recordReceipt(input, idempotencyKey: "ios-test-key-0001")
+        #expect(created.id == 42)
+        #expect(transport.sent.count == 3)
+        #expect(Set(transport.sent.map { $0.value(forHTTPHeaderField: "Idempotency-Key") }) == ["ios-test-key-0001"])
+        let body = try #require(transport.sent.first?.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(json["type"] as? String == "receipt")
+        #expect(json["amount"] as? Int == 5_000)
+    }
+
+    @Test func givesUpAfterTheLastRetry() async {
+        let transport = ScriptedTransport([.dropConnection, .dropConnection, .dropConnection, .dropConnection])
+        await #expect(throws: APIError.offline) {
+            try await client(transport).recordReceipt(ReceiptInput(date: "2026-12-05", moneyAccountId: 1, amount: 1, partyId: 1), idempotencyKey: "ios-test-key-0002")
+        }
+        #expect(transport.sent.count == 4)
+    }
+
+    @Test func readsAreNotRetriedButFallBackToTheLastCopy() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("folio-cache-\(UUID().uuidString)")
+        let cache = ResponseCache(directory: dir)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let body = #"{"rows":[],"count":0}"#
+        let online = try await client(ScriptedTransport([.answer(200, body)]), cache: cache).bookings()
+        #expect(!online.fromCache)
+        let offlineTransport = ScriptedTransport([.dropConnection])
+        let offline = try await client(offlineTransport, cache: cache).bookings()
+        #expect(offline.fromCache)
+        #expect(offline.value.count == 0)
+        #expect(offlineTransport.sent.count == 1)
+        // Nothing saved for this one.
+        await #expect(throws: APIError.offline) { try await client(ScriptedTransport([.dropConnection]), cache: cache).booking(5) }
+    }
+
+    @Test func errorsTheAppActsOn() async {
+        func failing(_ status: Int, _ body: String) async -> APIError? {
+            do { _ = try await client(ScriptedTransport([.answer(status, body)])).me(); return nil } catch { return error as? APIError }
+        }
+        #expect(await failing(401, #"{"error":"Please sign in."}"#) == .signedOut)
+        #expect(await failing(403, #"{"error":"Choose your own password first.","code":"password_change_required"}"#) == .passwordChangeRequired)
+        #expect(await failing(402, #"{"error":"Read-only.","code":"read_only"}"#) == .readOnly("Read-only."))
+        #expect(await failing(426, #"{"error":"Update.","code":"upgrade_required"}"#) == .upgradeRequired("Update."))
+        #expect(await failing(403, #"{"error":"You do not have permission to do that."}"#) == .server(status: 403, message: "You do not have permission to do that.", code: nil))
+        #expect(await failing(500, "not json") == .server(status: 500, message: "Request failed (500).", code: nil))
+    }
+
+    @Test func signingInKeepsTheTokenAndSigningOutForgetsIt() async throws {
+        let transport = ScriptedTransport([.answer(201, #"{"token":"new-token","expiresAt":"2027-03-05T00:00:00Z"}"#), .answer(200, #"{"ok":true}"#)])
+        let api = client(transport, token: nil)
+        try await api.signIn(email: "a@b.iq", password: "pw", device: "Test iPhone")
+        #expect(api.tokens.load() == "new-token")
+        #expect(transport.sent[0].value(forHTTPHeaderField: "Authorization") == nil)
+        await api.signOut()
+        #expect(api.tokens.load() == nil)
+        #expect(transport.sent[1].value(forHTTPHeaderField: "Authorization") == "Bearer new-token")
+    }
+
+    @Test func theSyncMonitorReportsChangesOnly() async throws {
+        let transport = ScriptedTransport([
+            .answer(200, #"{"version":5,"changedAt":null}"#),
+            .answer(200, #"{"version":5,"changedAt":null}"#),
+            .answer(200, #"{"version":6,"changedAt":"2026-12-05T10:00:00Z"}"#),
+        ])
+        let monitor = SyncMonitor(client: client(transport))
+        #expect(await monitor.checkNow()?.changed == false)
+        #expect(await monitor.checkNow()?.changed == false)
+        let third = await monitor.checkNow()
+        #expect(third?.changed == true)
+        #expect(third?.state.version == 6)
+    }
+}

@@ -956,4 +956,16 @@ export const CKB: Record<string, string> = {
   "Show all ({n})": "هەمووی پیشان بدە ({n})",
   "Sign out everywhere else": "لە هەموو شوێنێکی تر بچۆ دەرەوە",
   "Signed out everywhere else": "لە هەموو شوێنێکی تر چوویتە دەرەوە",
+
+  // iPhone app
+  "Cash box or account": "قاسە یان حساب",
+  "Left to pay": "پارەی ماوە",
+  "No cash box or account in {currency} yet. Add one on the website under Settings.": "هێشتا هیچ قاسە یان حسابێکی {currency} نییە. لە ماڵپەڕەکەدا لە ڕێکخستنەکان یەکێک زیاد بکە.",
+  "Offline: showing what was saved at {time}": "بێ ئینتەرنێت: ئەوەی لە {time} پاشەکەوت کرابوو پیشان دەدرێت",
+  "Paid so far": "تا ئێستا دراوە",
+  "Refunded": "گەڕێنرایەوە",
+  "Server": "سێرڤەر",
+  "Something went wrong on our side. Please try again.": "لەلایەن ئێمەوە هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
+  "That server address doesn't look right.": "ناونیشانی سێرڤەرەکە دروست نییە.",
+  "This account is read-only for now. Your data is safe, and you can still look at everything.": "ئەم حسابە بۆ ئێستا تەنها بۆ خوێندنەوەیە. زانیارییەکانت پارێزراون و هێشتا دەتوانیت هەموو شتێک ببینیت.",
 };

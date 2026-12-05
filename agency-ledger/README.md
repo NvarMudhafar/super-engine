@@ -162,6 +162,7 @@ ledger.example.com {
 | `COOKIE_SECURE` | `true` in production | Requires HTTPS. |
 | `TRUST_PROXY` | `false` | `true` behind your own proxy, so sign-in rate limiting sees real client IPs. |
 | `HOST` | `0.0.0.0` | `127.0.0.1` behind a proxy on the same server, so only the proxy reaches the app. |
+| `MIN_IOS_BUILD` | `0` | iPhone app builds below this number are asked to update from the App Store. Raise it after a change the old app can't handle. |
 
 ### Collecting payment
 
@@ -278,6 +279,21 @@ The app's own logins and roles decide what each person sees on screen, but
 the page's sharing settings are the real lock: anyone who can open the page
 with edit rights could read the stored file directly.
 
+## iPhone app
+
+`ios/` holds a native iPhone app for the same server: same sign-in, same
+books, English and Kurdish. While it's open it checks for changes every 15
+seconds, like the website does, so a payment taken on a phone shows on the
+website within seconds, and the other way round. Saves can be retried safely
+on a bad connection without recording anything twice, and the app shows the
+last saved copy when offline.
+
+The engine (`ios/FolioKit`) is built and tested, including against a live
+server. The app's screens still need their first build in Xcode on a Mac.
+How to open it, the API rules for apps (tokens, `Idempotency-Key`,
+`/api/sync`, version checks), and what the App Store needs from you are in
+[`ios/README.md`](ios/README.md).
+
 ## Development
 
 ```bash
@@ -311,7 +327,8 @@ web/lib/labels.ts    Kurdish for text the server writes (account names, errors)
 web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups and backup checks, platform admin
 deploy/              server setup, the folio command, systemd units, nightly backups
-test/                accounting, multi-tenant, translation, CSV and brand tests (node:test)
+ios/                 the iPhone app: FolioKit (API client, tested on Linux) and the SwiftUI app; see ios/README.md
+test/                accounting, multi-tenant, translation, CSV, brand and app-API tests (node:test)
 ```
 
 Schema changes go in `MIGRATIONS` in `server/db.ts`: append, never edit one

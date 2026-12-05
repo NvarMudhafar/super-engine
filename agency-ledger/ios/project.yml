@@ -1,0 +1,70 @@
+# The Folio iPhone app, as an XcodeGen spec. On a Mac:
+#
+#   brew install xcodegen
+#   cd agency-ledger/ios && xcodegen
+#   open Folio.xcodeproj
+#
+# Folio.xcodeproj is generated: change this file, not the project.
+name: Folio
+options:
+  bundleIdPrefix: iq.folio
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  FolioKit:
+    path: FolioKit
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    # Raise with every TestFlight / App Store upload. The server's
+    # MIN_IOS_BUILD asks builds below it to update.
+    CURRENT_PROJECT_VERSION: "1"
+    # FolioKit is Swift 6 (strict concurrency, tested on Linux too); the
+    # SwiftUI app starts in Swift 5 mode.
+    SWIFT_VERSION: "5.0"
+    # Your Apple Developer team ID, for signing (Xcode → Signing & Capabilities).
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  Folio:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Folio
+    dependencies:
+      - package: FolioKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: iq.folio.app
+        PRODUCT_NAME: Folio
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: Folio/Info.plist
+      properties:
+        CFBundleDisplayName: Folio
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ckb]
+        # The Folio server this build talks to; people can change it on the
+        # sign-in screen (under "Server"). Set it to your address.
+        FolioServerURL: https://app.example.iq
+        UIAppFonts: [Manrope.ttf, NotoKufiArabic.ttf]
+        UILaunchScreen:
+          UIColorName: AccentColor
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        ITSAppUsesNonExemptEncryption: false
+        # http://localhost for running against `npm run dev` in the Simulator.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
