@@ -939,4 +939,21 @@ export const CKB: Record<string, string> = {
   "Return date": "بەرواری گەڕانەوە",
   "You owe ({currency})": "قەرزاریت ({currency})",
   "{file} saved": "{file} پاشەکەوت کرا",
+
+  // Apps beside the website
+  "Idempotency-Key must be 8–200 letters, digits or - _ . :": "Idempotency-Key دەبێت 8 تا 200 پیت، ژمارە یان - _ . : بێت",
+  "That device is not signed in.": "ئەو ئامێرە چووە دەرەوە یان نەناسراوە.",
+  "The same request is still being handled. Try again in a moment.": "هەمان داواکاری هێشتا جێبەجێ دەکرێت. چەند ساتێکی تر دووبارە هەوڵ بدەرەوە.",
+  "This Idempotency-Key was already used for a different request.": "ئەم Idempotency-Key بۆ داواکارییەکی تر بەکارهاتووە.",
+  "This version of Folio is too old. Please update it from the App Store.": "ئەم وەشانەی فۆلیۆ کۆنە. تکایە لە App Store نوێی بکەرەوە.",
+  "Where you are signed in": "لە کوێ چوویتە ژوورەوە",
+  "Folio app": "ئەپی فۆلیۆ",
+  "A web browser": "وێبگەڕێک",
+  "This device": "ئەم ئامێرە",
+  "Last used {when}": "دوایین بەکارهێنان {when}",
+  "Signed out on {device}": "لە {device} چوویتە دەرەوە",
+  "Lost a phone? Sign it out here. Changing your password signs out every other device too.": "مۆبایلێکت ون کردووە؟ لێرە لێی بچۆ دەرەوە. گۆڕینی وشەی نهێنیش لە هەموو ئامێرەکانی تر دەتباتە دەرەوە.",
+  "Show all ({n})": "هەمووی پیشان بدە ({n})",
+  "Sign out everywhere else": "لە هەموو شوێنێکی تر بچۆ دەرەوە",
+  "Signed out everywhere else": "لە هەموو شوێنێکی تر چوویتە دەرەوە",
 };

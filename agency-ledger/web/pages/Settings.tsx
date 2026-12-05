@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENCIES, CURRENCY_CODES, MONEY_KINDS, ROLE_LABELS, ROLES, type Currency, type MoneyKind, type Role } from '../../shared/domain.ts';
-import { patch, post, put, useQuery } from '../lib/api.ts';
+import { del, patch, post, put, useQuery } from '../lib/api.ts';
 import { dateTime, money, rateText } from '../lib/format.ts';
 import { setQuery, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
@@ -597,7 +597,8 @@ function MyAccount() {
     toast(t("Password changed. Other devices have been signed out."));
   });
   return (
-    <form onSubmit={save.submit} className="stack" style={{ maxWidth: 480 }}>
+    <div className="stack" style={{ maxWidth: 560 }}>
+    <form onSubmit={save.submit} className="stack">
       <Card title={t("Change password")}>
         <p className="muted">
           {t('Signed in as {name} ({email}), {role}.', { name: me.user.name, email: me.user.email, role: t(ROLE_LABELS[me.user.role]) })}
@@ -613,5 +614,91 @@ function MyAccount() {
       </Card>
       <SaveBar busy={save.busy} error={save.error} label={t("Change password")} />
     </form>
+    <Devices />
+    </div>
+  );
+}
+
+interface Device {
+  id: number;
+  kind: 'web' | 'app';
+  device: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  current: boolean;
+}
+
+/** Where this person is signed in: browsers and the iPhone app. A lost phone is signed out here. */
+function Devices() {
+  const q = useQuery<{ devices: Device[] }>('/me/devices');
+  const toast = useToast();
+  const [busy, setBusy] = useState<number | 'all' | null>(null);
+  const [error, setError] = useState<string>();
+  const [all, setAll] = useState(false);
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  const label = (d: Device) => d.device ?? (d.kind === 'app' ? t('Folio app') : t('A web browser'));
+  const run = async (which: number | 'all', fn: () => Promise<unknown>, done: string) => {
+    setBusy(which);
+    setError(undefined);
+    try {
+      await fn();
+      toast(done);
+      q.reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const devices = q.data.devices;
+  const others = devices.filter((d) => !d.current).length;
+  const shown = all ? devices : devices.slice(0, 8);
+  return (
+    <Card title={t('Where you are signed in')} flush>
+      <div className="list">
+        {shown.map((d) => (
+          <div key={d.id} className="list-item">
+            <Icon name={d.kind === 'app' ? 'phone' : 'monitor'} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="cell-main">
+                {label(d)} {d.current && <Badge tone="info">{t('This device')}</Badge>}
+              </div>
+              <div className="cell-sub">{t('Last used {when}', { when: dateTime(d.lastUsedAt ?? d.createdAt) })}</div>
+            </div>
+            {!d.current && (
+              <button
+                className="btn sm"
+                disabled={busy !== null}
+                onClick={() => void run(d.id, () => del(`/me/devices/${d.id}`), t('Signed out on {device}', { device: label(d) }))}
+              >
+                {t('Sign out')}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {error && (
+        <div style={{ margin: '0 16px 12px' }}>
+          <ErrorNote error={error} />
+        </div>
+      )}
+      <div className="row" style={{ margin: '12px 16px 0' }}>
+        {devices.length > shown.length && (
+          <button className="btn sm ghost" onClick={() => setAll(true)}>
+            {t('Show all ({n})', { n: devices.length })}
+          </button>
+        )}
+        <span className="spacer" />
+        {others > 0 && (
+          <button className="btn sm" disabled={busy !== null} onClick={() => void run('all', () => del('/me/devices'), t('Signed out everywhere else'))}>
+            {t('Sign out everywhere else')}
+          </button>
+        )}
+      </div>
+      <p className="muted small" style={{ margin: '10px 16px 14px' }}>
+        {t('Lost a phone? Sign it out here. Changing your password signs out every other device too.')}
+      </p>
+    </Card>
   );
 }

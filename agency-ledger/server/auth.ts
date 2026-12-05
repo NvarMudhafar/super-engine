@@ -40,15 +40,30 @@ export function dummyPasswordHash(): Promise<string> {
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export function createSession(sql: Sql, userId: number): string {
+/** App tokens (the iPhone app) last longer than browser sessions. */
+export const APP_SESSION_DAYS = 90;
+
+export interface SessionOptions {
+  /** `web`: the browser's cookie. `app`: a bearer token a native app keeps. */
+  kind?: 'web' | 'app';
+  /** What the person calls the device, shown in their list of signed-in devices. */
+  device?: string | null;
+}
+
+export function createSession(sql: Sql, userId: number, opts: SessionOptions = {}): string {
+  const kind = opts.kind ?? 'web';
   const token = randomBytes(32).toString('base64url');
-  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString();
+  const days = kind === 'app' ? APP_SESSION_DAYS : SESSION_DAYS;
+  const expires = new Date(Date.now() + days * 86_400_000).toISOString();
   sql.run(
-    `INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`,
+    `INSERT INTO sessions (token_hash, user_id, created_at, expires_at, kind, device, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
     sha256(token),
     userId,
     nowIso(),
     expires,
+    kind,
+    opts.device ?? null,
+    nowIso(),
   );
   return token;
 }
@@ -72,21 +87,29 @@ export interface SessionUser {
   name: string;
   role: Role;
   is_platform_admin: number;
+  /** This session's row id: names it in the list of signed-in devices. */
+  session_id: number;
 }
 
 export function userForToken(sql: Sql, token: string): SessionUser | null {
-  const row = sql.get<SessionUser & { expires_at: string }>(
-    `SELECT u.id, u.company_id, u.email, u.name, u.role, u.is_platform_admin, s.expires_at
+  const row = sql.get<SessionUser & { expires_at: string; last_used_at: string | null }>(
+    `SELECT u.id, u.company_id, u.email, u.name, u.role, u.is_platform_admin, s.rowid AS session_id, s.expires_at, s.last_used_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND u.active = 1`,
     sha256(token),
   );
   if (!row) return null;
-  if (row.expires_at < nowIso()) {
+  const now = nowIso();
+  if (row.expires_at < now) {
     deleteSession(sql, token);
     return null;
   }
-  return row;
+  // "Last used" for the list of signed-in devices; written at most every ten minutes.
+  if (!row.last_used_at || row.last_used_at < new Date(Date.now() - 600_000).toISOString()) {
+    sql.run(`UPDATE sessions SET last_used_at = ? WHERE rowid = ?`, now, row.session_id);
+  }
+  const { expires_at: _e, last_used_at: _l, ...user } = row;
+  return user;
 }
 
 /**

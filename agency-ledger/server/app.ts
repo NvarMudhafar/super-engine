@@ -19,6 +19,7 @@ import {
   RateLimiter,
   SESSION_COOKIE,
   SESSION_DAYS,
+  APP_SESSION_DAYS,
   createSession,
   deleteSession,
   deleteUserSessions,
@@ -78,7 +79,12 @@ export interface Config {
   allowSignup: boolean;
   /** Trust X-Forwarded-For for client IPs (only behind your own reverse proxy). */
   trustProxy: boolean;
+  /** iPhone app builds below this are asked to update (MIN_IOS_BUILD). */
+  minIosBuild?: number;
 }
+
+/** Bumped when the API changes in a way older apps can't follow. */
+export const API_VERSION = 1;
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   return {
@@ -94,6 +100,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     secureCookies: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : env.NODE_ENV === 'production',
     allowSignup: env.ALLOW_SIGNUP !== 'false',
     trustProxy: env.TRUST_PROXY === 'true',
+    minIosBuild: Number(env.MIN_IOS_BUILD || 0),
   };
 }
 
@@ -220,6 +227,19 @@ function temporaryPassword(): string {
   return [chars.slice(0, 4), chars.slice(4, 8), chars.slice(8)].map((g) => g.join('')).join('-');
 }
 
+/** "Chrome · Mac", for the list of signed-in devices. Brand names only, so it reads the same in Kurdish. */
+function browserLabel(ua: string): string | null {
+  const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : null;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : null;
+  return [browser, os].filter(Boolean).join(' · ') || null;
+}
+
+/** "Authorization: Bearer <token>", sent by native apps instead of a cookie. */
+function bearerToken(c: Context): string | null {
+  const m = /^Bearer\s+(\S+)$/i.exec(c.req.header('authorization') ?? '');
+  return m ? m[1] : null;
+}
+
 export function createApp(sql: Sql, config: Config) {
   const app = new Hono<AppEnv>();
   const loginLimiter = new RateLimiter(10, 15 * 60_000);
@@ -241,7 +261,7 @@ export function createApp(sql: Sql, config: Config) {
   };
 
   const startSession = (c: C, userId: number) => {
-    const token = createSession(sql, userId);
+    const token = createSession(sql, userId, { kind: 'web', device: browserLabel(c.req.header('user-agent') ?? '') });
     setCookie(c, SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'Lax',
@@ -252,7 +272,9 @@ export function createApp(sql: Sql, config: Config) {
   };
 
   app.onError((err, c) => {
-    if (err instanceof ApiError) return c.json({ error: err.message }, err.status as ContentfulStatusCode);
+    if (err instanceof ApiError) {
+      return c.json(err.code ? { error: err.message, code: err.code } : { error: err.message }, err.status as ContentfulStatusCode);
+    }
     if (isUniqueViolation(err)) {
       const msg = err.message.includes('users.email')
         ? 'An account with this email already exists.'
@@ -290,6 +312,12 @@ export function createApp(sql: Sql, config: Config) {
       }
     }
     c.header('Cache-Control', 'no-store');
+    // Apps say who they are: "X-Folio-Client: ios/1.0 (7)". Builds too old for
+    // this server are asked to update instead of failing in odd ways.
+    const client = /^ios\/[\w.]+ \((\d+)\)$/.exec(c.req.header('x-folio-client') ?? '');
+    if (client && Number(client[1]) < (config.minIosBuild ?? 0)) {
+      throw new ApiError(426, 'This version of Folio is too old. Please update it from the App Store.', 'upgrade_required');
+    }
     await next();
   });
 
@@ -304,6 +332,8 @@ export function createApp(sql: Sql, config: Config) {
       trialDays: config.trialDays,
       allowSignup: config.allowSignup,
       currencies: CURRENCY_CODES,
+      apiVersion: API_VERSION,
+      minIosBuild: config.minIosBuild ?? 0,
     }),
   );
 
@@ -358,8 +388,31 @@ export function createApp(sql: Sql, config: Config) {
     return c.json({ ok: true });
   });
 
+  // Native apps sign in for a bearer token instead of a cookie; they keep it in
+  // the device's keychain and send it as "Authorization: Bearer <token>".
+  app.post('/api/auth/token', async (c) => {
+    const input = S.parse(S.tokenInput, await body(c));
+    const ip = clientIp(c);
+    if (!ipLimiter.take(`login:${ip}`) || !loginLimiter.take(input.email)) {
+      throw new ApiError(429, 'Too many sign-in attempts. Wait 15 minutes and try again.');
+    }
+    const user = sql.get<{ id: number; company_id: number; password_hash: string; active: number }>(
+      `SELECT id, company_id, password_hash, active FROM users WHERE email = ?`,
+      input.email,
+    );
+    const ok = await verifyPassword(input.password, user?.password_hash ?? (await dummyPasswordHash()));
+    if (!user || !ok) throw new ApiError(401, 'Email or password is incorrect.');
+    if (!user.active) throw new ApiError(401, 'This user has been switched off. Ask your company owner.');
+    loginLimiter.reset(input.email);
+    sql.run(`UPDATE users SET last_login_at = ? WHERE id = ?`, nowIso(), user.id);
+    audit(sql, user.company_id, user.id, 'user.login', `${input.device} (app) ${ip}`);
+    const token = createSession(sql, user.id, { kind: 'app', device: input.device });
+    const expiresAt = new Date(Date.now() + APP_SESSION_DAYS * 86_400_000).toISOString();
+    return c.json({ token, expiresAt }, 201);
+  });
+
   app.post('/api/auth/logout', (c) => {
-    const token = getCookie(c, SESSION_COOKIE);
+    const token = bearerToken(c) ?? getCookie(c, SESSION_COOKIE);
     if (token) deleteSession(sql, token);
     deleteCookie(c, SESSION_COOKIE, { path: '/' });
     return c.json({ ok: true });
@@ -368,7 +421,7 @@ export function createApp(sql: Sql, config: Config) {
   /* ------------------------------------------------- authenticated routes */
 
   app.use('/api/*', async (c, next) => {
-    const token = getCookie(c, SESSION_COOKIE);
+    const token = bearerToken(c) ?? getCookie(c, SESSION_COOKIE);
     const user = token ? userForToken(sql, token) : null;
     if (!user || !token) throw new ApiError(401, 'Please sign in.');
     const company = sql.get<CompanyRow>(`SELECT * FROM companies WHERE id = ?`, user.company_id)!;
@@ -382,7 +435,7 @@ export function createApp(sql: Sql, config: Config) {
     // works until the user picks their own.
     if (passwordIsTemporary(user.id)) {
       const allowed = (c.req.method === 'GET' && c.req.path === '/api/me') || (c.req.method === 'POST' && c.req.path === '/api/me/password');
-      if (!allowed) throw new ApiError(403, 'Choose your own password first.');
+      if (!allowed) throw new ApiError(403, 'Choose your own password first.', 'password_change_required');
     }
 
     const writing = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
@@ -393,9 +446,103 @@ export function createApp(sql: Sql, config: Config) {
         sub.state === 'suspended'
           ? 'This account is suspended. Your data is safe and still readable — contact us to restore it.'
           : 'Your subscription has ended, so the account is read-only. Your data is safe — renew to keep working.',
+        'read_only',
       );
     }
+
+    // A write sent again with the same Idempotency-Key (an app retrying on a
+    // bad connection) gets the first answer back instead of happening twice.
+    const key = writing ? c.req.header('idempotency-key') : undefined;
+    if (key !== undefined) {
+      if (!/^[\w.:-]{8,200}$/.test(key)) throw badRequest('Idempotency-Key must be 8–200 letters, digits or - _ . :');
+      const seen = sql.get<{ method: string; path: string; status: number | null; body: string | null }>(
+        `SELECT method, path, status, body FROM idempotency_keys WHERE user_id = ? AND key = ?`,
+        user.id,
+        key,
+      );
+      if (seen) {
+        if (seen.method !== c.req.method || seen.path !== c.req.path) {
+          throw new ApiError(422, 'This Idempotency-Key was already used for a different request.');
+        }
+        if (seen.status === null) throw new ApiError(409, 'The same request is still being handled. Try again in a moment.');
+        return new Response(seen.body, {
+          status: seen.status,
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'idempotent-replayed': 'true' },
+        });
+      }
+      sql.run(
+        `INSERT INTO idempotency_keys (user_id, key, method, path, created_at) VALUES (?, ?, ?, ?, ?)`,
+        user.id,
+        key,
+        c.req.method,
+        c.req.path,
+        nowIso(),
+      );
+      if (Math.random() < 0.02) sql.run(`DELETE FROM idempotency_keys WHERE created_at < ?`, new Date(Date.now() - 2 * 86_400_000).toISOString());
+    }
+
     await next();
+
+    if (key !== undefined) {
+      if (c.res.status >= 500) {
+        // Nothing was decided: let the retry try again.
+        sql.run(`DELETE FROM idempotency_keys WHERE user_id = ? AND key = ?`, user.id, key);
+      } else {
+        sql.run(`UPDATE idempotency_keys SET status = ?, body = ? WHERE user_id = ? AND key = ?`, c.res.status, await c.res.clone().text(), user.id, key);
+      }
+    }
+    // Every change bumps the company's counter, so other devices know to refresh (GET /api/sync).
+    if (writing && c.res.status < 400) {
+      sql.run(`UPDATE companies SET data_version = data_version + 1, data_changed_at = ? WHERE id = ?`, nowIso(), company.id);
+    }
+  });
+
+  /* --------------------------------------------------------- devices, sync */
+
+  // Cheap enough to ask every few seconds: has anything changed since I last looked?
+  app.get('/api/sync', (c) => {
+    const row = sql.get<{ data_version: number; data_changed_at: string | null }>(
+      `SELECT data_version, data_changed_at FROM companies WHERE id = ?`,
+      c.get('company').id,
+    )!;
+    return c.json({ version: row.data_version, changedAt: row.data_changed_at });
+  });
+
+  app.get('/api/me/devices', (c) => {
+    const me = c.get('user');
+    const rows = sql.all<{ id: number; kind: string; device: string | null; created_at: string; last_used_at: string | null }>(
+      `SELECT rowid AS id, kind, device, created_at, last_used_at FROM sessions
+        WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_used_at, created_at) DESC`,
+      me.id,
+      nowIso(),
+    );
+    return c.json({
+      devices: rows.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        device: r.device,
+        createdAt: r.created_at,
+        lastUsedAt: r.last_used_at,
+        current: r.id === me.session_id,
+      })),
+    });
+  });
+
+  // Everywhere but here.
+  app.delete('/api/me/devices', (c) => {
+    const me = c.get('user');
+    deleteUserSessions(sql, me.id, c.get('token'));
+    audit(sql, me.company_id, me.id, 'user.signed_out_elsewhere');
+    return c.json({ ok: true });
+  });
+
+  // Sign a lost phone (or a forgotten browser) out.
+  app.delete('/api/me/devices/:id', (c) => {
+    const me = c.get('user');
+    const { changes } = sql.run(`DELETE FROM sessions WHERE rowid = ? AND user_id = ?`, idParam(c), me.id);
+    if (!changes) throw notFound('That device is not signed in.');
+    audit(sql, me.company_id, me.id, 'user.device_signed_out', String(c.req.param('id')));
+    return c.json({ ok: true });
   });
 
   app.get('/api/me', (c) => {

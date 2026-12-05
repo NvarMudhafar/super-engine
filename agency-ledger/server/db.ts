@@ -96,7 +96,7 @@ export function openDatabase(file: string): Sql {
  * Schema migrations, applied in order and recorded in `meta.schema_version`.
  * Never edit a migration that has shipped — append a new one.
  */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   /* 1 — initial schema */ `
   CREATE TABLE companies (
     id              INTEGER PRIMARY KEY,
@@ -337,6 +337,24 @@ const MIGRATIONS: string[] = [
   `,
   /* 5 — a password someone else set (a new login, or a reset) must be replaced at the next sign-in */ `
   ALTER TABLE users ADD COLUMN password_temporary INTEGER NOT NULL DEFAULT 0;
+  `,
+  /* 6 — apps beside the website: device sessions, retry-safe writes, a change counter to sync by */ `
+  ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'web';   -- web (cookie) | app (bearer token)
+  ALTER TABLE sessions ADD COLUMN device TEXT;                        -- "Nvar's iPhone"
+  ALTER TABLE sessions ADD COLUMN last_used_at TEXT;
+  ALTER TABLE companies ADD COLUMN data_version INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE companies ADD COLUMN data_changed_at TEXT;
+  CREATE TABLE idempotency_keys (
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key             TEXT NOT NULL,
+    method          TEXT NOT NULL,
+    path            TEXT NOT NULL,
+    status          INTEGER,                  -- null while the first request is still running
+    body            TEXT,
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (user_id, key)
+  );
+  CREATE INDEX idempotency_created ON idempotency_keys(created_at);
   `,
 ];
 

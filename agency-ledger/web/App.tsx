@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PLAN_LABELS, ROLE_LABELS, type Permission, type Plan } from '../shared/domain.ts';
-import { ApiError, get, post, setUnauthorizedHandler } from './lib/api.ts';
+import { ApiError, get, post, setUnauthorizedHandler, useLiveSync } from './lib/api.ts';
 import { date } from './lib/format.ts';
 import { Link, match, navigate, useLocation } from './lib/router.tsx';
 import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
@@ -147,6 +147,8 @@ function Shell({ children }: { children: ReactNode }) {
   const { path } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  // Changes made on another device show up here without a reload.
+  useLiveSync(true);
 
   const signOut = async () => {
     await post('/auth/logout').catch(() => {});

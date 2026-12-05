@@ -2,9 +2,12 @@ import { TIME_ZONE } from '../shared/domain.ts';
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** A stable word for apps to act on; the message is for people. */
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 

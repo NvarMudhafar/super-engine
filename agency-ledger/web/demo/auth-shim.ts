@@ -48,10 +48,28 @@ function token(): string {
 }
 
 // Sessions are looked up by the token itself here: the table never leaves this browser.
-export function createSession(sql: Sql, userId: number): string {
+export const APP_SESSION_DAYS = 90;
+
+export interface SessionOptions {
+  kind?: 'web' | 'app';
+  device?: string | null;
+}
+
+export function createSession(sql: Sql, userId: number, opts: SessionOptions = {}): string {
+  const kind = opts.kind ?? 'web';
   const t = token();
-  const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString();
-  sql.run(`INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`, t, userId, nowIso(), expires);
+  const days = kind === 'app' ? APP_SESSION_DAYS : SESSION_DAYS;
+  const expires = new Date(Date.now() + days * 86_400_000).toISOString();
+  sql.run(
+    `INSERT INTO sessions (token_hash, user_id, created_at, expires_at, kind, device, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    t,
+    userId,
+    nowIso(),
+    expires,
+    kind,
+    opts.device ?? null,
+    nowIso(),
+  );
   return t;
 }
 
@@ -71,21 +89,29 @@ export interface SessionUser {
   name: string;
   role: Role;
   is_platform_admin: number;
+  /** This session's row id: names it in the list of signed-in devices. */
+  session_id: number;
 }
 
 export function userForToken(sql: Sql, t: string): SessionUser | null {
-  const row = sql.get<SessionUser & { expires_at: string }>(
-    `SELECT u.id, u.company_id, u.email, u.name, u.role, u.is_platform_admin, s.expires_at
+  const row = sql.get<SessionUser & { expires_at: string; last_used_at: string | null }>(
+    `SELECT u.id, u.company_id, u.email, u.name, u.role, u.is_platform_admin, s.rowid AS session_id, s.expires_at, s.last_used_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND u.active = 1`,
     t,
   );
   if (!row) return null;
-  if (row.expires_at < nowIso()) {
+  const now = nowIso();
+  if (row.expires_at < now) {
     deleteSession(sql, t);
     return null;
   }
-  return row;
+  // "Last used" for the list of signed-in devices; written at most every ten minutes.
+  if (!row.last_used_at || row.last_used_at < new Date(Date.now() - 600_000).toISOString()) {
+    sql.run(`UPDATE sessions SET last_used_at = ? WHERE rowid = ?`, now, row.session_id);
+  }
+  const { expires_at: _e, last_used_at: _l, ...user } = row;
+  return user;
 }
 
 /** One person in one browser: nothing to throttle. */

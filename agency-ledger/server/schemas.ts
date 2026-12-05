@@ -56,6 +56,9 @@ export const signupInput = z.object({
 
 export const loginInput = z.object({ email, password: z.string().min(1).max(200) });
 
+/** Sign-in from a native app: the same, plus what to call the device. */
+export const tokenInput = loginInput.extend({ device: z.string().trim().min(1).max(80) });
+
 /* ------------------------------------------------------------ bookings */
 
 export const bookingInput = z.object({

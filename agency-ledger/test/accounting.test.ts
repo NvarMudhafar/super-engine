@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDatabase } from '../server/db.ts';
-import { createApp } from '../server/app.ts';
-import { accountId, assertLedgerBalanced, m, makePro, setup, signup, testConfig, type Client } from './helpers.ts';
+import { MIGRATIONS } from '../server/db.ts';
+import { accountId, assertLedgerBalanced, m, makePro, setup, signup, type Client } from './helpers.ts';
 
 async function seed(c: Client) {
   await c.ok('PUT', '/api/rates', { rates: { IQD: 1500 } });
@@ -428,29 +427,20 @@ test('a ticket change is its own booking type, with its own sales and cost accou
 });
 
 test('companies created before ticket changes get their accounts on upgrade', async () => {
-  const { mkdtempSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
-  const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
-  try {
-    const file = join(dir, 'old.db');
-    let sql = openDatabase(file);
-    const c = await signup(createApp(sql, testConfig));
-    await c.ok('GET', '/api/me');
-    // Roll the file back to how version 3 left it: no ticket-change accounts,
-    // and nothing from later versions.
-    sql.run(`DELETE FROM accounts WHERE service = 'change'`);
-    sql.run(`ALTER TABLE users DROP COLUMN password_temporary`);
-    sql.run(`UPDATE meta SET value = '3' WHERE key = 'schema_version'`);
-    sql.db.close();
-
-    sql = openDatabase(file);
-    const codes = sql.all<{ code: string }>(`SELECT code FROM accounts WHERE service = 'change' ORDER BY code`).map((r) => r.code);
-    assert.deepEqual(codes, ['4009', '5009']);
-    sql.db.close();
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await c.ok('GET', '/api/me');
+  // A company from before migration 4: no ticket-change accounts. Running
+  // that migration gives it them (and only them).
+  sql.run(`DELETE FROM accounts WHERE service = 'change'`);
+  const before = sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM accounts`)!.n;
+  sql.db.exec(MIGRATIONS[3]);
+  const codes = sql.all<{ code: string }>(`SELECT code FROM accounts WHERE service = 'change' ORDER BY code`).map((r) => r.code);
+  assert.deepEqual(codes, ['4009', '5009']);
+  assert.equal(sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM accounts`)!.n, before + 2);
+  // Running it again adds nothing.
+  sql.db.exec(MIGRATIONS[3]);
+  assert.equal(sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM accounts`)!.n, before + 2);
 });
 
 test('a refund can leave money with the agency: the supplier gives back more than the customer gets', async () => {

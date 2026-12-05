@@ -53,6 +53,7 @@ export const get = <T>(path: string) => api<T>('GET', path);
 export const post = <T = { id: number }>(path: string, body?: unknown) => api<T>('POST', path, body);
 export const put = <T = { ok: true }>(path: string, body?: unknown) => api<T>('PUT', path, body);
 export const patch = <T = { ok: true }>(path: string, body?: unknown) => api<T>('PATCH', path, body);
+export const del = <T = { ok: true }>(path: string) => api<T>('DELETE', path);
 
 export interface Query<T> {
   data: T | undefined;
@@ -107,4 +108,34 @@ export function qs(params: Record<string, string | number | boolean | null | und
   }
   const s = sp.toString();
   return s ? `?${s}` : '';
+}
+
+/**
+ * Refresh what's on screen when the books change somewhere else: another
+ * person, another browser, or the iPhone app. Asks the server's change counter
+ * every 15 seconds while the page is visible, and right away when it comes
+ * back into view.
+ */
+export function useLiveSync(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    let last: number | null = null;
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const { version } = await get<{ version: number }>('/sync');
+        if (last !== null && version !== last) dataChanged();
+        last = version;
+      } catch {
+        /* offline or signed out: the next check tries again */
+      }
+    };
+    void check();
+    const timer = setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [enabled]);
 }
