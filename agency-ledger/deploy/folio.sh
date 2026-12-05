@@ -183,7 +183,7 @@ cmd_update() {
   rm -rf "$tmp"
   say "Fetching $BRANCH…"
   runuser -u folio -- git clone --quiet --depth 1 --single-branch --branch "$BRANCH" "$REPO" "$tmp"
-  sha=$(git -C "$tmp" rev-parse --short=10 HEAD)
+  sha=$(runuser -u folio -- git -C "$tmp" rev-parse --short=10 HEAD)
   prev=$(readlink -f "$CURRENT" 2>/dev/null || true)
   if [ -n "$prev" ] && [ "${prev##*-}" = "$sha" ] && [ "$force" != --force ]; then
     rm -rf "$tmp"
