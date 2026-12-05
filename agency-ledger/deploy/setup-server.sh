@@ -33,18 +33,21 @@ BRANCH=${BRANCH:-$(git -C "$HERE" rev-parse --abbrev-ref HEAD 2>/dev/null || ech
 [ "$BRANCH" != HEAD ] || BRANCH=claude/nice-ritchie-51cj56
 step() { printf '\n== %s\n' "$*"; }
 export DEBIAN_FRONTEND=noninteractive
+# A new server often runs its own updates in its first minutes: wait for
+# them instead of failing on the package lock.
+pkg() { apt-get -o DPkg::Lock::Timeout=600 "$@"; }
 
 step "Packages"
-apt-get update -q
-apt-get install -y -q ca-certificates curl gnupg git gzip ufw rclone caddy unattended-upgrades >/dev/null
+pkg update -q
+pkg install -y -q ca-certificates curl gnupg git gzip ufw rclone caddy unattended-upgrades >/dev/null
 
 if ! node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)' 2>/dev/null; then
   step "Node.js 22"
   install -d -m 755 /etc/apt/keyrings
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor --yes -o /etc/apt/keyrings/nodesource.gpg
   echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" >/etc/apt/sources.list.d/nodesource.list
-  apt-get update -q
-  apt-get install -y -q nodejs >/dev/null
+  pkg update -q
+  pkg install -y -q nodejs >/dev/null
 fi
 echo "Node $(node --version)"
 

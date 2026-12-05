@@ -18,10 +18,26 @@ agencies' data must stay in Iraq, choose a provider there.
 
 ## 1. Rent the server
 
-Any provider that gives you an Ubuntu 24.04 server with root access works,
-for example Hetzner Cloud or DigitalOcean in Frankfurt (a short hop from
-Iraq). Pick **Ubuntu 24.04**, at least **2 GB** memory, and add your SSH key
-when you create it if the provider offers that. Note the server's IP address.
+Any provider that gives you an Ubuntu 24.04 server with root access works.
+For the pilot: **Hetzner Cloud** in Germany (Nuremberg or Falkenstein), or
+**DigitalOcean** in Frankfurt if Hetzner's sign-up checks or your card get in
+the way. Europe is where most of Iraq's internet traffic is exchanged, and
+both are mature, cheap, and outside the region where data centres were hit in
+2026. If Iraq makes keeping personal data inside the country binding, move to
+an Iraqi provider: a new server plus `sudo folio restore offsite-latest` is
+the whole move.
+
+Pick **Ubuntu 24.04** and at least **2 GB** memory, and add your SSH key if
+the provider offers that.
+
+**The easy way: Folio installs itself on first boot.** In the server form,
+open the **Cloud config** box (Hetzner) or **User data** (DigitalOcean),
+paste [`cloud-config.yaml`](cloud-config.yaml) from this folder, change its
+two `CHANGE` lines (your domain and email), and create the server. About
+five minutes after it starts, Folio is running; skip step 3. The setup's log
+is in `/var/log/folio-setup.log` on the server.
+
+Note the server's IP address.
 
 ## 2. Point the domain at it
 
@@ -33,7 +49,7 @@ works; this command should print the server's IP:
 dig +short app.example.iq
 ```
 
-## 3. Run the setup
+## 3. Run the setup (unless you used the cloud config)
 
 Log in to the server (`ssh root@SERVER_IP`, or with `sudo` in front of each
 command if you log in as another user) and run:

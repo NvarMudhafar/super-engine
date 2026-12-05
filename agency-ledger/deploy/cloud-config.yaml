@@ -1,0 +1,15 @@
+#cloud-config
+# Folio on first boot. Paste this into the "Cloud config" (Hetzner) or
+# "User data" (DigitalOcean and others) box when you create an Ubuntu 24.04
+# server, after changing the two lines marked CHANGE.
+# The setup takes about five minutes after the server starts; its log is
+# /var/log/folio-setup.log. Then point your domain at the server's IP.
+runcmd:
+  - |
+    set -e
+    DOMAIN=app.example.iq        # CHANGE: the address Folio will have
+    EMAIL=you@example.com        # CHANGE: for HTTPS certificate notices
+    apt-get -o DPkg::Lock::Timeout=600 update -q
+    apt-get -o DPkg::Lock::Timeout=600 install -y -q git
+    git clone --depth 1 --branch claude/nice-ritchie-51cj56 https://github.com/NvarMudhafar/super-engine.git /root/folio-setup
+    bash /root/folio-setup/agency-ledger/deploy/setup-server.sh "$DOMAIN" --email "$EMAIL" >/var/log/folio-setup.log 2>&1
