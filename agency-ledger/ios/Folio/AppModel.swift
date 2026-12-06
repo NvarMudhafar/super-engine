@@ -80,8 +80,10 @@ final class AppModel {
         let address = defaults.string(forKey: Keys.server)
             ?? Bundle.main.object(forInfoDictionaryKey: "FolioServerURL") as? String ?? ""
         serverAddress = address
-        client = Self.makeClient(address)
-        sync = SyncMonitor(client: client)
+        // Locals, not self.client: the model isn't fully set up yet.
+        let api = Self.makeClient(address)
+        client = api
+        sync = SyncMonitor(client: api)
         pushWanted = defaults.bool(forKey: Keys.push)
         let lock = defaults.bool(forKey: Keys.lock)
         lockWanted = lock
