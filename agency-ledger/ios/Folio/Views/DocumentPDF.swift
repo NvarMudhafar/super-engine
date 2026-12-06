@@ -116,7 +116,7 @@ struct DocumentPageView: View {
                 Text(doc.credit).font(.folio(9, .regular, lang)).foregroundStyle(muted)
                 Spacer()
                 if let pageNumber {
-                    Text("\(pageNumber.0) / \(pageNumber.1)").font(.amount(9, .regular)).foregroundStyle(muted)
+                    Text(verbatim: "\(pageNumber.0) / \(pageNumber.1)").font(.amount(9, .regular)).foregroundStyle(muted)
                 }
             }
         }

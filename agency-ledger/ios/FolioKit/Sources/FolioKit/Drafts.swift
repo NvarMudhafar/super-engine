@@ -56,9 +56,9 @@ public func typedAmount(_ text: String, _ currency: Currency) -> Int? {
     MoneyFormat.parse(text).map { Exchange.roundTo(Double($0), currency) }
 }
 
-/// An amount as it starts out in a field: "450.00", "1500000".
+/// An amount as it starts out in a field: "450.00", "1,173,840" (commas are fine to type over).
 public func amountFieldText(_ minor: Int, _ currency: Currency) -> String {
-    MoneyFormat.digits(abs(minor), decimals: currency.decimals).replacingOccurrences(of: ",", with: "")
+    MoneyFormat.digits(abs(minor), decimals: currency.decimals)
 }
 
 // MARK: - Booking

@@ -70,7 +70,7 @@ struct PaymentView: View {
         Form {
             Section {
                 if let booking = preset.booking, let p = preset.party {
-                    Text("\(booking.ref) · \(p.name)").font(.folio(15, .semibold, model.language))
+                    Text(verbatim: "\(booking.ref) · \(p.name)").font(.folio(15, .semibold, model.language))
                     DetailRow(label: model.t("Left to pay"), value: model.money(booking.left, preset.currency ?? me.company.baseCurrency), valueColor: Folio.collect)
                 } else if preset.party != nil {
                     Text(party?.name ?? "").font(.folio(15, .semibold, model.language))
@@ -93,7 +93,7 @@ struct PaymentView: View {
                     if let c = accounts.first(where: { $0.id == id })?.currency { draft?.setAccountCurrency(c) }
                 })) {
                     ForEach(accounts) { a in
-                        Text("\(model.accountName(a.name)) (\(a.currency?.rawValue ?? ""))").tag(Optional(a.id))
+                        Text(model.boxName(a)).tag(Optional(a.id))
                     }
                 }
                 if let draft {
@@ -131,10 +131,8 @@ struct PaymentView: View {
                        appliedTouched = true
                        draft?.setAppliedCurrency(c)
                    })) {
-                ForEach(me.company.currencies, id: \.self) { c in
-                    let bal = partyDetail?.balances[c.rawValue]
-                    Text(bal.map { "\(c.rawValue) (\(model.t("balance {amount}", ["amount": model.money($0, c)])))" } ?? c.rawValue).tag(c)
-                }
+                // Just the code: the balance in each is shown above ("They owe you: …").
+                ForEach(me.company.currencies, id: \.self) { c in Text(c.rawValue).tag(c) }
             }
             if d.isCrossCurrency {
                 let p = d.pair

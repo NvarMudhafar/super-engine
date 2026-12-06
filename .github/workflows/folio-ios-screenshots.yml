@@ -4,7 +4,7 @@
 # agency-ledger/marketing/screenshots/iphone/.
 #
 # Runs by hand (Actions → Folio iPhone screenshots → Run workflow), or when
-# the screenshot script or this file changes.
+# the screenshot script, the demo data or this file changes.
 name: Folio iPhone screenshots
 
 on:
@@ -12,6 +12,7 @@ on:
   push:
     paths:
       - 'agency-ledger/ios/screenshots.sh'
+      - 'agency-ledger/scripts/marketing-demo.ts'
       - '.github/workflows/folio-ios-screenshots.yml'
 
 permissions:

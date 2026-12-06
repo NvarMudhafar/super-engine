@@ -36,5 +36,5 @@ After a screen changes:
 - **Website:** see the top of `desktop-screenshots.cjs` (needs Playwright).
 
 Both start from `scripts/marketing-demo.ts`: the demo agency on a paid plan
-(no trial banner or prices), with this month's office expenses dated at the
-month's end and three bookings made today.
+(no trial banner or prices), with this month's office expenses not paid yet
+and three bookings made today.

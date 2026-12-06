@@ -168,7 +168,7 @@ struct ExpenseView: View {
                             ForEach(kinds) { k in Text(model.accountName(k.name)).tag(Optional(k.id)) }
                         }
                         Picker(model.t("Paid from"), selection: $accountId) {
-                            ForEach(boxes) { a in Text("\(model.accountName(a.name)) (\(a.currency?.rawValue ?? ""))").tag(Optional(a.id)) }
+                            ForEach(boxes) { a in Text(model.boxName(a)).tag(Optional(a.id)) }
                         }
                         if let c = box?.currency {
                             MoneyField(label: model.t("Amount"), text: $amount, currency: c)

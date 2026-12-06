@@ -6,8 +6,8 @@
  * On top of the usual demo (npm run seed-demo) it:
  *   - removes every phone number and email, so nothing on screen could be a real person's;
  *   - puts the agency on a paid Pro plan, so no trial banner or prices show;
- *   - dates this month's office expenses on the month's last day (as rent and
- *     salaries usually are), so a month only days old doesn't open with a loss;
+ *   - leaves this month's office expenses unpaid for now (rent and salaries
+ *     go out at the month's end), so a month only days old doesn't open with a loss;
  *   - adds three bookings made today, so the newest bookings look like a normal day.
  *
  * Prints, as JSON, the bookings the screenshots open. Never run it against
@@ -36,19 +36,19 @@ sql.tx(() => {
   sql.run(`UPDATE companies SET email = NULL, phone = NULL, plan = 'pro', paid_until = ? WHERE id = ?`, addDays(t, 365), companyId);
   sql.run(`UPDATE parties SET phone = NULL, email = NULL WHERE company_id = ?`, companyId);
 
-  const [y, m] = t.split('-').map(Number);
-  const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
   const expenses = sql.all<{ id: number }>(
     `SELECT id FROM vouchers WHERE company_id = ? AND type = 'expense' AND date >= ? AND date <= ?`,
     companyId,
     monthStart(t),
     t,
   );
+  // The voucher first (it points at its entry), then the entry and its lines: each entry balances on its own.
   for (const { id } of expenses) {
-    sql.run(`UPDATE vouchers SET date = ? WHERE id = ?`, monthEnd, id);
-    for (const e of sql.all<{ id: number }>(`SELECT id FROM journal_entries WHERE source_type = 'voucher' AND source_id = ?`, id)) {
-      sql.run(`UPDATE journal_entries SET date = ? WHERE id = ?`, monthEnd, e.id);
-      sql.run(`UPDATE journal_lines SET date = ? WHERE entry_id = ?`, monthEnd, e.id);
+    const entries = sql.all<{ id: number }>(`SELECT id FROM journal_entries WHERE source_type = 'voucher' AND source_id = ?`, id);
+    sql.run(`DELETE FROM vouchers WHERE id = ?`, id);
+    for (const e of entries) {
+      sql.run(`DELETE FROM journal_lines WHERE entry_id = ?`, e.id);
+      sql.run(`DELETE FROM journal_entries WHERE id = ?`, e.id);
     }
   }
 });

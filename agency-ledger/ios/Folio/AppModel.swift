@@ -150,6 +150,13 @@ final class AppModel {
     /// "Cash box – USD", "Rent" and other built-in names, translated.
     func accountName(_ name: String) -> String { Labels.accountName(name, localizer) }
 
+    /// A cash box in a picker: "Cash box – USD", with the currency added when the name lacks it.
+    func boxName(_ a: Account) -> String {
+        let name = accountName(a.name)
+        guard let c = a.currency, !a.name.contains(c.rawValue) else { return name }
+        return "\(name) (\(c))"
+    }
+
     /// An entry's description as the server wrote it, translated.
     func memo(_ text: String?) -> String { Labels.memo(text, localizer) }
 

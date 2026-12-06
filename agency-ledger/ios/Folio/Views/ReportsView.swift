@@ -37,7 +37,7 @@ struct ReportsView: View {
     private func summary(_ d: ProfitReport) -> some View {
         let cur = d.baseCurrency
         Card {
-            Text("\(model.date(d.from)) – \(model.date(d.to))").font(.folio(13, .medium, model.language)).foregroundStyle(Folio.muted)
+            Text(verbatim: "\(model.date(d.from)) – \(model.date(d.to))").font(.folio(13, .medium, model.language)).foregroundStyle(Folio.muted)
             DetailRow(label: model.t("Sales"), value: model.money(d.income.total.base, cur))
             DetailRow(label: model.t("What you paid suppliers for them"), value: "−" + model.money(d.cost.total.base, cur))
             DetailRow(label: model.t("Profit on sales"), value: model.money(d.grossProfit.base, cur, sign: true), valueColor: tone(d.grossProfit.base))

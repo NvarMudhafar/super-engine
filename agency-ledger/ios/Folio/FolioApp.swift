@@ -13,7 +13,9 @@ struct FolioApp: App {
                 .environment(delegate.model)
                 // Kurdish reads right to left: SwiftUI mirrors the layout.
                 .environment(\.layoutDirection, delegate.model.language.isRightToLeft ? .rightToLeft : .leftToRight)
-                .environment(\.locale, Locale(identifier: delegate.model.language.rawValue))
+                // Kurdish month names with Western digits (as on receipts and the website);
+                // day-first dates in English.
+                .environment(\.locale, Locale(identifier: delegate.model.language == .ckb ? "ckb@numbers=latn" : "en_GB"))
                 .tint(Folio.actionText)
                 .task { await delegate.model.start() }
         }

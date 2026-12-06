@@ -74,7 +74,7 @@ struct BookingRowView: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text("\(booking.ref) · \(booking.customerName)")
+                    Text(verbatim: "\(booking.ref) · \(booking.customerName)")
                         .font(.folio(15, .semibold, model.language))
                         .foregroundStyle(Folio.ink)
                     if booking.isVoid { StatusBadge(text: model.t("Deleted"), tone: .overdue) }
@@ -125,7 +125,7 @@ struct BookingDetailView: View {
             .padding(16)
         }
         .background(Folio.page)
-        .navigationTitle(data.map { "B-\($0.value.booking.number)" } ?? "")
+        .navigationTitle(data?.value.booking.ref ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let detail = data?.value { actions(detail) }

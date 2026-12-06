@@ -95,7 +95,7 @@ struct HomeView: View {
                     NavigationLink(value: b.id) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("B-\(b.number) · \(b.customerName)")
+                                Text(verbatim: "B-\(b.number) · \(b.customerName)")
                                     .font(.folio(15, .semibold, model.language))
                                     .foregroundStyle(Folio.ink)
                                 Text([model.t(Service.label(b.service)), b.description, model.date(b.date, short: true)].compactMap { $0 }.joined(separator: " · "))
