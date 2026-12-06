@@ -205,6 +205,8 @@ public struct Fetched<T> {
     public let savedAt: Date
 }
 
+extension Fetched: Sendable where T: Sendable {}
+
 /// An empty JSON body, for writes that send nothing.
 public struct NoBody: Codable, Sendable {
     public init() {}

@@ -203,7 +203,8 @@ final class AppModel {
 
     private func startSync() async {
         await sync.start { [weak self] _ in
-            await MainActor.run { self?.dataVersion += 1 }
+            guard let self else { return }
+            await self.changedHere()
         }
     }
 
