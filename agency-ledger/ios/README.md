@@ -10,7 +10,7 @@ the phone shows on the website within about 15 seconds, and the other way round.
 |---|---|
 | **Server API for apps** (`server/app.ts`, `server/push.ts`) | Done and tested: `test/apps.test.ts` covers tokens, devices, retry-safe writes, the change counter and the version gate; `test/push.test.ts` covers push notifications against a stand-in for Apple's service. |
 | **FolioKit** (`FolioKit/`, the app's engine, with no screens) | Done and tested with Swift 6.1. Its 36 unit tests pass, including the exchange-rate maths checked against the website's own figures. Its 2 live tests ran every call the screens make against a real Folio server: a new booking and an edit, a dinar payment for a dollar booking, a refund handed back, a supplier payment, an expense, statements, reports, notifications on and off, and a deletion. |
-| **The app** (`Folio/`, SwiftUI) | Written and passes Swift's syntax check. A full build needs Apple's iOS SDK, which only runs on a Mac: GitHub builds it on one for every change to `ios/` (`.github/workflows/folio-ios.yml`). |
+| **The app** (`Folio/`, SwiftUI) | Builds with Xcode: GitHub builds it on a Mac for the iPhone Simulator for every change to `ios/` and runs FolioKit's tests there too (`.github/workflows/folio-ios.yml`). Nobody has used it on a phone yet: tapping through every screen, in both languages, is the next step. |
 
 ### What the app does
 

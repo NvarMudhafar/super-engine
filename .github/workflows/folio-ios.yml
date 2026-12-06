@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: agency-ledger/ios
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: FolioKit tests
         run: |
@@ -38,6 +38,11 @@ jobs:
           set -o pipefail
           xcodebuild -project Folio.xcodeproj -scheme Folio -configuration Debug \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+
+      - name: Show compiler warnings in the app's own code
+        run: |
+          grep -E '^/[^:]+:[0-9]+:[0-9]+: warning: ' build.log | grep "$GITHUB_WORKSPACE/agency-ledger/ios/" | sort -u | head -50 \
+            | sed -E "s#^$GITHUB_WORKSPACE/##; s#^([^:]+):([0-9]+):([0-9]+): warning: (.*)\$#::warning file=\1,line=\2,col=\3::\4#" || true
 
       - name: Report compiler errors
         if: failure()
