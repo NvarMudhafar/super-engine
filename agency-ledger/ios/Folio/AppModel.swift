@@ -63,6 +63,11 @@ final class AppModel {
     }
     private(set) var locked = false
 
+    /// Marketing screenshots (ios/screenshots.sh): in debug builds the launch
+    /// environment can sign in to a demo server and open one screen ("home",
+    /// "booking", "pay", "report"…). Always nil in App Store builds.
+    let shot: String?
+
     private enum Keys {
         static let language = "folio.language"
         static let server = "folio.server"
@@ -72,30 +77,40 @@ final class AppModel {
 
     init() {
         let defaults = UserDefaults.standard
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        let shot = env["FOLIO_SHOT"].flatMap { $0.isEmpty ? nil : $0 }
+        #else
+        let env: [String: String] = [:]
+        let shot: String? = nil
+        #endif
+        self.shot = shot
         let saved = defaults.string(forKey: Keys.language).flatMap(Language.init(rawValue:))
         let system = Locale.preferredLanguages.first ?? "en"
-        let language = saved ?? (system.hasPrefix("ckb") || system.hasPrefix("ku") ? .ckb : .en)
+        let language = env["FOLIO_SHOT_LANG"].flatMap(Language.init(rawValue:))
+            ?? saved ?? (system.hasPrefix("ckb") || system.hasPrefix("ku") ? .ckb : .en)
         self.language = language
         localizer = .load(language)
-        let address = defaults.string(forKey: Keys.server)
+        let address = env["FOLIO_SHOT_SERVER"] ?? defaults.string(forKey: Keys.server)
             ?? Bundle.main.object(forInfoDictionaryKey: "FolioServerURL") as? String ?? ""
         serverAddress = address
         // Locals, not self.client: the model isn't fully set up yet.
-        let api = Self.makeClient(address)
+        let api = Self.makeClient(address, screenshots: shot != nil)
         client = api
         sync = SyncMonitor(client: api)
         pushWanted = defaults.bool(forKey: Keys.push)
-        let lock = defaults.bool(forKey: Keys.lock)
+        let lock = shot == nil && defaults.bool(forKey: Keys.lock)
         lockWanted = lock
         // Locked from the start when the app opens fresh.
         locked = lock
     }
 
-    private static func makeClient(_ address: String) -> APIClient {
+    private static func makeClient(_ address: String, screenshots: Bool = false) -> APIClient {
         APIClient(
             baseURL: URL(string: address.trimmingCharacters(in: .whitespaces)) ?? URL(string: "https://invalid.example")!,
-            tokens: KeychainTokenStore(),
-            cache: .standard()
+            // Screenshot runs use unsigned Simulator builds, which can't use the Keychain.
+            tokens: screenshots ? MemoryTokenStore() as TokenStore : KeychainTokenStore(),
+            cache: screenshots ? nil : .standard()
         )
     }
 
@@ -141,8 +156,40 @@ final class AppModel {
     // MARK: Signing in and out
 
     func start() async {
+        if let shot {
+            await openForScreenshot(shot)
+            return
+        }
         if client.isSignedIn { await refreshMe() } else { phase = .signedOut }
         serverSendsPush = (try? await client.publicConfig().push) ?? false
+    }
+
+    /// Screenshots: sign in with the demo account from the launch environment
+    /// and open the screen asked for. Views open their own sheets for "pay",
+    /// "newbooking" and "report" when they see `shot`.
+    private func openForScreenshot(_ shot: String) async {
+        let env = ProcessInfo.processInfo.environment
+        guard shot != "signin", let email = env["FOLIO_SHOT_EMAIL"], let password = env["FOLIO_SHOT_PASSWORD"] else {
+            phase = .signedOut
+            return
+        }
+        do {
+            try await client.signIn(email: email, password: password, device: "Screenshots")
+        } catch {
+            phase = .signedOut
+            return
+        }
+        await refreshMe()
+        switch shot {
+        case "bookings", "newbooking": tab = .bookings
+        case "booking", "pay":
+            tab = .bookings
+            if let id = env["FOLIO_SHOT_BOOKING"].flatMap(Int.init) { bookingsPath = [id] }
+        case "people": tab = .people
+        case "money": tab = .money
+        case "settings": tab = .settings
+        default: tab = .home
+        }
     }
 
     func signIn(email: String, password: String) async throws {

@@ -6,6 +6,7 @@ struct HomeView: View {
     @State private var data: Fetched<Dashboard>?
     @State private var error: String?
     @State private var adding = false
+    @State private var showReport = false
 
     var body: some View {
         NavigationStack {
@@ -54,6 +55,8 @@ struct HomeView: View {
             .sheet(isPresented: $adding) {
                 BookingFormView(editing: nil) { id in model.open(bookingId: id) }
             }
+            .navigationDestination(isPresented: $showReport) { ReportsView() }
+            .onAppear { if model.shot == "report" { showReport = true } }
             .refreshable { await load() }
             .task(id: model.dataVersion) { await load() }
         }

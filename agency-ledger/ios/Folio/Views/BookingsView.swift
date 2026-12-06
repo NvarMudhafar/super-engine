@@ -46,6 +46,7 @@ struct BookingsView: View {
             .sheet(isPresented: $adding) {
                 BookingFormView(editing: nil) { id in model.bookingsPath.append(id) }
             }
+            .onAppear { if model.shot == "newbooking" { adding = true } }
             // Reload when the search changes (after a short pause) or the books change anywhere.
             .task(id: "\(search)|\(model.dataVersion)") {
                 try? await Task.sleep(for: .milliseconds(300))
@@ -112,6 +113,7 @@ struct BookingDetailView: View {
     @State private var sheet: Sheet?
     @State private var deleting = false
     @State private var deleteReason = ""
+    @State private var shotShown = false
 
     var body: some View {
         ScrollView {
@@ -152,7 +154,14 @@ struct BookingDetailView: View {
             Text(model.t("Use this for something entered by mistake. It comes out of every balance and report. A crossed-out copy stays in the history, so nothing disappears without a trace."))
         }
         .refreshable { await load() }
-        .task(id: model.dataVersion) { await load() }
+        .task(id: model.dataVersion) {
+            await load()
+            // Screenshots: "Customer paid", open.
+            if model.shot == "pay", !shotShown, data != nil {
+                shotShown = true
+                sheet = .pay
+            }
+        }
     }
 
     @ToolbarContentBuilder

@@ -29,6 +29,8 @@ struct ReportsView: View {
         .navigationTitle(model.t("Profit"))
         .refreshable { await load() }
         .task(id: "\(period.rawValue)|\(model.dataVersion)") { await load() }
+        // Screenshots: a whole month.
+        .onAppear { if model.shot == "report" { period = .lastMonth } }
     }
 
     @ViewBuilder

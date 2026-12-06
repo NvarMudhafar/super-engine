@@ -203,6 +203,14 @@ struct PaymentView: View {
         appliedTouched = preset.currency != nil
         var d = PaymentDraft(kind: kind, accountCurrency: box?.currency ?? want, appliedCurrency: want, today: me.rates, agreed: preset.rates)
         if let left = preset.booking?.left, left > 0, box?.currency == want { d.setAmount(amountFieldText(left, want)) }
+        // Screenshots: a dollar booking paid in dinars.
+        if model.shot == "pay", want != .IQD, let left = preset.booking?.left, left > 0,
+           let dinars = accounts.first(where: { $0.currency == .IQD }) {
+            accountId = dinars.id
+            accountTouched = true
+            d.setAccountCurrency(.IQD)
+            d.setAmount(amountFieldText(Exchange.convert(left, from: want, to: .IQD, major: d.pair.major, rate: d.pair.rate), .IQD))
+        }
         draft = d
     }
 

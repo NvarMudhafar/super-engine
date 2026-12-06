@@ -1,0 +1,75 @@
+# Marketing screenshots of the Folio iPhone app: builds the app, runs the
+# marketing demo server, takes the pictures in the iOS Simulator
+# (agency-ledger/ios/screenshots.sh) and commits them to the branch under
+# agency-ledger/marketing/screenshots/iphone/.
+#
+# Runs by hand (Actions → Folio iPhone screenshots → Run workflow), or when
+# the screenshot script or this file changes.
+name: Folio iPhone screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'agency-ledger/ios/screenshots.sh'
+      - '.github/workflows/folio-ios-screenshots.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: folio-ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Start the marketing demo server
+        working-directory: agency-ledger
+        run: |
+          npm ci
+          node --disable-warning=ExperimentalWarning scripts/marketing-demo.ts > "$RUNNER_TEMP/ids.json"
+          cat "$RUNNER_TEMP/ids.json"
+          nohup node --disable-warning=ExperimentalWarning server/index.ts > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+        env:
+          DATABASE_FILE: ${{ runner.temp }}/marketing.db
+          PORT: '3000'
+
+      - name: Build the app for the Simulator
+        working-directory: agency-ledger/ios
+        run: |
+          brew install xcodegen
+          xcodegen
+          set -o pipefail
+          xcodebuild -project Folio.xcodeproj -scheme Folio -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build | tail -3
+
+      - name: Take the screenshots
+        working-directory: agency-ledger/ios
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Folio.app" \
+          BOOKING=$(jq -r .partPaid "$RUNNER_TEMP/ids.json") \
+          UNPAID=$(jq -r .unpaid "$RUNNER_TEMP/ids.json") \
+          ./screenshots.sh
+
+      - name: Server log
+        if: always()
+        run: tail -40 "$RUNNER_TEMP/server.log" || true
+
+      - name: Commit them to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add agency-ledger/marketing/screenshots/iphone
+          git commit -m "iPhone app screenshots for marketing" || exit 0
+          git push

@@ -192,9 +192,28 @@ struct BookingFormView: View {
             moreOpen = editing.booking.notes?.isEmpty == false || editing.booking.date != me.today
         } else {
             draft = .new(today: me.today, company: me.company, userId: me.user.id, customer: customer)
+            if model.shot == "newbooking" { await fillForScreenshot(today: me.today) }
         }
         // "Sold by": owners and accountants choose; agents sell as themselves.
         if me.seesFinance { staff = (try? await model.client.staff()) ?? [] }
+    }
+
+    /// Screenshots: a flight being entered, with the profit showing.
+    private func fillForScreenshot(today: String) async {
+        guard var d = draft, let day = ISODay.date(today) else { return }
+        let customer = try? await model.client.parties(kind: "customer", search: "Hawre", limit: 1).value.first
+        let supplier = try? await model.client.parties(kind: "supplier", search: "Erbil", limit: 1).value.first
+        let later = { (days: Int) in ISODay.string(ISODay.calendar.date(byAdding: .day, value: days, to: day) ?? day) }
+        d.customer = customer.map { PartyRef(id: $0.id, name: $0.name) }
+        d.supplier = supplier.map { PartyRef(id: $0.id, name: $0.name) }
+        d.description = "EBL → IST → EBL, Turkish Airlines"
+        d.passengers = "HAWRE ABDULLAH\nSHNO ABDULLAH"
+        d.reference = "K7PQ2M"
+        d.travelDate = later(14)
+        d.returnDate = later(21)
+        d.priceText = "900"
+        d.costText = "790"
+        draft = d
     }
 
     private func save() async {
