@@ -8,7 +8,7 @@ You need three things that only you can get:
 
 | | What | Roughly |
 |---|---|---|
-| A server | Ubuntu 24.04, 2 GB memory, 20 GB disk or more | $5–12 a month |
+| A server | Ubuntu 24.04, 1 GB memory or more, 20 GB disk or more | $5–12 a month |
 | A domain | e.g. `app.folio.iq`, or a subdomain of one you own | a few dollars a year |
 | Backup storage | a private bucket on Backblaze B2 (or Cloudflare R2, Wasabi, AWS S3) | cents a month at Folio's size |
 
@@ -27,8 +27,9 @@ both are mature, cheap, and outside the region where data centres were hit in
 an Iraqi provider: a new server plus `sudo folio restore offsite-latest` is
 the whole move.
 
-Pick **Ubuntu 24.04** and at least **2 GB** memory, and add your SSH key if
-the provider offers that.
+Pick **Ubuntu 24.04** and at least **1 GB** memory (Hetzner's CPX02 or CX23 are
+both fine; Folio itself uses about 150 MB, and the setup adds swap on small
+servers), and add your SSH key if the provider offers that.
 
 **The easy way: Folio installs itself on first boot.** In the server form,
 open the **Cloud config** box (Hetzner) or **User data** (DigitalOcean),
