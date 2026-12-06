@@ -1,59 +1,6 @@
 import FolioKit
 import SwiftUI
 
-struct CustomersView: View {
-    @Environment(AppModel.self) private var model
-    @State private var search = ""
-    @State private var data: Fetched<[Party]>?
-    @State private var error: String?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                if let data, data.fromCache { OfflineNote(savedAt: data.savedAt).listRowSeparator(.hidden) }
-                if let error { ErrorNote(message: error).listRowSeparator(.hidden) }
-                ForEach(data?.value ?? []) { c in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(c.name).font(.folio(15, .semibold, model.language)).foregroundStyle(Folio.ink)
-                            if let phone = c.phone { Text(phone).font(.folio(13)).foregroundStyle(Folio.muted) }
-                        }
-                        Spacer()
-                        if c.balances.values.contains(where: { $0 > 0 }) {
-                            // Money a customer owes is "to collect": a word and a colour.
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text(model.balances(c.balances)).font(.amount(14)).foregroundStyle(Folio.collect)
-                                StatusBadge(text: model.t("Owes you"), tone: .collect)
-                            }
-                        } else {
-                            StatusBadge(text: model.t("Settled"), tone: .neutral)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-            }
-            .listStyle(.plain)
-            .navigationTitle(model.t("Customers"))
-            .searchable(text: $search, prompt: model.t("Search"))
-            .refreshable { await load() }
-            .task(id: "\(search)|\(model.dataVersion)") {
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
-                await load()
-            }
-        }
-    }
-
-    private func load() async {
-        do {
-            data = try await model.client.customers(search: search)
-            error = nil
-        } catch {
-            self.error = model.handle(error)
-        }
-    }
-}
-
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var devices: [Device] = []
@@ -75,6 +22,28 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+
+                // Customers paying and refunds waiting: for whoever handles the money.
+                if model.serverSendsPush, model.can("finance.view") || model.can("cash.write") {
+                    Section {
+                        Toggle(model.t("Tell me when a customer pays"), isOn: Binding(
+                            get: { model.pushWanted },
+                            set: { on in Task { await model.setPush(on) } }))
+                    } header: {
+                        Text(model.t("Notifications"))
+                    } footer: {
+                        Text(model.t("Also when a refund is waiting for you to hand back. Only on this phone, and only while you are signed in."))
+                    }
+                }
+
+                Section {
+                    Toggle(model.t("Lock with Face ID"), isOn: Binding(
+                        get: { model.lockWanted },
+                        set: { on in Task { await model.setLock(on) } }))
+                } footer: {
+                    Text(model.t("Folio asks for Face ID or your phone’s passcode each time you come back to it."))
+                }
+
                 Section(model.t("Where you are signed in")) {
                     ForEach(devices) { d in
                         HStack {

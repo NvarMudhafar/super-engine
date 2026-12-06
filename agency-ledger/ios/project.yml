@@ -35,10 +35,18 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
+    # A shared scheme, so `xcodebuild -scheme Folio` works (CI builds with it).
+    scheme: {}
     sources:
       - path: Folio
     dependencies:
       - package: FolioKit
+    # Push notifications. Xcode switches this to "production" when it signs a
+    # build for TestFlight or the App Store.
+    entitlements:
+      path: Folio/Folio.entitlements
+      properties:
+        aps-environment: development
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: iq.folio.app
@@ -65,6 +73,8 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         ITSAppUsesNonExemptEncryption: false
+        # Shown when "Lock with Face ID" is turned on.
+        NSFaceIDUsageDescription: Folio uses Face ID so only you can open your agency's books on this phone.
         # http://localhost for running against `npm run dev` in the Simulator.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

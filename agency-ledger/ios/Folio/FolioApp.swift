@@ -3,21 +3,26 @@ import SwiftUI
 
 @main
 struct FolioApp: App {
-    @State private var model = AppModel()
+    // The delegate holds the model, so a tapped notification can reach it.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(model)
+                .environment(delegate.model)
                 // Kurdish reads right to left: SwiftUI mirrors the layout.
-                .environment(\.layoutDirection, model.language.isRightToLeft ? .rightToLeft : .leftToRight)
-                .environment(\.locale, Locale(identifier: model.language.rawValue))
+                .environment(\.layoutDirection, delegate.model.language.isRightToLeft ? .rightToLeft : .leftToRight)
+                .environment(\.locale, Locale(identifier: delegate.model.language.rawValue))
                 .tint(Folio.actionText)
-                .task { await model.start() }
+                .task { await delegate.model.start() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.becameActive() }
+            switch phase {
+            case .active: delegate.model.becameActive()
+            case .background: delegate.model.wentToBackground()
+            default: break
+            }
         }
     }
 }
@@ -26,20 +31,25 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        switch model.phase {
-        case .starting:
-            ZStack {
-                Folio.page.ignoresSafeArea()
-                ProgressView()
+        Group {
+            switch model.phase {
+            case .starting:
+                ZStack {
+                    Folio.page.ignoresSafeArea()
+                    ProgressView()
+                }
+            case .signedOut:
+                SignInView()
+            case let .choosePassword(me):
+                ChoosePasswordView(name: me.user.name)
+            case .ready:
+                MainView()
+            case let .needsUpdate(message):
+                NeedsUpdateView(message: message)
             }
-        case .signedOut:
-            SignInView()
-        case let .choosePassword(me):
-            ChoosePasswordView(name: me.user.name)
-        case .ready:
-            MainView()
-        case let .needsUpdate(message):
-            NeedsUpdateView(message: message)
+        }
+        .overlay {
+            if model.locked, model.me != nil { LockView() }
         }
     }
 }
@@ -48,16 +58,49 @@ struct MainView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        TabView {
+        @Bindable var model = model
+        TabView(selection: $model.tab) {
             HomeView()
                 .tabItem { Label(model.t("Home"), systemImage: "square.grid.2x2") }
+                .tag(AppModel.Tab.home)
             BookingsView()
                 .tabItem { Label(model.t("Bookings"), systemImage: "ticket") }
-            CustomersView()
-                .tabItem { Label(model.t("Customers"), systemImage: "person.2") }
+                .tag(AppModel.Tab.bookings)
+            PeopleView()
+                .tabItem { Label(model.t(model.can("finance.view") ? "People" : "Customers"), systemImage: "person.2") }
+                .tag(AppModel.Tab.people)
+            // Cash boxes, paying suppliers and expenses: owners and accountants.
+            if model.can("cash.write") {
+                MoneyView()
+                    .tabItem { Label(model.t("Money"), systemImage: "banknote") }
+                    .tag(AppModel.Tab.money)
+            }
             SettingsView()
                 .tabItem { Label(model.t("Settings"), systemImage: "gearshape") }
+                .tag(AppModel.Tab.settings)
         }
+    }
+}
+
+/// Covers the books until Face ID (or the passcode) says it's you.
+struct LockView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Image(model.language == .ckb ? "LogoSorani" : "Logo").resizable().scaledToFit().frame(height: 44)
+            Button {
+                Task { await model.unlock() }
+            } label: {
+                Label(model.t("Unlock Folio"), systemImage: "faceid")
+            }
+            .buttonStyle(FolioButtonStyle())
+            .frame(maxWidth: 280)
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Folio.page.ignoresSafeArea())
+        .task { await model.unlock() }
     }
 }
 

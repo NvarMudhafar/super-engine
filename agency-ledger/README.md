@@ -163,6 +163,7 @@ ledger.example.com {
 | `TRUST_PROXY` | `false` | `true` behind your own proxy, so sign-in rate limiting sees real client IPs. |
 | `HOST` | `0.0.0.0` | `127.0.0.1` behind a proxy on the same server, so only the proxy reaches the app. |
 | `MIN_IOS_BUILD` | `0` | iPhone app builds below this number are asked to update from the App Store. Raise it after a change the old app can't handle. |
+| `APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID` | — | Push notifications to the iPhone app (a customer paid, a refund to hand back): an APNs key from your Apple developer account. Off without them. See `ios/README.md`. |
 
 ### Collecting payment
 
@@ -282,17 +283,22 @@ with edit rights could read the stored file directly.
 ## iPhone app
 
 `ios/` holds a native iPhone app for the same server: same sign-in, same
-books, English and Kurdish. While it's open it checks for changes every 15
-seconds, like the website does, so a payment taken on a phone shows on the
-website within seconds, and the other way round. Saves can be retried safely
-on a bad connection without recording anything twice, and the app shows the
-last saved copy when offline.
+books, English and Kurdish. It does the everyday work: new bookings, customer
+payments (dinars against dollar bookings too), refunds, paying suppliers and
+expenses, who owes what, the profit report, and invoices, receipts and
+statements as PDFs to send on WhatsApp. Owners and accountants get a push
+notification when a customer pays, and the app can lock with Face ID.
 
-The engine (`ios/FolioKit`) is built and tested, including against a live
-server. The app's screens still need their first build in Xcode on a Mac.
-How to open it, the API rules for apps (tokens, `Idempotency-Key`,
-`/api/sync`, version checks), and what the App Store needs from you are in
-[`ios/README.md`](ios/README.md).
+While it's open it checks for changes every 15 seconds, like the website does,
+so a payment taken on a phone shows on the website within seconds, and the
+other way round. Saves can be retried safely on a bad connection without
+recording anything twice, and the app shows the last saved copy when offline.
+
+The engine (`ios/FolioKit`) is tested, including every call the screens make
+against a live server. The whole app is built on a Mac by GitHub
+(`.github/workflows/folio-ios.yml`) for every change to `ios/`. How to open
+it, the API rules for apps, turning on push notifications, and what the App
+Store needs from you are in [`ios/README.md`](ios/README.md).
 
 ## Development
 
@@ -312,6 +318,7 @@ server/
   parties.ts         customers, suppliers, statements, opening balances
   reports.ts         dashboard, P&L, trial balance, sales analysis, journal
   export.ts          the whole book as rows, for Export to Excel
+  push.ts            push notifications to the iPhone app (Apple's APNs)
   company.ts         new-company setup, chart of accounts, subscription state
   demo-seed.ts       the demo agency (npm run seed-demo and the browser demo)
   auth.ts            passwords, sessions, rate limiting
@@ -328,7 +335,7 @@ web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups and backup checks, platform admin
 deploy/              server setup, the folio command, systemd units, nightly backups
 ios/                 the iPhone app: FolioKit (API client, tested on Linux) and the SwiftUI app; see ios/README.md
-test/                accounting, multi-tenant, translation, CSV, brand and app-API tests (node:test)
+test/                accounting, multi-tenant, translation, CSV, brand, app-API and push tests (node:test)
 ```
 
 Schema changes go in `MIGRATIONS` in `server/db.ts`: append, never edit one

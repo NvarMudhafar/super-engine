@@ -85,6 +85,14 @@ ALLOW_SIGNUP=true
 # PAYMENT_INSTRUCTIONS='Pay by FIB to 0750 000 0000 (your name), then send us the reference on WhatsApp.\nWe extend your subscription the same day.'
 # SUPPORT_CONTACT='WhatsApp 0750 000 0000'
 
+# The iPhone app (see ios/README.md)
+# MIN_IOS_BUILD=1
+# Push notifications: a .p8 key from your Apple developer account (Keys → APNs).
+# APNS_KEY_FILE=/etc/folio/apns.p8
+# APNS_KEY_ID=
+# APNS_TEAM_ID=
+# APNS_BUNDLE_ID=iq.folio.app
+
 # Backups. Turn on off-site copies with: sudo folio offsite …
 BACKUP_REMOTE=
 BACKUP_KEEP_DAYS=14

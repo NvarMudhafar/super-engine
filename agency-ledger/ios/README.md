@@ -8,30 +8,38 @@ the phone shows on the website within about 15 seconds, and the other way round.
 
 | Part | State |
 |---|---|
-| **Server API for apps** (`server/app.ts`) | Done and tested: `test/apps.test.ts` covers tokens, devices, retry-safe writes, the change counter and the version gate. |
-| **FolioKit** (`FolioKit/`, the app's engine, with no screens) | Done and tested with Swift 6.1. Its 17 unit tests pass, and 2 live tests ran against a real Folio server: sign in, record a payment twice with one key (it's recorded once), see the change counter move, sign out. |
-| **The app** (`Folio/`, SwiftUI) | Written and passes Swift's syntax check. It has **not been compiled yet**: that needs Xcode on a Mac. Expect a few small fixes on the first build. |
+| **Server API for apps** (`server/app.ts`, `server/push.ts`) | Done and tested: `test/apps.test.ts` covers tokens, devices, retry-safe writes, the change counter and the version gate; `test/push.test.ts` covers push notifications against a stand-in for Apple's service. |
+| **FolioKit** (`FolioKit/`, the app's engine, with no screens) | Done and tested with Swift 6.1. Its 36 unit tests pass, including the exchange-rate maths checked against the website's own figures. Its 2 live tests ran every call the screens make against a real Folio server: a new booking and an edit, a dinar payment for a dollar booking, a refund handed back, a supplier payment, an expense, statements, reports, notifications on and off, and a deletion. |
+| **The app** (`Folio/`, SwiftUI) | Written and passes Swift's syntax check. A full build needs Apple's iOS SDK, which only runs on a Mac: GitHub builds it on one for every change to `ios/` (`.github/workflows/folio-ios.yml`). |
 
-### What the first version does
+### What the app does
 
 - **Sign in**, plus choosing your own password after an admin gives you a temporary one.
-- **Home**: the month's sales, profit, what customers owe, and cash on hand. Sales agents see their own day instead.
-- **Bookings**: search, then open a booking for the customer, prices, what has been paid, and what is left.
-- **Customer paid**: record a payment into a cash box in the booking's currency.
-- **Customers**: search the list and see who owes you.
-- **Settings**: language, the devices you're signed in on, the server address, and sign out.
+- **Home**: the month's sales, profit, what customers owe, and cash on hand. Sales agents see their own day instead. Owners and accountants open the **profit report** from here.
+- **Bookings**: search; a **new booking** with the website's form (service, customer, passengers, dates, price, cost, supplier, profit as you type, the sale's exchange rate); open one to see what's paid and what's left.
+- **On a booking**: **Customer paid** (dinars can pay off a dollar booking, at the agreed or today's rate), **Refund** (handed back on the spot, or left for whoever holds the cash), **Edit**, **Delete**, and the **invoice as a PDF**.
+- **People**: customers, and for owners and accountants suppliers, with who owes what. Each has their balance, a call and WhatsApp button, **Customer paid** or **Pay a supplier**, a new booking for them, and their **statement as a PDF** for any period.
+- **Money** (owners and accountants): cash boxes and their balances, **Pay a supplier**, **Pay an expense**, and the latest money in and out, each with its receipt or voucher as a PDF.
+- **Profit report**: sales, what they cost, office expenses and profit for this or last month or year, and each service's share.
+- **Notifications**: owners and accountants are told when a customer pays, and whoever holds the cash when a refund is waiting to be handed back. A tap opens the booking.
+- **Settings**: language, notifications, **Face ID lock**, the devices you're signed in on, the server address, and sign out.
+
+PDFs are A4 and look like the website's printouts: the agency's name first, the
+folded corner, the final total on the soft apricot fill, "Made with Folio" at
+the foot. The share sheet sends them by WhatsApp, Mail or anything else.
 
 It uses English and Kurdish (laid out right to left) and the Folio fonts,
 colours and folded corner, and it supports dark mode. Offline, each screen shows
 the last copy it saved, with a note; saving anything needs a connection.
 
-Cost and profit appear only for owners and accountants, because the server
-leaves them out for sales agents.
+Cost, profit and suppliers' balances appear only for owners and accountants,
+because the server leaves them out for sales agents.
 
-**Not in the app yet** (people use the website for these): new bookings,
-refunds, supplier payments and expenses, reports, sharing an invoice or
-statement as a PDF, push notifications, Face ID lock, iPad layout, and saving
-payments offline to send later.
+**Still on the website only:** moving or exchanging money between cash boxes,
+starting balances, exchange rates, users, company settings and subscriptions,
+and the Pro accountant's tools (journal, trial balance, detailed profit and
+loss). Not planned: saving payments offline to send later (see "The phone holds
+no books of its own" below). The app is iPhone only for now.
 
 ## Opening it on a Mac
 
@@ -96,13 +104,18 @@ FolioKit/                Swift package: no screens; tested on Linux too
   Endpoints.swift        every call the app makes
   Models.swift           the JSON the server sends
   Money.swift            amounts and dates, formatted exactly as the website does
+  Exchange.swift         exchange rates: pairs, conversion and rounding, as the website does them
+  Drafts.swift           the forms' rules: booking, payment and refund drafts, report periods
+  Documents.swift        invoices, receipts and statements, worded and laid out for printing
+  Labels.swift           built-in account names and entry descriptions in Kurdish
   Localization.swift     t() and tp() over ckb.json, the website's own Kurdish dictionary
   Storage.swift          Keychain token store; saved copies of recent answers
   SyncMonitor.swift      watches /api/sync and says when the books have changed
 Folio/                   the SwiftUI app (iOS 17)
-  AppModel.swift         who is signed in, language, server address, staying in sync
+  AppModel.swift         who is signed in, language, server, sync, notifications, Face ID lock
+  AppDelegate.swift      push notifications: registering, and opening a tapped one
   Theme.swift            Folio colours (light and dark), fonts, the folded corner
-  Views/                 the screens
+  Views/                 the screens; DocumentPDF.swift draws the PDFs
   Resources/             icon, logos, Manrope and Noto Kufi Arabic
 project.yml              XcodeGen spec
 ```
@@ -112,6 +125,11 @@ the website. `FolioKit/Sources/FolioKit/Resources/ckb.json` is a copy of
 `web/lib/ckb.ts`, so a translation fixed once fixes both. After you change
 `ckb.ts`, run `npm run ios:strings`. `npm test` fails if the two differ, or if
 any `t("…")` in the Swift code has no Kurdish.
+
+**Rules live in FolioKit, screens stay thin.** What a form does with what
+people type (the profit as you type, a dinar payment against a dollar
+balance, what a refund leaves you) is in `Drafts.swift`, ported from the
+website's forms and tested on any machine. The screens only show it.
 
 **The phone holds no books of its own.** The server is the only copy. The app
 asks it for each screen and keeps the last answer for offline viewing. So
@@ -137,8 +155,38 @@ for apps, and any future app (Android, say) should follow them too.
 | **Changes** | `GET /api/sync` returns `{version, changedAt}`. `version` goes up whenever anyone in the company changes anything. |
 | **Versions** | Send `X-Folio-Client: ios/<version> (<build>)`. Builds below the server's `MIN_IOS_BUILD` get `426` with code `upgrade_required`, and the app asks people to update. `/api/public-config` includes `apiVersion` (now `1`) and `minIosBuild`. |
 | **Errors** | `{error, code?}`. `401` means signed out. The codes are `read_only` (402: the subscription has ended), `password_change_required` and `upgrade_required`. `error` is English and the app translates it. |
+| **Notifications** | `PUT /api/me/push` with `{token, environment, language}` turns them on for this app sign-in (`environment` is `sandbox` for builds run from Xcode, `production` otherwise); `DELETE /api/me/push` turns them off. Signing out drops them. `/api/public-config` says whether the server can send (`push`). |
 | **Money** | Whole numbers in hundredths of the currency: `1250` is $12.50, and `1500000` is 15,000 IQD. Never floating point. |
 | **Dates** | `YYYY-MM-DD` in the agency's time zone. `me.today` gives today's date there. |
+
+## Push notifications: turning them on
+
+The server sends them through Apple's push service, and needs a key from your
+Apple developer account for that (a paid account):
+
+1. At developer.apple.com, open **Certificates, Identifiers & Profiles → Keys**,
+   add a key with **Apple Push Notifications service (APNs)**, and download the
+   `.p8` file. Note its **Key ID**, and your **Team ID** (top right).
+2. Copy the file to the server as `/etc/folio/apns.p8`, readable by Folio and
+   nobody else:
+
+   ```bash
+   sudo chown root:folio /etc/folio/apns.p8 && sudo chmod 640 /etc/folio/apns.p8
+   ```
+
+3. Open the server's settings with `sudo folio env`, fill in the four `APNS_`
+   lines (they're there, commented out, on servers set up from now on) and
+   save; Folio restarts with them:
+
+   ```
+   APNS_KEY_FILE=/etc/folio/apns.p8
+   APNS_KEY_ID=ABC123DEFG
+   APNS_TEAM_ID=XYZ987TEAM
+   APNS_BUNDLE_ID=iq.folio.app
+   ```
+
+Until then the app hides the notifications switch, and everything else works
+the same. Notifications are worded on the server in each phone's language.
 
 ## Before it goes on the App Store: what needs you
 
@@ -152,14 +200,17 @@ for apps, and any future app (Android, say) should follow them too.
    register. It can't be changed after the first upload.
 5. **The server address**: set `FolioServerURL` in `project.yml` to your live
    address, e.g. `https://app.<your domain>`.
-6. **The store listing**:
+6. **The push key** on the server (above), and **Push Notifications** turned on
+   for the app's identifier in your developer account (Xcode does this when it
+   signs with your team).
+7. **The store listing**:
    - a privacy policy URL and a support URL
    - iPhone screenshots
    - the App Privacy form: the app collects name, email and financial
      records, all linked to the user, with no tracking
    - a demo sign-in for Apple's reviewers (a demo agency on your live server
      works well)
-7. **Keep payments out of the app.** Apple doesn't let apps send people to pay
+8. **Keep payments out of the app.** Apple doesn't let apps send people to pay
    outside the App Store. Folio is sold to agencies for their staff, which
    Apple's rules allow (guideline 3.1.3(c)), as long as the app sells nothing
    and points nowhere to pay. So the app shows no prices, plans or payment
@@ -176,9 +227,9 @@ server to the new build number.
 
 Roughly in order:
 
-1. First build in Xcode; fix whatever the compiler finds.
-2. Try it on a real iPhone, in both languages and in dark mode.
+1. Open it in Xcode on a Mac and run it in the Simulator against `npm run dev`.
+2. Try it on a real iPhone, in both languages and in dark mode, with
+   notifications (they don't arrive in the Simulator without extra setup).
 3. Upload to TestFlight and give it to the pilot agency's staff.
-4. Add new bookings, then refunds, then share an invoice as a PDF.
-5. Add push notifications when a customer pays (this needs an Apple push key
-   on the server).
+4. Then, as agencies ask: moving money between cash boxes, an iPad layout,
+   and the Pro accountant's tools.

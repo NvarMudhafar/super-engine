@@ -6,6 +6,8 @@ import Foundation
 // are optional: sales agents' answers leave them out.
 
 public typealias Balances = [String: Int]
+/// Units of each currency per 1 US dollar, keyed by currency code.
+public typealias Rates = [String: Double]
 
 public struct Me: Decodable, Sendable {
     public struct User: Decodable, Sendable {
@@ -21,6 +23,8 @@ public struct Me: Decodable, Sendable {
     public let permissions: [String]
     public let company: Company
     public let subscription: Subscription
+    /// Today's rates, as units of each currency per 1 US dollar ("IQD": 1460).
+    public let rates: Rates
     public let today: String
 
     public func can(_ permission: String) -> Bool { permissions.contains(permission) }
@@ -34,8 +38,14 @@ public struct Company: Decodable, Sendable {
     public let baseCurrency: Currency
     public let currencies: [Currency]
     public let phone: String?
+    public let email: String?
+    public let address: String?
     public let city: String?
+    /// Printed under every invoice (bank details, terms).
+    public let invoiceNote: String?
     public let plan: String
+
+    public var isPro: Bool { plan == "pro" }
 }
 
 public struct Subscription: Decodable, Sendable {
@@ -49,6 +59,8 @@ public struct PublicConfig: Decodable, Sendable {
     public let appName: String
     public let apiVersion: Int?
     public let minIosBuild: Int?
+    /// Whether this server can send push notifications (it has an Apple key).
+    public let push: Bool?
 }
 
 public struct SignInResult: Decodable, Sendable {
@@ -157,19 +169,42 @@ public struct BookingDetail: Decodable, Sendable {
         public let price: Int
         public let priceCurrency: Currency
         public let refundedPrice: Int
+        public let costCurrency: Currency
         public let notes: String?
+        /// The rates the sale was agreed at, when any were recorded.
+        public let rates: Rates?
         public let customerId: Int
+        public let supplierId: Int?
+        public let agentId: Int?
+        public let createdAt: String?
         // Owners and accountants only:
         public let cost: Int?
-        public let costCurrency: Currency?
         public let refundedCost: Int?
         public let profitBase: Int?
+
+        public var isActive: Bool { status == "active" }
+        public var ref: String { "B-\(number)" }
     }
 
     public struct Person: Decodable, Sendable {
         public let id: Int
         public let name: String
         public let phone: String?
+        public let email: String?
+    }
+
+    public struct Agent: Decodable, Sendable {
+        public let id: Int
+        public let name: String
+    }
+
+    public struct Refund: Decodable, Sendable, Identifiable {
+        public let id: Int
+        public let date: String
+        public let customerAmount: Int
+        /// Owners and accountants only.
+        public let supplierAmount: Int?
+        public let note: String?
     }
 
     public struct Payment: Decodable, Sendable, Identifiable {
@@ -180,25 +215,35 @@ public struct BookingDetail: Decodable, Sendable {
         public let amount: Int
         public let currency: Currency
         public let accountName: String
+        public let partyId: Int?
         public let appliedCurrency: Currency?
         public let appliedAmount: Int?
         public let status: String
+
+        public var ref: String { VoucherKind.ref(type, number) }
     }
 
     public let booking: Booking
     public let customer: Person
     public let supplier: Person?
+    public let agent: Agent?
+    public let refunds: [Refund]
     public let vouchers: [Payment]
 
-    /// What the customer has paid toward this booking, in the booking's currency.
+    /// What the customer has paid for this booking, less anything handed back
+    /// to them, in the booking's currency (the website's rule).
     public var received: Int {
-        vouchers.filter { $0.type == "receipt" && $0.status == "active" }.reduce(0) { sum, v in
-            sum + (v.appliedCurrency == booking.priceCurrency ? (v.appliedAmount ?? v.amount) : (v.currency == booking.priceCurrency ? v.amount : 0))
-        }
+        vouchers.filter { $0.status == "active" && $0.partyId == customer.id && $0.appliedCurrency == booking.priceCurrency }
+            .reduce(0) { sum, v in
+                sum + (v.type == "receipt" ? 1 : v.type == "payment" ? -1 : 0) * (v.appliedAmount ?? 0)
+            }
     }
 
+    /// The price less refunds: what the customer owes for this booking in all.
+    public var due: Int { booking.price - booking.refundedPrice }
+
     /// What is still to collect.
-    public var left: Int { max(0, booking.price - booking.refundedPrice - received) }
+    public var left: Int { max(0, due - received) }
 }
 
 // MARK: - People and money
@@ -212,31 +257,184 @@ public struct Party: Decodable, Sendable, Identifiable, Hashable {
     public let balances: Balances
 }
 
+/// A customer or supplier on their own page.
+public struct PartyDetail: Decodable, Sendable, Identifiable {
+    public let id: Int
+    public let kind: String
+    public let name: String
+    public let category: String?
+    public let phone: String?
+    public let email: String?
+    public let notes: String?
+    /// Customers: what they owe you (positive). Suppliers: what you owe them.
+    public let balances: Balances
+    public let bookings: Int
+    public let lastBooking: String?
+}
+
+public struct NewParty: Encodable, Sendable {
+    public var kind: String
+    public var name: String
+    public var phone: String?
+
+    public init(kind: String, name: String, phone: String? = nil) {
+        self.kind = kind
+        self.name = name
+        self.phone = phone
+    }
+}
+
 public struct Account: Decodable, Sendable, Identifiable, Hashable {
     public let id: Int
+    public let code: String?
     public let name: String
+    /// "money" (cash boxes, banks, wallets), "expense", "revenue", "cost"…
     public let role: String
     public let currency: Currency?
     public let archived: Bool
+    /// Owners and accountants only.
+    public let balances: Balances?
+
+    /// A cash box's money, in its own currency.
+    public var balance: Int? { currency.flatMap { balances?[$0.rawValue] } ?? (balances == nil ? nil : 0) }
 }
 
-/// "Customer paid": money in, from a customer, into a cash box or account.
-public struct ReceiptInput: Encodable, Sendable {
-    public let type = "receipt"
+/// Someone in the agency, for "Sold by".
+public struct StaffMember: Decodable, Sendable, Identifiable, Hashable {
+    public let id: Int
+    public let name: String
+    public let role: String
+    public let active: Bool
+}
+
+// MARK: - Saving
+
+/// A booking as it is saved, new or edited.
+public struct BookingInput: Encodable, Sendable, Equatable {
+    public var date: String
+    public var service: String
+    public var customerId: Int
+    public var supplierId: Int?
+    public var description: String
+    public var passengers: String
+    public var reference: String
+    public var travelDate: String?
+    public var returnDate: String?
+    public var price: Int
+    public var priceCurrency: Currency
+    public var cost: Int
+    public var costCurrency: Currency
+    public var agentId: Int?
+    public var notes: String
+    /// The rates the sale was made at (always sent, agreed or today's).
+    public var rates: Rates
+
+    // Nulls are sent as null, so an edit can clear a supplier or a date.
+    enum CodingKeys: String, CodingKey {
+        case date, service, customerId, supplierId, description, passengers, reference, travelDate, returnDate
+        case price, priceCurrency, cost, costCurrency, agentId, notes, rates
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(date, forKey: .date)
+        try c.encode(service, forKey: .service)
+        try c.encode(customerId, forKey: .customerId)
+        try c.encode(supplierId, forKey: .supplierId)
+        try c.encode(description, forKey: .description)
+        try c.encode(passengers, forKey: .passengers)
+        try c.encode(reference, forKey: .reference)
+        try c.encode(travelDate, forKey: .travelDate)
+        try c.encode(returnDate, forKey: .returnDate)
+        try c.encode(price, forKey: .price)
+        try c.encode(priceCurrency, forKey: .priceCurrency)
+        try c.encode(cost, forKey: .cost)
+        try c.encode(costCurrency, forKey: .costCurrency)
+        try c.encode(agentId, forKey: .agentId)
+        try c.encode(notes, forKey: .notes)
+        try c.encode(rates, forKey: .rates)
+    }
+}
+
+/// A refund on a booking.
+public struct RefundInput: Encodable, Sendable, Equatable {
+    public var date: String
+    /// What the customer gets back, in the booking's price currency.
+    public var customerAmount: Int
+    /// What the supplier gives back, in the booking's cost currency.
+    public var supplierAmount: Int
+    public var note: String
+    /// Hand the customer's money back now, from this cash box.
+    public var payBackFrom: Int?
+
+    public init(date: String, customerAmount: Int, supplierAmount: Int, note: String = "", payBackFrom: Int? = nil) {
+        self.date = date
+        self.customerAmount = customerAmount
+        self.supplierAmount = supplierAmount
+        self.note = note
+        self.payBackFrom = payBackFrom
+    }
+}
+
+public struct RefundResult: Decodable, Sendable {
+    public let id: Int
+    /// The payment that handed the money back, when it was handed back now.
+    public let voucherId: Int?
+}
+
+public struct VoidInput: Encodable, Sendable {
+    public var reason: String
+    public init(reason: String) { self.reason = reason }
+}
+
+/// Money in or out of a cash box or account: "Customer paid" (receipt),
+/// "Pay a supplier" (payment) or "Pay an expense" (expense).
+public struct VoucherInput: Encodable, Sendable, Equatable {
+    public var type: String
     public var date: String
     public var moneyAccountId: Int
     /// Hundredths, in the money account's currency.
     public var amount: Int
-    public var partyId: Int
+    /// Receipts and payments: the customer or supplier.
+    public var partyId: Int?
     public var bookingId: Int?
-    /// When the money is in another currency than the booking: what it pays off.
+    /// When the money is in another currency than the balance it settles:
+    /// which balance, and how much of it.
     public var appliedCurrency: Currency?
     public var appliedAmount: Int?
+    /// Expenses: what it was for.
+    public var expenseAccountId: Int?
     public var reference: String?
     public var memo: String?
 
-    public init(date: String, moneyAccountId: Int, amount: Int, partyId: Int, bookingId: Int? = nil,
-                appliedCurrency: Currency? = nil, appliedAmount: Int? = nil, reference: String? = nil, memo: String? = nil) {
+    /// "Customer paid".
+    public static func receipt(date: String, moneyAccountId: Int, amount: Int, partyId: Int, bookingId: Int? = nil,
+                               appliedCurrency: Currency? = nil, appliedAmount: Int? = nil,
+                               reference: String? = nil, memo: String? = nil) -> VoucherInput {
+        VoucherInput(type: "receipt", date: date, moneyAccountId: moneyAccountId, amount: amount, partyId: partyId,
+                     bookingId: bookingId, appliedCurrency: appliedCurrency, appliedAmount: appliedAmount,
+                     reference: reference, memo: memo)
+    }
+
+    /// "Pay a supplier".
+    public static func supplierPayment(date: String, moneyAccountId: Int, amount: Int, partyId: Int,
+                                       appliedCurrency: Currency? = nil, appliedAmount: Int? = nil,
+                                       reference: String? = nil, memo: String? = nil) -> VoucherInput {
+        VoucherInput(type: "payment", date: date, moneyAccountId: moneyAccountId, amount: amount, partyId: partyId,
+                     appliedCurrency: appliedCurrency, appliedAmount: appliedAmount, reference: reference, memo: memo)
+    }
+
+    /// "Pay an expense": rent, salaries, electricity…
+    public static func expense(date: String, moneyAccountId: Int, amount: Int, expenseAccountId: Int,
+                               reference: String? = nil, memo: String? = nil) -> VoucherInput {
+        VoucherInput(type: "expense", date: date, moneyAccountId: moneyAccountId, amount: amount,
+                     expenseAccountId: expenseAccountId, reference: reference, memo: memo)
+    }
+
+    public init(type: String, date: String, moneyAccountId: Int, amount: Int, partyId: Int? = nil, bookingId: Int? = nil,
+                appliedCurrency: Currency? = nil, appliedAmount: Int? = nil, expenseAccountId: Int? = nil,
+                reference: String? = nil, memo: String? = nil) {
+        self.type = type
         self.date = date
         self.moneyAccountId = moneyAccountId
         self.amount = amount
@@ -244,9 +442,136 @@ public struct ReceiptInput: Encodable, Sendable {
         self.bookingId = bookingId
         self.appliedCurrency = appliedCurrency
         self.appliedAmount = appliedAmount
+        self.expenseAccountId = expenseAccountId
         self.reference = reference
         self.memo = memo
     }
+}
+
+public enum VoucherKind {
+    /// "R-12" for receipts, "P-" payments, "E-" expenses, "T-" transfers.
+    public static func ref(_ type: String, _ number: Int) -> String {
+        let prefix = ["receipt": "R", "payment": "P", "expense": "E", "transfer": "T"][type] ?? "V"
+        return "\(prefix)-\(number)"
+    }
+}
+
+/// A receipt, payment, expense or transfer, as listed.
+public struct VoucherRow: Decodable, Sendable, Identifiable, Hashable {
+    public let id: Int
+    public let type: String
+    public let number: Int
+    public let date: String
+    public let status: String
+    public let moneyAccountName: String
+    public let currency: Currency
+    public let amount: Int
+    public let partyName: String?
+    public let partyKind: String?
+    public let appliedCurrency: Currency?
+    public let appliedAmount: Int?
+    public let counterAccountName: String?
+    public let counterCurrency: Currency?
+    public let counterAmount: Int?
+    public let bookingId: Int?
+    public let bookingNumber: Int?
+    public let reference: String?
+    public let memo: String?
+    public let createdBy: String?
+
+    public var ref: String { VoucherKind.ref(type, number) }
+    public var isVoid: Bool { status == "void" }
+}
+
+public struct VoucherList: Decodable, Sendable {
+    public let rows: [VoucherRow]
+    public let count: Int
+}
+
+// MARK: - Statements and reports
+
+public struct Statement: Decodable, Sendable {
+    public struct PartyInfo: Decodable, Sendable {
+        public let id: Int
+        public let name: String
+        public let kind: String
+        public let phone: String?
+        public let email: String?
+    }
+
+    public struct Line: Decodable, Sendable, Hashable {
+        public let date: String
+        public let ref: String
+        public let description: String
+        public let increase: Int
+        public let decrease: Int
+        public let balance: Int
+    }
+
+    public struct Section: Decodable, Sendable, Identifiable {
+        public let currency: Currency
+        public let opening: Int
+        public let closing: Int
+        public let increase: Int
+        public let decrease: Int
+        public let lines: [Line]
+
+        public var id: String { currency.rawValue }
+    }
+
+    public let party: PartyInfo
+    public let from: String
+    public let to: String
+    public let sections: [Section]
+}
+
+/// The profit report: sales, what they cost, office expenses, profit. In the
+/// base currency, each amount counted at the rate of its own day.
+public struct ProfitReport: Decodable, Sendable {
+    public struct Amount: Decodable, Sendable {
+        public let base: Int
+    }
+
+    public struct Row: Decodable, Sendable, Identifiable {
+        public let accountId: Int
+        public let name: String
+        public let base: Int
+
+        public var id: Int { accountId }
+    }
+
+    public struct Section: Decodable, Sendable {
+        public let rows: [Row]
+        public let total: Amount
+    }
+
+    public let from: String
+    public let to: String
+    public let baseCurrency: Currency
+    public let income: Section
+    public let cost: Section
+    public let grossProfit: Amount
+    public let expenses: Section
+    public let exchangeResult: Int
+    public let netProfit: Int
+    public let refundsKept: Int
+}
+
+/// Sales and profit for each service.
+public struct SalesReport: Decodable, Sendable {
+    public struct Row: Decodable, Sendable, Identifiable {
+        public let label: String
+        public let bookings: Int
+        public let salesBase: Int
+        public let profitBase: Int
+
+        public var id: String { label }
+    }
+
+    public let from: String
+    public let to: String
+    public let baseCurrency: Currency
+    public let rows: [Row]
 }
 
 public struct Device: Decodable, Sendable, Identifiable {

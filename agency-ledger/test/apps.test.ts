@@ -5,34 +5,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type App, Client, m, setup, signup } from './helpers.ts';
+import { AppClient, Client, m, setup, signup } from './helpers.ts';
 import { addDays, today } from '../server/util.ts';
-
-/** A native app: sends its token in a header and never stores cookies. */
-class AppClient {
-  app: App;
-  token = '';
-  headers: Record<string, string>;
-  constructor(app: App, headers: Record<string, string> = { 'x-folio-client': 'ios/1.0 (1)' }) {
-    this.app = app;
-    this.headers = headers;
-  }
-  async req(method: string, path: string, body?: unknown, extra: Record<string, string> = {}) {
-    const headers: Record<string, string> = { ...this.headers, ...extra };
-    if (this.token) headers.authorization = `Bearer ${this.token}`;
-    if (method !== 'GET') headers['content-type'] = 'application/json';
-    const res = await this.app.request(path, { method, headers, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) });
-    const text = await res.text();
-    return { status: res.status, body: text ? JSON.parse(text) : null, headers: res.headers };
-  }
-  async signIn(email: string, password: string, device = 'Test iPhone') {
-    const r = await this.req('POST', '/api/auth/token', { email, password, device });
-    assert.equal(r.status, 201, JSON.stringify(r.body));
-    assert.equal(r.headers.get('set-cookie'), null, 'apps get a token, not a cookie');
-    this.token = r.body.token;
-    return r.body;
-  }
-}
 
 test('apps sign in for a bearer token and use the same API as the website', async () => {
   const { app } = setup();

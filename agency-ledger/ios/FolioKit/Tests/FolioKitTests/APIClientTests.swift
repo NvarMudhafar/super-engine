@@ -59,8 +59,8 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
 
     @Test func aWriteRetriedAfterADroppedConnectionKeepsItsKey() async throws {
         let transport = ScriptedTransport([.dropConnection, .dropConnection, .answer(201, #"{"id":42}"#)])
-        let input = ReceiptInput(date: "2026-12-05", moneyAccountId: 1, amount: 5_000, partyId: 9)
-        let created = try await client(transport).recordReceipt(input, idempotencyKey: "ios-test-key-0001")
+        let input = VoucherInput.receipt(date: "2026-12-05", moneyAccountId: 1, amount: 5_000, partyId: 9)
+        let created = try await client(transport).recordVoucher(input, idempotencyKey: "ios-test-key-0001")
         #expect(created.id == 42)
         #expect(transport.sent.count == 3)
         #expect(Set(transport.sent.map { $0.value(forHTTPHeaderField: "Idempotency-Key") }) == ["ios-test-key-0001"])
@@ -73,7 +73,7 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     @Test func givesUpAfterTheLastRetry() async {
         let transport = ScriptedTransport([.dropConnection, .dropConnection, .dropConnection, .dropConnection])
         await #expect(throws: APIError.offline) {
-            try await client(transport).recordReceipt(ReceiptInput(date: "2026-12-05", moneyAccountId: 1, amount: 1, partyId: 1), idempotencyKey: "ios-test-key-0002")
+            try await client(transport).recordVoucher(.receipt(date: "2026-12-05", moneyAccountId: 1, amount: 1, partyId: 1), idempotencyKey: "ios-test-key-0002")
         }
         #expect(transport.sent.count == 4)
     }

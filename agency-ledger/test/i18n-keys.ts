@@ -27,6 +27,33 @@ const IGNORE = new Set(['English', 'کوردی', 'Language / زمان', 'Asia/Ba
 const textLike = (s: string) =>
   /\p{L}{2,}/u.test(s) && !IGNORE.has(s) && !/^[.#/]/.test(s) && !/^M[\d.]+ [\d.]/.test(s); // SVG icon paths
 
+/** For each t( or tp( call in Swift source, the string literals at the top
+ *  level of its first argument that aren't compared against (== "app"). */
+function swiftFirstArgs(src: string): string[][] {
+  const out: string[][] = [];
+  for (const m of src.matchAll(/\bt\(/g)) {
+    const lits: string[] = [];
+    let depth = 0;
+    let i = m.index! + m[0].length;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (ch === '"') {
+        let j = i + 1;
+        while (j < src.length && src[j] !== '"') j += src[j] === '\\' ? 2 : 1;
+        const before = src.slice(Math.max(0, i - 4), i);
+        if (depth === 0 && !/[=!]=\s*$/.test(before)) lits.push(src.slice(i + 1, j));
+        i = j;
+      } else if (ch === '(' || ch === '[') depth++;
+      else if (ch === ')' || ch === ']') {
+        if (depth === 0) break;
+        depth--;
+      } else if (ch === ',' && depth === 0) break;
+    }
+    out.push(lits.filter((l) => !l.includes('\\(')));
+  }
+  return out;
+}
+
 export function collectKeys(): Set<string> {
   const keys = new Set<string>();
   const add = (s: string) => {
@@ -103,12 +130,24 @@ export function collectKeys(): Set<string> {
     const src = readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, ''); // not the examples in comments
     for (const m of src.matchAll(/\bt\(\s*"((?:\\.|[^"\\])*)"/g)) add(m[1]);
     for (const m of src.matchAll(/\btp\(\s*"((?:\\.|[^"\\])*)"\s*,\s*"((?:\\.|[^"\\])*)"/g)) (add(m[1]), add(m[2]));
-    // t(cond ? "A" : "B")
-    for (const m of src.matchAll(/\bt\([^"()]*(?:"[\w-]*"[^"()]*)?\?\s*"([^"]+)"\s*:\s*"([^"]+)"\s*\)/g)) (add(m[1]), add(m[2]));
+    // t(cond ? "A" : "B"), however the condition is written: the literals at
+    // the top level of t()'s first argument, except ones compared against.
+    for (const arg of swiftFirstArgs(src)) for (const lit of arg) add(lit);
     // Messages the app shows through t(error.message), and the service names.
     if (file.endsWith('APIError.swift')) for (const m of src.matchAll(/return "([^"\\]+)"/g)) add(m[1]);
     if (file.endsWith('Models.swift')) for (const m of src.matchAll(/"\w+": "([A-Z][^"]+)"/g)) add(m[1]);
+    // Form wording chosen in code: field names per service, report periods, what's missing.
+    if (file.endsWith('Drafts.swift')) {
+      for (const m of src.matchAll(/\b(?:description|reference|travel|ret|price|cost): "([^"]+)"/g)) add(m[1]);
+      for (const m of src.matchAll(/case \.\w+: "([^"]+)"/g)) add(m[1]);
+      for (const m of src.matchAll(/return "([A-Z][^"]+\.)"/g)) add(m[1]);
+    }
+    // Printed document titles picked from a list.
+    if (file.endsWith('Documents.swift')) for (const m of src.matchAll(/"\w+": "([A-Z ]{4,})"/g)) add(m[1]);
   }
+
+  // Push notifications, worded on the server in the reader's language.
+  for (const m of readFileSync(join(root, 'server/push.ts'), 'utf8').matchAll(/\btr\(\s*'((?:\\'|[^'])*)'/g)) add(m[1]);
 
   // Error messages the server sends as fixed text.
   for (const file of files('server', /\.ts$/)) {

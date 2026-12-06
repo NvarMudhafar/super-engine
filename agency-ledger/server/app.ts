@@ -64,6 +64,7 @@ import {
 } from './reports.ts';
 import { companyRates, getAccount, type Ctx } from './ledger.ts';
 import { EXPORTS, exportRows, type ExportName } from './export.ts';
+import { Apns, createNotifier, pushConfigFromEnv, type PushConfig } from './push.ts';
 
 export interface Config {
   appName: string;
@@ -81,6 +82,8 @@ export interface Config {
   trustProxy: boolean;
   /** iPhone app builds below this are asked to update (MIN_IOS_BUILD). */
   minIosBuild?: number;
+  /** Apple push notifications for the iPhone app; off when absent (see server/push.ts). */
+  push?: PushConfig;
 }
 
 /** Bumped when the API changes in a way older apps can't follow. */
@@ -101,6 +104,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     allowSignup: env.ALLOW_SIGNUP !== 'false',
     trustProxy: env.TRUST_PROXY === 'true',
     minIosBuild: Number(env.MIN_IOS_BUILD || 0),
+    push: pushConfigFromEnv(env),
   };
 }
 
@@ -242,6 +246,7 @@ function bearerToken(c: Context): string | null {
 
 export function createApp(sql: Sql, config: Config) {
   const app = new Hono<AppEnv>();
+  const notifier = createNotifier(sql, config.push ? new Apns(config.push) : null);
   const loginLimiter = new RateLimiter(10, 15 * 60_000);
 
   const passwordIsTemporary = (userId: number) =>
@@ -334,6 +339,7 @@ export function createApp(sql: Sql, config: Config) {
       currencies: CURRENCY_CODES,
       apiVersion: API_VERSION,
       minIosBuild: config.minIosBuild ?? 0,
+      push: !!config.push,
     }),
   );
 
@@ -439,7 +445,7 @@ export function createApp(sql: Sql, config: Config) {
     }
 
     const writing = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
-    const exempt = c.req.path.startsWith('/api/admin/') || c.req.path === '/api/me/password';
+    const exempt = c.req.path.startsWith('/api/admin/') || c.req.path === '/api/me/password' || c.req.path === '/api/me/push';
     if (writing && !sub.writable && !exempt) {
       throw new ApiError(
         402,
@@ -491,8 +497,9 @@ export function createApp(sql: Sql, config: Config) {
         sql.run(`UPDATE idempotency_keys SET status = ?, body = ? WHERE user_id = ? AND key = ?`, c.res.status, await c.res.clone().text(), user.id, key);
       }
     }
-    // Every change bumps the company's counter, so other devices know to refresh (GET /api/sync).
-    if (writing && c.res.status < 400) {
+    // Every change to the books bumps the company's counter, so other devices
+    // know to refresh (GET /api/sync). Your own sign-ins and settings don't.
+    if (writing && c.res.status < 400 && !c.req.path.startsWith('/api/me/')) {
       sql.run(`UPDATE companies SET data_version = data_version + 1, data_changed_at = ? WHERE id = ?`, nowIso(), company.id);
     }
   });
@@ -533,6 +540,31 @@ export function createApp(sql: Sql, config: Config) {
     const me = c.get('user');
     deleteUserSessions(sql, me.id, c.get('token'));
     audit(sql, me.company_id, me.id, 'user.signed_out_elsewhere');
+    return c.json({ ok: true });
+  });
+
+  // This app sign-in's push notifications: on with the phone's token, off without.
+  app.put('/api/me/push', async (c) => {
+    const me = c.get('user');
+    const input = S.parse(S.pushInput, await body(c));
+    const session = sql.get<{ kind: string }>(`SELECT kind FROM sessions WHERE rowid = ?`, me.session_id);
+    if (session?.kind !== 'app') throw badRequest('Notifications are for the Folio app.');
+    sql.tx(() => {
+      // One phone, one sign-in: a token left on an older sign-in would send that account's news here too.
+      sql.run(`UPDATE sessions SET push_token = NULL WHERE push_token = ? AND rowid != ?`, input.token, me.session_id);
+      sql.run(
+        `UPDATE sessions SET push_token = ?, push_env = ?, push_lang = ? WHERE rowid = ?`,
+        input.token,
+        input.environment,
+        input.language,
+        me.session_id,
+      );
+    });
+    return c.json({ ok: true, sending: !!config.push });
+  });
+
+  app.delete('/api/me/push', (c) => {
+    sql.run(`UPDATE sessions SET push_token = NULL WHERE rowid = ?`, c.get('user').session_id);
     return c.json({ ok: true });
   });
 
@@ -979,6 +1011,10 @@ export function createApp(sql: Sql, config: Config) {
       });
       return { id: refundId, voucherId };
     });
+    // Recorded at the counter by someone without the cash: whoever holds it is told.
+    if (!result.voucherId && input.customerAmount > 0) {
+      notifier.refundToHandBack(c.get('user').company_id, c.get('user').id, id, input.customerAmount);
+    }
     return c.json(result, 201);
   });
 
@@ -1016,6 +1052,7 @@ export function createApp(sql: Sql, config: Config) {
     const input = S.parse(S.voucherInput, await body(c));
     need(c, input.type === 'receipt' ? 'receipts.write' : 'cash.write');
     const id = createVoucher(sql, ctxOf(c), input);
+    if (input.type === 'receipt') notifier.customerPaid(c.get('user').company_id, c.get('user').id, id);
     return c.json({ id }, 201);
   });
 
@@ -1310,5 +1347,5 @@ export function createApp(sql: Sql, config: Config) {
 
   app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
-  return app;
+  return Object.assign(app, { notifier });
 }

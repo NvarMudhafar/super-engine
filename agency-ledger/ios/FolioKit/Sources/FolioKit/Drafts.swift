@@ -1,0 +1,372 @@
+import Foundation
+
+// What a form holds while someone fills it in, and the rules that turn it
+// into what the server saves. They follow the website's forms
+// (web/pages/BookingForm.tsx, web/components/forms.tsx) and live here, away
+// from the screens, so they are tested on any machine.
+
+/// A customer or supplier picked in a form.
+public struct PartyRef: Equatable, Hashable, Sendable {
+    public let id: Int
+    public let name: String
+
+    public init(id: Int, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// What to call each field for each service: a hotel has "Check-in", not "Departure".
+public struct ServiceHints: Sendable {
+    public let description: String
+    public let reference: String
+    public let travel: String
+    /// Nil when the service has no second date (a visa).
+    public let ret: String?
+    public let price: String?
+    public let cost: String?
+
+    public static func of(_ service: String) -> ServiceHints {
+        all[service] ?? all["other"]!
+    }
+
+    static let all: [String: ServiceHints] = [
+        "flight": .init(description: "EBL → IST → EBL, Turkish Airlines", reference: "PNR or ticket number", travel: "Departure", ret: "Return", price: nil, cost: nil),
+        "change": .init(description: "Which ticket, and what changed: new date, route or name", reference: "New PNR or ticket number",
+                        travel: "New departure", ret: "New return",
+                        price: "Change fee, fare difference and your service fee.",
+                        cost: "What the airline or ticketing agent charges you for the change."),
+        "hotel": .init(description: "Hotel name, city, room, nights", reference: "Hotel confirmation number", travel: "Check-in", ret: "Check-out", price: nil, cost: nil),
+        "visa": .init(description: "Country and visa type", reference: "Application or visa number", travel: "Travel date", ret: nil, price: nil, cost: nil),
+        "umrah_hajj": .init(description: "Package name, hotel, departure group", reference: "Group or contract number", travel: "Departure", ret: "Return", price: nil, cost: nil),
+        "package": .init(description: "Package name and destination", reference: "Voucher number", travel: "Start", ret: "End", price: nil, cost: nil),
+        "transport": .init(description: "Route and vehicle", reference: "Voucher number", travel: "Date", ret: "Return", price: nil, cost: nil),
+        "insurance": .init(description: "Cover and destination", reference: "Policy number", travel: "Cover starts", ret: "Cover ends", price: nil, cost: nil),
+        "other": .init(description: "What was sold", reference: "Reference", travel: "Date", ret: nil, price: nil, cost: nil),
+    ]
+}
+
+extension Service {
+    /// In the order the website offers them.
+    public static let keys = ["flight", "change", "hotel", "visa", "umrah_hajj", "package", "transport", "insurance", "other"]
+}
+
+/// An amount someone typed, in hundredths, rounded to the currency's own steps (whole dinars).
+public func typedAmount(_ text: String, _ currency: Currency) -> Int? {
+    MoneyFormat.parse(text).map { Exchange.roundTo(Double($0), currency) }
+}
+
+/// An amount as it starts out in a field: "450.00", "1500000".
+public func amountFieldText(_ minor: Int, _ currency: Currency) -> String {
+    MoneyFormat.digits(abs(minor), decimals: currency.decimals).replacingOccurrences(of: ",", with: "")
+}
+
+// MARK: - Booking
+
+public struct BookingDraft: Equatable, Sendable {
+    public var date: String
+    public var service: String
+    public var customer: PartyRef?
+    public var supplier: PartyRef?
+    public var description = ""
+    public var passengers = ""
+    public var reference = ""
+    public var travelDate: String?
+    public var returnDate: String?
+    public var priceText = ""
+    public var priceCurrency: Currency
+    public var costText = ""
+    public var costCurrency: Currency
+    public var agentId: Int?
+    public var notes = ""
+    /// Rates agreed for this sale; a currency left out uses today's rate.
+    public var agreedRates: Rates = [:]
+
+    /// A new booking: today, a flight, in dollars when the agency uses them, sold by you.
+    public static func new(today: String, company: Company, userId: Int, service: String = "flight", customer: PartyRef? = nil) -> BookingDraft {
+        let cur: Currency = company.currencies.contains(.USD) ? .USD : company.baseCurrency
+        return BookingDraft(date: today, service: service, customer: customer, priceCurrency: cur, costCurrency: cur, agentId: userId)
+    }
+
+    /// A saved booking, to change it.
+    public static func editing(_ d: BookingDetail) -> BookingDraft {
+        let b = d.booking
+        var draft = BookingDraft(date: b.date, service: b.service, priceCurrency: b.priceCurrency, costCurrency: b.costCurrency, agentId: b.agentId)
+        draft.customer = PartyRef(id: d.customer.id, name: d.customer.name)
+        draft.supplier = d.supplier.map { PartyRef(id: $0.id, name: $0.name) }
+        draft.description = b.description ?? ""
+        draft.passengers = b.passengers ?? ""
+        draft.reference = b.reference ?? ""
+        draft.travelDate = b.travelDate
+        draft.returnDate = b.returnDate
+        draft.priceText = amountFieldText(b.price, b.priceCurrency)
+        draft.costText = b.cost.map { amountFieldText($0, b.costCurrency) } ?? ""
+        draft.notes = b.notes ?? ""
+        draft.agreedRates = b.rates ?? [:]
+        return draft
+    }
+
+    public var hints: ServiceHints { .of(service) }
+    public var price: Int? { typedAmount(priceText, priceCurrency) }
+    public var cost: Int { typedAmount(costText, costCurrency) ?? 0 }
+
+    /// The currencies this sale's rate line covers: its own two, plus dinars
+    /// (a dollar sale is so often paid in dinars later), never the dollar itself.
+    public func rateCurrencies(enabled: [Currency]) -> [Currency] {
+        var out: [Currency] = []
+        for c in [priceCurrency, costCurrency] + (enabled.contains(.IQD) ? [.IQD] : []) where c != .USD && !out.contains(c) {
+            out.append(c)
+        }
+        return out
+    }
+
+    /// The rates recorded with the sale: agreed where changed, today's otherwise.
+    public func saleRates(today: Rates, enabled: [Currency]) -> Rates {
+        var out: Rates = [:]
+        for c in rateCurrencies(enabled: enabled) {
+            if let r = agreedRates[c.rawValue] ?? today[c.rawValue], r > 0 { out[c.rawValue] = r }
+        }
+        return out
+    }
+
+    /// Whether the person changed a rate away from today's.
+    public func usesAgreedRate(today: Rates, enabled: [Currency]) -> Bool {
+        rateCurrencies(enabled: enabled).contains { c in
+            if let r = agreedRates[c.rawValue] { return r != today[c.rawValue] }
+            return false
+        }
+    }
+
+    public struct Profit: Equatable, Sendable {
+        public let value: Int
+        public let currency: Currency
+        /// Price and cost are in different currencies: worked out with the rate.
+        public let approximate: Bool
+    }
+
+    /// The profit as you type, the way the website shows it.
+    public func profit(base: Currency, today: Rates, enabled: [Currency]) -> Profit? {
+        let p = price ?? 0
+        if priceCurrency == costCurrency { return Profit(value: p - cost, currency: priceCurrency, approximate: false) }
+        let rates = today.merging(saleRates(today: today, enabled: enabled)) { _, sale in sale }
+        guard let pb = Exchange.toBase(p, priceCurrency, base: base, rates: rates),
+              let cb = Exchange.toBase(cost, costCurrency, base: base, rates: rates) else { return nil }
+        return Profit(value: pb - cb, currency: base, approximate: true)
+    }
+
+    /// What's missing, as text to translate; nil when the booking can be saved.
+    public var problem: String? {
+        if customer == nil { return "Choose the customer." }
+        if price == nil { return "Enter what the customer pays you." }
+        return nil
+    }
+
+    public func input(today: Rates, enabled: [Currency]) -> BookingInput? {
+        guard problem == nil, let customer, let price else { return nil }
+        return BookingInput(
+            date: date, service: service, customerId: customer.id, supplierId: supplier?.id,
+            description: description, passengers: passengers, reference: reference,
+            travelDate: travelDate, returnDate: hints.ret == nil ? nil : returnDate,
+            price: price, priceCurrency: priceCurrency, cost: cost, costCurrency: costCurrency,
+            agentId: agentId, notes: notes, rates: saleRates(today: today, enabled: enabled)
+        )
+    }
+}
+
+// MARK: - Money in and out
+
+/// "Customer paid" or "Pay a supplier", in the cash box's currency, settling a
+/// balance in the same or another currency at a rate people can change.
+public struct PaymentDraft: Equatable, Sendable {
+    public enum Kind: Sendable { case customerPaid, paySupplier }
+
+    public let kind: Kind
+    /// The rates to start from: today's, with a booking's agreed rates on top.
+    public let startRates: Rates
+    public private(set) var accountCurrency: Currency
+    public private(set) var appliedCurrency: Currency
+    public private(set) var amountText = ""
+    public private(set) var rateText = ""
+    public private(set) var appliedText = ""
+    private var rate: Double = 0
+
+    public init(kind: Kind, accountCurrency: Currency, appliedCurrency: Currency, today: Rates, agreed: Rates? = nil) {
+        self.kind = kind
+        self.startRates = today.merging(agreed ?? [:]) { _, agreed in agreed }
+        self.accountCurrency = accountCurrency
+        self.appliedCurrency = appliedCurrency
+        resetRate()
+    }
+
+    public var isCrossCurrency: Bool { accountCurrency != appliedCurrency }
+    public var pair: Exchange.Pair { Exchange.pair(accountCurrency, appliedCurrency, rates: startRates) }
+    public var amount: Int? { typedAmount(amountText, accountCurrency) }
+    public var applied: Int? { isCrossCurrency ? typedAmount(appliedText, appliedCurrency) : amount }
+
+    public mutating func setAccountCurrency(_ c: Currency) {
+        guard c != accountCurrency else { return }
+        accountCurrency = c
+        resetRate()
+    }
+
+    public mutating func setAppliedCurrency(_ c: Currency) {
+        guard c != appliedCurrency else { return }
+        appliedCurrency = c
+        resetRate()
+    }
+
+    /// A new pair of currencies starts from the rate for it.
+    mutating func resetRate() {
+        rate = pair.rate
+        rateText = isCrossCurrency ? Exchange.rateText(rate) : ""
+        recomputeApplied()
+    }
+
+    public mutating func setAmount(_ text: String) {
+        amountText = text
+        recomputeApplied()
+    }
+
+    public mutating func setRate(_ text: String) {
+        rateText = text
+        guard let r = Exchange.parseRate(text) else { return }
+        rate = r
+        recomputeApplied()
+    }
+
+    /// Typing what it pays off works the rate out backwards.
+    public mutating func setApplied(_ text: String) {
+        appliedText = text
+        guard isCrossCurrency, let a = amount, a > 0, let v = typedAmount(text, appliedCurrency), v > 0 else { return }
+        rate = pair.major == accountCurrency ? Double(v) / Double(a) : Double(a) / Double(v)
+        rateText = Exchange.rateText(rate)
+    }
+
+    mutating func recomputeApplied() {
+        guard isCrossCurrency, let a = amount, rate > 0 else { return }
+        let v = Exchange.convert(a, from: accountCurrency, to: appliedCurrency, major: pair.major, rate: rate)
+        appliedText = amountFieldText(v, appliedCurrency)
+    }
+
+    /// Today's rate for the pair, to show beside the one being used.
+    public var todaysRate: Double { pair.rate }
+
+    public func input(date: String, moneyAccountId: Int, partyId: Int, bookingId: Int? = nil, reference: String = "", memo: String = "") -> VoucherInput? {
+        guard let amount, amount > 0 else { return nil }
+        if isCrossCurrency { guard let a = applied, a > 0 else { return nil } }
+        let ref = reference.isEmpty ? nil : reference
+        let note = memo.isEmpty ? nil : memo
+        let appliedAmount = isCrossCurrency ? applied : nil
+        switch kind {
+        case .customerPaid:
+            return .receipt(date: date, moneyAccountId: moneyAccountId, amount: amount, partyId: partyId, bookingId: bookingId,
+                            appliedCurrency: appliedCurrency, appliedAmount: appliedAmount, reference: ref, memo: note)
+        case .paySupplier:
+            return .supplierPayment(date: date, moneyAccountId: moneyAccountId, amount: amount, partyId: partyId,
+                                    appliedCurrency: appliedCurrency, appliedAmount: appliedAmount, reference: ref, memo: note)
+        }
+    }
+}
+
+// MARK: - Refunds
+
+/// A refund on a booking: what the supplier gives back, what the customer gets back.
+public struct RefundDraft: Equatable, Sendable {
+    public var date: String
+    public var supplierText = ""
+    public var customerText = ""
+    public var note = ""
+    /// Hand the customer their money now (people with the cash only).
+    public var payBack: Bool
+    public var payFrom: Int?
+
+    public let priceCurrency: Currency
+    public let costCurrency: Currency
+    public let hasSupplier: Bool
+    /// What's left of the price after earlier refunds: the most the customer can get back.
+    public let leftPrice: Int
+    /// What's left of the cost; nil for sales agents, who don't see it.
+    public let leftCost: Int?
+    let rates: Rates
+
+    public init(booking d: BookingDetail, today: String, todayRates: Rates, handsCash: Bool) {
+        let b = d.booking
+        date = today
+        priceCurrency = b.priceCurrency
+        costCurrency = b.costCurrency
+        hasSupplier = b.supplierId != nil
+        leftPrice = b.price - b.refundedPrice
+        leftCost = b.cost.map { $0 - (b.refundedCost ?? 0) }
+        rates = todayRates.merging(b.rates ?? [:]) { _, agreed in agreed }
+        // Nothing paid means nothing to hand back.
+        payBack = handsCash && d.received != 0
+    }
+
+    public var supplierAmount: Int { hasSupplier ? (typedAmount(supplierText, costCurrency) ?? 0) : 0 }
+    public var customerAmount: Int { typedAmount(customerText, priceCurrency) ?? 0 }
+
+    /// What the refund leaves with the agency (the supplier's back minus the
+    /// customer's back), at the sale's rates when the two currencies differ.
+    public func kept(base: Currency) -> (value: Int, currency: Currency)? {
+        let sup = supplierAmount, cust = customerAmount
+        guard sup != 0 || cust != 0 else { return nil }
+        if priceCurrency == costCurrency { return (sup - cust, priceCurrency) }
+        guard let s = Exchange.toBase(sup, costCurrency, base: base, rates: rates),
+              let c = Exchange.toBase(cust, priceCurrency, base: base, rates: rates) else { return nil }
+        return (s - c, base)
+    }
+
+    /// The booking's profit once this refund is in (owners and accountants).
+    public func profitAfter(base: Currency) -> (value: Int, currency: Currency)? {
+        guard let leftCost else { return nil }
+        let price = leftPrice - customerAmount
+        let cost = leftCost - supplierAmount
+        if priceCurrency == costCurrency { return (price - cost, priceCurrency) }
+        guard let p = Exchange.toBase(price, priceCurrency, base: base, rates: rates),
+              let c = Exchange.toBase(cost, costCurrency, base: base, rates: rates) else { return nil }
+        return (p - c, base)
+    }
+
+    public var problem: String? {
+        if supplierAmount == 0 && customerAmount == 0 { return "Enter an amount." }
+        return nil
+    }
+
+    public func input(handsCash: Bool) -> RefundInput {
+        RefundInput(date: date, customerAmount: customerAmount, supplierAmount: supplierAmount, note: note,
+                    payBackFrom: handsCash && payBack && customerAmount > 0 ? payFrom : nil)
+    }
+}
+
+// MARK: - Report periods
+
+public enum ReportPeriod: String, CaseIterable, Sendable {
+    case thisMonth, lastMonth, thisYear, lastYear
+
+    public var label: String {
+        switch self {
+        case .thisMonth: "This month"
+        case .lastMonth: "Last month"
+        case .thisYear: "This year"
+        case .lastYear: "Last year"
+        }
+    }
+
+    /// From and to, as "YYYY-MM-DD", for a given today.
+    public func range(today: String) -> (from: String, to: String) {
+        let y = Int(today.prefix(4)) ?? 2026
+        let mo = Int(today.dropFirst(5).prefix(2)) ?? 1
+        func iso(_ y: Int, _ m: Int, _ d: Int) -> String { String(format: "%04d-%02d-%02d", y, m, d) }
+        func lastDay(_ y: Int, _ m: Int) -> Int {
+            [31, (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+        }
+        switch self {
+        case .thisMonth: return (iso(y, mo, 1), today)
+        case .lastMonth:
+            let (py, pm) = mo == 1 ? (y - 1, 12) : (y, mo - 1)
+            return (iso(py, pm, 1), iso(py, pm, lastDay(py, pm)))
+        case .thisYear: return (iso(y, 1, 1), today)
+        case .lastYear: return (iso(y - 1, 1, 1), iso(y - 1, 12, 31))
+        }
+    }
+}

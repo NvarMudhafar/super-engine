@@ -968,4 +968,29 @@ export const CKB: Record<string, string> = {
   "Something went wrong on our side. Please try again.": "لەلایەن ئێمەوە هەڵەیەک ڕوویدا. تکایە دووبارە هەوڵ بدەرەوە.",
   "That server address doesn't look right.": "ناونیشانی سێرڤەرەکە دروست نییە.",
   "This account is read-only for now. Your data is safe, and you can still look at everything.": "ئەم حسابە بۆ ئێستا تەنها بۆ خوێندنەوەیە. زانیارییەکانت پارێزراون و هێشتا دەتوانیت هەموو شتێک ببینیت.",
+
+  // Push notifications
+  "{name} paid {amount} · B-{n}": "{name} پارەی دا: {amount} · B-{n}",
+  "{name} paid {amount}": "{name} پارەی دا: {amount}",
+  "Refund to hand back": "گەڕاندنەوەیەک چاوەڕێی دانەوەیە",
+  "Give {name} back {amount} for B-{n}.": "{amount} بدەرەوە بە {name} بۆ B-{n}.",
+  "Notifications are for the Folio app.": "ئاگادارکردنەوە تەنها لە بەرنامەی Folio دا کار دەکات.",
+
+  // iPhone app: bookings, money, reports, notifications
+  "Also when a refund is waiting for you to hand back. Only on this phone, and only while you are signed in.": "هەروەها کاتێک گەڕاندنەوەیەک چاوەڕێی دانەوەیە لەلایەن تۆوە. تەنها لەم مۆبایلەدا، و تەنها کاتێک چوویتە ژوورەوە.",
+  "Call": "پەیوەندی بکە",
+  "Clear": "لابردن",
+  "Folio asks for Face ID or your phone’s passcode each time you come back to it.": "هەر جارێک دەگەڕێیتەوە، Folio داوای Face ID یان کۆدی مۆبایلەکەت دەکات.",
+  "Last booking": "دوایین حجز",
+  "Latest money in and out": "دوایین پارەی هاتوو و دەرچوو",
+  "Lock with Face ID": "قفڵکردن بە Face ID",
+  "Notifications": "ئاگادارکردنەوەکان",
+  "Paid in advance": "پێشەکی دراوە",
+  "People": "کەسەکان",
+  "Profit report": "ڕاپۆرتی قازانج",
+  "Share receipt": "ناردنی وەسڵ",
+  "Share statement": "ناردنی کەشف حساب",
+  "Share voucher": "ناردنی سەنەد",
+  "Tell me when a customer pays": "ئاگادارم بکەرەوە کاتێک کڕیارێک پارە دەدات",
+  "Unlock Folio": "کردنەوەی Folio",
 };

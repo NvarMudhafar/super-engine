@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var data: Fetched<Dashboard>?
     @State private var error: String?
+    @State private var adding = false
 
     var body: some View {
         NavigationStack {
@@ -17,6 +18,22 @@ struct HomeView: View {
                             .font(.folio(14, .medium, model.language))
                             .foregroundStyle(Folio.muted)
                         tiles(home, me: me)
+                        if me.seesFinance {
+                            NavigationLink {
+                                ReportsView()
+                            } label: {
+                                HStack {
+                                    Label(model.t("Profit report"), systemImage: "chart.bar")
+                                        .font(.folio(15, .semibold, model.language))
+                                    Spacer()
+                                    Image(systemName: "chevron.forward").imageScale(.small).foregroundStyle(Folio.muted)
+                                }
+                                .padding(14)
+                                .background(Folio.surface, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Folio.border, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
                         recent(home)
                     } else if error == nil {
                         ProgressView().frame(maxWidth: .infinity).padding(40)
@@ -27,6 +44,16 @@ struct HomeView: View {
             .background(Folio.page)
             .navigationTitle(model.t("Home"))
             .navigationDestination(for: Int.self) { BookingDetailView(id: $0) }
+            .toolbar {
+                if model.can("bookings.write"), model.canWrite {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { adding = true } label: { Label(model.t("New booking"), systemImage: "plus") }
+                    }
+                }
+            }
+            .sheet(isPresented: $adding) {
+                BookingFormView(editing: nil) { id in model.open(bookingId: id) }
+            }
             .refreshable { await load() }
             .task(id: model.dataVersion) { await load() }
         }

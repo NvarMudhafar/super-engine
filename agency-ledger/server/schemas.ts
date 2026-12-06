@@ -56,6 +56,12 @@ export const signupInput = z.object({
 
 export const loginInput = z.object({ email, password: z.string().min(1).max(200) });
 
+/** Push notifications for an app sign-in: the device token Apple gives the app, as hex. */
+export const pushInput = z.object({
+  token: z.string().regex(/^[0-9a-fA-F]{32,256}$/, 'is not a device token'),
+  environment: z.enum(['production', 'sandbox']),
+  language: z.enum(['en', 'ckb']).default('en'),
+});
 /** Sign-in from a native app: the same, plus what to call the device. */
 export const tokenInput = loginInput.extend({ device: z.string().trim().min(1).max(80) });
 

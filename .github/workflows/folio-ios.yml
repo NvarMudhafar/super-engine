@@ -1,0 +1,48 @@
+# Builds the Folio iPhone app on a Mac whenever ios/ changes: FolioKit's
+# tests, then the whole app for the iPhone Simulator (no signing needed).
+# Compiler errors show up as annotations on the commit.
+name: Folio iPhone app
+
+on:
+  push:
+    paths:
+      - 'agency-ledger/ios/**'
+      - '.github/workflows/folio-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: agency-ledger/ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: FolioKit tests
+        run: |
+          set -o pipefail
+          (cd FolioKit && swift test 2>&1) | tee foliokit.log
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen
+
+      - name: Build for the iPhone Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Folio.xcodeproj -scheme Folio -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+
+      - name: Report compiler errors
+        if: failure()
+        run: |
+          cat foliokit.log build.log 2>/dev/null \
+            | grep -E '^/[^:]+:[0-9]+:[0-9]+: error: ' | sort -u | head -60 \
+            | sed -E "s#^$GITHUB_WORKSPACE/##; s#^([^:]+):([0-9]+):([0-9]+): error: (.*)\$#::error file=\1,line=\2,col=\3::\4#"
+          exit 1

@@ -356,6 +356,11 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idempotency_created ON idempotency_keys(created_at);
   `,
+  /* 7 — push notifications to the app, per app sign-in (signing out stops them) */ `
+  ALTER TABLE sessions ADD COLUMN push_token TEXT;
+  ALTER TABLE sessions ADD COLUMN push_env TEXT;                      -- production | sandbox
+  ALTER TABLE sessions ADD COLUMN push_lang TEXT;                     -- en | ckb
+  `,
 ];
 
 function migrate(sql: Sql) {
