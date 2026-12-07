@@ -107,6 +107,7 @@ struct BookingDetailView: View {
     }
 
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     let id: Int
     @State private var data: Fetched<BookingDetail>?
     @State private var error: String?
@@ -127,9 +128,6 @@ struct BookingDetailView: View {
         .background(Folio.page)
         .navigationTitle(data?.value.booking.ref ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let detail = data?.value { actions(detail) }
-        }
         .sheet(item: $sheet) { which in
             if let detail = data?.value {
                 switch which {
@@ -164,39 +162,40 @@ struct BookingDetailView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private func actions(_ d: BookingDetail) -> some ToolbarContent {
+    /// The booking's actions, on the page rather than in a menu: "Customer
+    /// paid" first and large, then the rest as tiles. Delete is at the foot.
+    @ViewBuilder
+    private func actionBar(_ d: BookingDetail) -> some View {
         let active = d.booking.isActive && model.canWrite
-        if active, model.can("receipts.write"), d.left > 0 {
-            ToolbarItem(placement: .primaryAction) {
-                Button(model.t("Customer paid")) { sheet = .pay }
+        let canPay = active && model.can("receipts.write") && d.left > 0
+        let canRefund = active && model.can("bookings.refund")
+        // A refunded booking is changed with refunds, not edits.
+        let canEdit = active && model.can("bookings.manage") && d.booking.refundedPrice == 0 && (d.booking.refundedCost ?? 0) == 0
+        VStack(spacing: 10) {
+            if canPay {
+                Button { sheet = .pay } label: { Label(model.t("Customer paid"), systemImage: "banknote") }
+                    .buttonStyle(FolioButtonStyle())
             }
-        }
-        ToolbarItem(placement: .secondaryAction) {
-            if let me = model.me {
-                ShareDocumentButton(title: model.t("Invoice"), systemImage: "doc.text") {
-                    Documents.invoice(d, company: me.company, model.localizer)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                if let me = model.me {
+                    ShareDocumentButton(title: model.t("Invoice"), systemImage: "doc.text") {
+                        Documents.invoice(d, company: me.company, model.localizer)
+                    }
+                }
+                if canRefund {
+                    Button { sheet = .refund } label: { Label(model.t("Refund"), systemImage: "arrow.uturn.backward") }
+                }
+                if canEdit {
+                    Button { sheet = .edit } label: { Label(model.t("Edit"), systemImage: "pencil") }
+                }
+                if let wa = Contact.whatsApp(d.customer.phone) {
+                    Button { openURL(wa) } label: { Label(model.t("WhatsApp"), systemImage: "message.fill") }
+                }
+                if let tel = Contact.call(d.customer.phone) {
+                    Button { openURL(tel) } label: { Label(model.t("Call"), systemImage: "phone.fill") }
                 }
             }
-        }
-        if active, model.can("bookings.refund") {
-            ToolbarItem(placement: .secondaryAction) {
-                Button { sheet = .refund } label: { Label(model.t("Refund"), systemImage: "arrow.uturn.backward") }
-            }
-        }
-        // A refunded booking is changed with refunds, not edits.
-        if active, model.can("bookings.manage"), d.booking.refundedPrice == 0, (d.booking.refundedCost ?? 0) == 0 {
-            ToolbarItem(placement: .secondaryAction) {
-                Button { sheet = .edit } label: { Label(model.t("Edit"), systemImage: "pencil") }
-            }
-        }
-        if active, model.can("bookings.manage") {
-            ToolbarItem(placement: .secondaryAction) {
-                Button(role: .destructive) {
-                    deleteReason = ""
-                    deleting = true
-                } label: { Label(model.t("Delete"), systemImage: "trash") }
-            }
+            .buttonStyle(ActionTileStyle(language: model.language))
         }
     }
 
@@ -221,6 +220,7 @@ struct BookingDetailView: View {
             }
         }
         if !b.isActive, let reason = b.voidReason { ErrorNote(message: model.t("Deleted: {reason}", ["reason": reason])) }
+        actionBar(d)
         Card {
             DetailRow(label: model.t("Customer"), value: d.customer.name)
             if let phone = d.customer.phone { DetailRow(label: model.t("Phone"), value: phone) }
@@ -278,6 +278,17 @@ struct BookingDetailView: View {
                               valueColor: v.status == "void" ? Folio.muted : Folio.ink)
                 }
             }
+        }
+        // Deleting is rare and can't be undone from the app: kept apart, at the foot.
+        if b.isActive, model.canWrite, model.can("bookings.manage") {
+            Button(role: .destructive) {
+                deleteReason = ""
+                deleting = true
+            } label: {
+                Label(model.t("Delete"), systemImage: "trash")
+            }
+            .buttonStyle(ActionTileStyle(language: model.language, tint: Folio.overdue))
+            .padding(.top, 10)
         }
     }
 

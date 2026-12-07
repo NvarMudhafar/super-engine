@@ -123,6 +123,58 @@ struct FolioButtonStyle: ButtonStyle {
     }
 }
 
+/// An action on a detail screen, in a tile: an icon over a short word
+/// (Invoice, Refund, Edit…). Lay several out in a grid.
+struct ActionTileStyle: ButtonStyle {
+    var language: Language
+    var tint: Color = Folio.actionText
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(TileLabelStyle(language: language))
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(configuration.isPressed ? Folio.tint : Folio.surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Folio.border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+struct TileLabelStyle: LabelStyle {
+    var language: Language
+
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 5) {
+            configuration.icon.font(.system(size: 18, weight: .semibold))
+            configuration.title
+                .font(.folio(12, .semibold, language))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+/// Phone and WhatsApp links for a number as people type it ("0750 123 4567").
+enum Contact {
+    static func digits(_ phone: String?) -> String {
+        (phone ?? "").filter { $0.isNumber || $0 == "+" }
+    }
+
+    static func call(_ phone: String?) -> URL? {
+        let d = digits(phone)
+        return d.count >= 5 ? URL(string: "tel:\(d)") : nil
+    }
+
+    /// wa.me wants the number with the country code and no leading zeros: 0750… → 964750….
+    static func whatsApp(_ phone: String?) -> URL? {
+        var n = digits(phone).replacingOccurrences(of: "+", with: "")
+        guard n.count >= 5 else { return nil }
+        if n.hasPrefix("00") { n.removeFirst(2) } else if n.hasPrefix("0") { n = "964" + n.dropFirst() }
+        return URL(string: "https://wa.me/\(n)")
+    }
+}
+
 /// A labelled value in a detail screen.
 struct DetailRow: View {
     @Environment(AppModel.self) private var model

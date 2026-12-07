@@ -149,11 +149,11 @@ struct PartyDetailView: View {
                 HStack(spacing: 16) {
                     Text(phone).font(.folio(15, .medium)).environment(\.layoutDirection, .leftToRight)
                     Spacer()
-                    if let tel = URL(string: "tel:\(digits)") {
+                    if let tel = Contact.call(digits) {
                         Link(destination: tel) { Image(systemName: "phone.fill") }
                             .accessibilityLabel(model.t("Call"))
                     }
-                    if let wa = URL(string: "https://wa.me/\(whatsAppNumber(digits))") {
+                    if let wa = Contact.whatsApp(digits) {
                         Link(destination: wa) { Image(systemName: "message.fill") }
                             .accessibilityLabel("WhatsApp")
                     }
@@ -198,13 +198,6 @@ struct PartyDetailView: View {
                 }
             }
         }
-    }
-
-    /// wa.me wants the number with the country code and no leading zeros: 0750… → 964750….
-    private func whatsAppNumber(_ digits: String) -> String {
-        var n = digits.replacingOccurrences(of: "+", with: "")
-        if n.hasPrefix("00") { n.removeFirst(2) } else if n.hasPrefix("0") { n = "964" + n.dropFirst() }
-        return n
     }
 
     private func load() async {

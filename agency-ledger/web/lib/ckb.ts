@@ -1033,4 +1033,7 @@ export const CKB: Record<string, string> = {
 
   // Printed documents' credit
   "Made with folioiraq.com": "بە folioiraq.com دروستکراوە",
+
+  // Booking page actions
+  "WhatsApp": "واتسئاپ",
 };
