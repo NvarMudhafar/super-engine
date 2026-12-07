@@ -189,6 +189,10 @@ export const companyUpdate = z.object({
   invoiceNote: text(1000),
   baseCurrency: currency.optional(),
   currencies: z.array(currency).min(1).max(CURRENCY_CODES.length).optional(),
+  /** Highlight colour of printed documents, "#RRGGBB"; null puts back Folio's apricot. */
+  docAccent: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be a colour like #F0956A').nullable().optional(),
+  /** The folded corner at the top of printed documents. */
+  docFold: z.boolean().optional(),
 });
 
 export const ratesInput = z.object({

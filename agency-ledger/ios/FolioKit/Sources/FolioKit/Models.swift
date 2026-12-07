@@ -45,6 +45,10 @@ public struct Company: Decodable, Sendable {
     public let invoiceNote: String?
     /// When the agency's logo last changed; nil when it has none (APIClient.companyLogo).
     public let logoVersion: String?
+    /// Printed documents' highlight colour, "#RRGGBB"; nil means Folio's apricot.
+    public let docAccent: String?
+    /// The folded corner on printed documents (nil from an older server: on).
+    public let docFold: Bool?
     public let plan: String
 
     public var isPro: Bool { plan == "pro" }

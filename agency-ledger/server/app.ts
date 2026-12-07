@@ -126,6 +126,8 @@ interface CompanyRow {
   created_at: string;
   plan: Plan;
   logo_updated_at: string | null;
+  doc_accent: string | null;
+  doc_fold: number;
 }
 
 type AppEnv = {
@@ -210,6 +212,9 @@ function companyJson(co: CompanyRow) {
     invoiceNote: co.invoice_note,
     /** When the logo last changed (null: none). Fetch it from /api/company/logo?v=… when this changes. */
     logoVersion: co.logo_updated_at,
+    /** Printed documents: highlight colour ("#RRGGBB", null: Folio's apricot) and folded corner. */
+    docAccent: co.doc_accent,
+    docFold: !!co.doc_fold,
     ratesUpdatedAt: co.rates_updated_at,
     createdAt: co.created_at,
     plan: co.plan,
@@ -664,7 +669,7 @@ export function createApp(sql: Sql, config: Config) {
       }
       sql.run(
         `UPDATE companies SET name = ?, phone = ?, email = ?, address = ?, city = ?, invoice_note = ?,
-                              base_currency = ?, currencies = ?
+                              base_currency = ?, currencies = ?, doc_accent = ?, doc_fold = ?
           WHERE id = ?`,
         input.name ?? co.name,
         input.phone !== undefined ? input.phone : co.phone,
@@ -674,6 +679,8 @@ export function createApp(sql: Sql, config: Config) {
         input.invoiceNote !== undefined ? input.invoiceNote : co.invoice_note,
         base,
         JSON.stringify(currencies),
+        input.docAccent !== undefined ? (input.docAccent?.toUpperCase() ?? null) : co.doc_accent,
+        input.docFold !== undefined ? (input.docFold ? 1 : 0) : co.doc_fold,
         co.id,
       );
       audit(sql, co.id, c.get('user').id, 'company.updated');

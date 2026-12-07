@@ -22,6 +22,10 @@ export interface Company {
   invoiceNote: string | null;
   /** When the logo last changed; null when there is none (web/lib/logo.ts). */
   logoVersion: string | null;
+  /** Highlight colour of printed documents ("#RRGGBB"); null: Folio's apricot. */
+  docAccent: string | null;
+  /** The folded corner at the top of printed documents. */
+  docFold: boolean;
   ratesUpdatedAt: string | null;
   createdAt: string;
   plan: Plan;

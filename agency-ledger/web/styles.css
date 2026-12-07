@@ -1287,6 +1287,12 @@ a.list-item:hover {
   border-radius: var(--folio-radius-sm);
   --fold: var(--folio-fold-card);
   clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+  /* The highlight colour: Folio's apricot, or the agency's own (Settings → Company). */
+  --doc-accent: var(--folio-apricot);
+}
+/* The agency turned the folded corner off. */
+.print-page.no-fold {
+  clip-path: none;
 }
 .folio-fold {
   position: absolute;
@@ -1355,6 +1361,99 @@ a.list-item:hover {
   max-height: 100%;
   object-fit: contain;
 }
+/* Settings: how documents look — colour swatches beside a small preview. */
+.doc-look {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 28px;
+  align-items: flex-start;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.swatch[aria-pressed='true'],
+.swatch.on {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.swatch.custom {
+  background: conic-gradient(#c0392b, #e8aa28, #2e7d32, #2b7bb9, #6b4fa0, #c0392b);
+  color: #fff;
+}
+.swatch:focus-within,
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.doc-preview {
+  --fold: 22px;
+  --doc-accent: var(--folio-apricot);
+  position: relative;
+  flex: 0 0 240px;
+  padding: 18px 16px 16px;
+  background: #fff;
+  color: var(--folio-ink);
+  border: 1px solid var(--folio-border);
+  border-radius: 8px;
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.doc-preview.no-fold {
+  clip-path: none;
+}
+.dp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding-inline-end: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--folio-ink);
+  font-size: 11px;
+}
+.dp-head img {
+  max-width: 110px;
+  max-height: 30px;
+  object-fit: contain;
+}
+.dp-title {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.dp-line {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--folio-line);
+}
+.dp-line.short {
+  width: 60%;
+}
+.dp-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--doc-accent) 18%, #ffffff);
+  border-top: 2px solid var(--doc-accent);
+}
+
 label.btn {
   cursor: pointer;
 }
@@ -1378,13 +1477,13 @@ label.btn.disabled {
   font-weight: 700;
   text-align: end;
 }
-/* The final total of each document: a soft apricot fill under a thin
-   apricot rule, echoing the fold at the top. Text stays Deep: apricot is
-   never text. Printed even with "background graphics" off. */
+/* The final total of each document: a soft fill of the highlight colour
+   under a thin rule of it, echoing the fold at the top. Text stays Deep,
+   whatever the colour. Printed even with "background graphics" off. */
 .print-page .table tr.print-total-row td,
 .print-total {
-  background: var(--folio-apricot-100);
-  border-top: 2px solid var(--folio-apricot);
+  background: color-mix(in srgb, var(--doc-accent) 18%, #ffffff);
+  border-top: 2px solid var(--doc-accent);
   border-bottom: none;
   color: var(--folio-ink);
   font-weight: 700;
@@ -1464,6 +1563,9 @@ label.btn.disabled {
   /* The fold sits in the page's top-right corner; keep the heading clear of it. */
   .print-head {
     padding-right: calc(var(--fold) + 4mm);
+  }
+  .print-page.no-fold .print-head {
+    padding-right: 0;
   }
   .print-credit {
     margin-top: 28px;

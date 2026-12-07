@@ -3,9 +3,10 @@ import SwiftUI
 import UIKit
 
 /// Draws an invoice, receipt or statement (FolioKit's PrintedDocument) as an
-/// A4 PDF, the way the website prints it: the agency's name first, the
-/// folded corner top right, the final total on a soft apricot fill, "Made
-/// with Folio" at the foot. Always light, even in dark mode. Long statements
+/// A4 PDF, the way the website prints it: the agency's logo and name first,
+/// the folded corner top right (unless the agency turned it off), the final
+/// total on a soft fill of its highlight colour, "Made with Folio" at the
+/// foot. Always light, even in dark mode. Long statements
 /// carry on over more pages, with the column titles repeated.
 @MainActor
 enum DocumentPDF {
@@ -127,9 +128,9 @@ struct DocumentPageView: View {
         .padding(DocumentPDF.margin)
         .frame(width: DocumentPDF.page.width, height: DocumentPDF.page.height, alignment: .topLeading)
         .background(Color.white)
-        // The folded corner, top right in both languages.
+        // The folded corner, top right in both languages, unless the agency turned it off.
         .overlay(alignment: lang.isRightToLeft ? .topLeading : .topTrailing) {
-            FoldedCorner(size: 34, background: Color(hex: 0xE6ECEA))
+            if doc.folded { FoldedCorner(size: 34, background: Color(hex: 0xE6ECEA), color: accent) }
         }
     }
 
@@ -206,7 +207,7 @@ struct DocumentPageView: View {
         case let .text(s):
             Text(s).font(.folio(11, .regular, lang)).foregroundStyle(muted).padding(.vertical, 12)
         case let .total(t):
-            // The final total: a thin apricot rule over a soft apricot fill.
+            // The final total: a thin rule of the highlight colour over a soft fill of it.
             HStack {
                 Text(t.label).font(.folio(12, .semibold, lang))
                 Spacer()
@@ -214,8 +215,8 @@ struct DocumentPageView: View {
             }
             .foregroundStyle(ink)
             .padding(12)
-            .background(Color(hex: 0xFDF0E8))
-            .overlay(alignment: .top) { Rectangle().fill(Folio.apricot).frame(height: 1.5) }
+            .background(Color(hex: Self.tint(doc.accent)))
+            .overlay(alignment: .top) { Rectangle().fill(accent).frame(height: 1.5) }
             .padding(.top, 12)
         case let .note(n):
             Text(n).font(.folio(10, .regular, lang)).foregroundStyle(muted).padding(.top, 18)
@@ -252,6 +253,17 @@ struct DocumentPageView: View {
     private var muted: Color { Color(hex: 0x4E6461) }
     private var line: Color { Color(hex: 0xE6ECEA) }
     private var teal: Color { Color(hex: 0x0C5E57) }
+    /// The agency's highlight colour (Folio's apricot unless it picked another).
+    private var accent: Color { Color(hex: doc.accent) }
+
+    /// 18% of the colour on white, as the website prints it (color-mix).
+    static func tint(_ rgb: UInt32) -> UInt32 {
+        func mix(_ shift: UInt32) -> UInt32 {
+            let c = Double((rgb >> shift) & 0xFF)
+            return UInt32((c * 0.18 + 255 * 0.82).rounded()) << shift
+        }
+        return mix(16) | mix(8) | mix(0)
+    }
 }
 
 /// A file to hand to the share sheet.

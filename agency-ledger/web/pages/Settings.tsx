@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { CURRENCIES, CURRENCY_CODES, MONEY_KINDS, ROLE_LABELS, ROLES, type Currency, type MoneyKind, type Role } from '../../shared/domain.ts';
 import { del, patch, post, put, useQuery } from '../lib/api.ts';
 import { dateTime, money, rateText } from '../lib/format.ts';
@@ -10,6 +10,7 @@ import { accountName } from '../lib/labels.ts';
 import { t } from '../lib/i18n.tsx';
 import { ExportSettings } from './Export.tsx';
 import { shrinkLogo, useAgencyLogo } from '../lib/logo.ts';
+import { APRICOT, Fold } from '../components/brand.tsx';
 
 type Tab = 'company' | 'rates' | 'accounts' | 'users' | 'activity' | 'export' | 'me';
 
@@ -97,6 +98,8 @@ function CompanySettings() {
     invoiceNote: c.invoiceNote ?? '',
     baseCurrency: c.baseCurrency,
     currencies: c.currencies,
+    docAccent: c.docAccent,
+    docFold: c.docFold,
   });
   const set = (k: keyof typeof f, v: (typeof f)[keyof typeof f]) => setF((x) => ({ ...x, [k]: v }));
   const save = useSave(async () => {
@@ -130,6 +133,7 @@ function CompanySettings() {
           </Field>
         </div>
       </Card>
+      <DocumentLook accent={f.docAccent} fold={f.docFold} onAccent={(v) => set('docAccent', v)} onFold={(v) => set('docFold', v)} />
       <Card title={t("Currencies")}>
         <div className="form-grid">
           <Field label={t("Show totals in")} htmlFor="c-base" hint={t("Can't change once you have bookings or payments.")}>
@@ -166,6 +170,93 @@ function CompanySettings() {
       <SaveBar busy={save.busy} error={save.error} />
     </form>
     </div>
+  );
+}
+
+/** Suggested highlight colours; null is Folio's own apricot. Any other colour can be picked too. */
+const DOC_COLOURS: { hex: string | null; name: string }[] = [
+  { hex: null, name: 'Folio apricot' },
+  { hex: '#0C5E57', name: 'Teal' },
+  { hex: '#1C3A78', name: 'Navy' },
+  { hex: '#2B7BB9', name: 'Blue' },
+  { hex: '#C0392B', name: 'Red' },
+  { hex: '#E8AA28', name: 'Gold' },
+  { hex: '#2E7D32', name: 'Green' },
+  { hex: '#6B4FA0', name: 'Purple' },
+  { hex: '#6B7280', name: 'Grey' },
+];
+
+/** How invoices, receipts and statements look: the highlight colour and the folded corner, with a preview. */
+function DocumentLook({
+  accent,
+  fold,
+  onAccent,
+  onFold,
+}: {
+  accent: string | null;
+  fold: boolean;
+  onAccent: (hex: string | null) => void;
+  onFold: (on: boolean) => void;
+}) {
+  const { me } = useSession();
+  const logo = useAgencyLogo();
+  const shown = accent ?? APRICOT;
+  const custom = accent != null && !DOC_COLOURS.some((c) => c.hex === accent);
+  return (
+    <Card title={t("How your documents look")}>
+      <div className="doc-look">
+        <div className="stack" style={{ gap: 18, flex: '1 1 300px' }}>
+          <div className="field">
+            <span className="label" id="doc-accent-label" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)' }}>
+              {t("Highlight colour")}
+            </span>
+            <div className="swatches" role="group" aria-labelledby="doc-accent-label">
+              {DOC_COLOURS.map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  className="swatch"
+                  style={{ background: c.hex ?? APRICOT }}
+                  aria-pressed={accent === c.hex}
+                  aria-label={t(c.name)}
+                  title={t(c.name)}
+                  onClick={() => onAccent(c.hex)}
+                />
+              ))}
+              <label className={`swatch custom${custom ? ' on' : ''}`} title={t("Your own colour")} style={custom ? { background: shown } : undefined}>
+                {!custom && <Icon name="plus" size={14} />}
+                <input
+                  type="color"
+                  className="sr-only"
+                  value={shown.toLowerCase()}
+                  onChange={(e) => onAccent(e.target.value.toUpperCase())}
+                  aria-label={t("Your own colour")}
+                />
+              </label>
+            </div>
+            <div className="hint">{t("Used for the total on invoices, receipts and statements, and for the folded corner.")}</div>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={fold} onChange={(e) => onFold(e.target.checked)} />
+            {t("Folded corner at the top of the page")}
+          </label>
+        </div>
+        <div className={`doc-preview${fold ? '' : ' no-fold'}`} style={{ '--doc-accent': shown } as CSSProperties} aria-hidden="true">
+          {fold && <Fold color={shown} />}
+          <div className="dp-head">
+            {logo ? <img src={logo} alt="" /> : <strong>{me.company.name}</strong>}
+            <strong className="dp-title">{t("INVOICE")}</strong>
+          </div>
+          <div className="dp-line" />
+          <div className="dp-line" />
+          <div className="dp-line short" />
+          <div className="dp-total">
+            <span>{t("Total")}</span>
+            <strong className="num">$412.00</strong>
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }
 

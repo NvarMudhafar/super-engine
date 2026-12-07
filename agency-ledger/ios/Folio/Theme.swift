@@ -62,12 +62,13 @@ extension Font {
 struct FoldedCorner: View {
     var size: CGFloat = 22
     var background: Color = Folio.page
+    var color: Color = Folio.apricot
 
     var body: some View {
         ZStack {
             // The cut-away half shows what's behind the card.
             Triangle(corner: .topRight).fill(background)
-            Triangle(corner: .bottomLeft).fill(Folio.apricot)
+            Triangle(corner: .bottomLeft).fill(color)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

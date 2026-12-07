@@ -65,3 +65,23 @@ test('changing the logo counts as a change for the apps to sync', async () => {
   await owner.ok('PUT', '/api/company/logo', { logo: PNG });
   assert.ok((await owner.ok('GET', '/api/sync')).version > before);
 });
+
+test('the highlight colour and folded corner of printed documents', async () => {
+  const { app } = setup();
+  const owner = await signup(app);
+  const company = async () => (await owner.ok('GET', '/api/me')).company;
+  assert.deepEqual([(await company()).docAccent, (await company()).docFold], [null, true], "Folio's apricot and the fold by default");
+
+  await owner.ok('PATCH', '/api/company', { docAccent: '#1c3a78', docFold: false });
+  assert.deepEqual([(await company()).docAccent, (await company()).docFold], ['#1C3A78', false]);
+
+  // Other details saved later leave the design alone.
+  await owner.ok('PATCH', '/api/company', { phone: '0750 111 2222' });
+  assert.deepEqual([(await company()).docAccent, (await company()).docFold], ['#1C3A78', false]);
+
+  assert.equal((await owner.patch('/api/company', { docAccent: 'red' })).status, 400);
+  assert.equal((await owner.patch('/api/company', { docAccent: '#12345' })).status, 400);
+
+  await owner.ok('PATCH', '/api/company', { docAccent: null, docFold: true });
+  assert.deepEqual([(await company()).docAccent, (await company()).docFold], [null, true]);
+});

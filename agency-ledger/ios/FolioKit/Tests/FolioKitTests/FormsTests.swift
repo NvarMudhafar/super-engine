@@ -229,6 +229,17 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
     let company: Company
     init() throws { company = try decode(companyJSON) }
 
+    @Test func theAgencysColourAndFold() throws {
+        let navy: Company = try decode(companyJSON.replacingOccurrences(of: #""plan":"basic""#, with: #""plan":"basic","docAccent":"#1C3A78","docFold":false"#))
+        #expect(Documents.accent(navy) == 0x1C3A78)
+        let detail = try decode(bookingJSON(), as: BookingDetail.self)
+        let doc = Documents.invoice(detail, company: navy, .load(.en))
+        #expect(doc.accent == 0x1C3A78)
+        #expect(!doc.folded)
+        let odd: Company = try decode(companyJSON.replacingOccurrences(of: #""plan":"basic""#, with: #""plan":"basic","docAccent":"navy""#))
+        #expect(Documents.accent(odd) == Documents.apricot)
+    }
+
     @Test func anInvoiceReadsLikeTheWebsitesPrintout() throws {
         let refunds = #"[{"id":1,"date":"2026-12-03","customerAmount":5000,"supplierAmount":4000,"note":"date change"}]"#
         let detail = try decode(bookingJSON(refunds: refunds).replacingOccurrences(of: #""refundedPrice":0"#, with: #""refundedPrice":5000"#), as: BookingDetail.self)
@@ -247,6 +258,8 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(doc.total?.value == "$400.00")
         #expect(doc.note == "Thank you!")
         #expect(doc.credit == "Made with Folio")
+        #expect(doc.signatures.isEmpty, "invoices carry no signature lines")
+        #expect(doc.accent == Documents.apricot && doc.folded, "Folio's look unless the agency changes it")
         let ku = Documents.invoice(detail, company: company, .load(.ckb))
         #expect(ku.title == Localizer.load(.ckb).t("INVOICE"))
         #expect(ku.title != "INVOICE")

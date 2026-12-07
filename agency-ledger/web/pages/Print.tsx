@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
@@ -10,7 +10,7 @@ import { ErrorNote, Icon, Loading } from '../components/ui.tsx';
 import { StatementTable } from './Parties.tsx';
 import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
-import { Fold } from '../components/brand.tsx';
+import { APRICOT, Fold } from '../components/brand.tsx';
 import { useAgencyLogo } from '../lib/logo.ts';
 
 function PrintFrame({ title, docTitle, meta, children }: { title: string; docTitle: string; meta: ReactNode; children: ReactNode }) {
@@ -45,8 +45,11 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
           </>
         )}
       </div>
-      <article className="print-page">
-        <Fold />
+      <article
+        className={`print-page${c.docFold ? '' : ' no-fold'}`}
+        style={{ '--doc-accent': c.docAccent ?? APRICOT } as CSSProperties}
+      >
+        {c.docFold && <Fold color={c.docAccent ?? APRICOT} />}
         <header className="print-head">
           <div>
             {logo && <img className="print-logo" src={logo} alt="" />}
@@ -144,10 +147,6 @@ export function PrintBooking({ id }: { id: number }) {
         </tfoot>
       </table>
       {me.company.invoiceNote && <p style={{ marginTop: 24, whiteSpace: 'pre-line', unicodeBidi: 'plaintext', color: 'var(--folio-ink-muted)' }}>{me.company.invoiceNote}</p>}
-      <div className="signatures">
-        <div>{t("Issued by")}</div>
-        <div>{t("Customer signature")}</div>
-      </div>
     </PrintFrame>
   );
 }

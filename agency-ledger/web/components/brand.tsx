@@ -63,11 +63,14 @@ export function Logo({ ink = 'auto', stacked, className }: { ink?: 'positive' | 
  * A card that can take keyboard focus can't, since clip-path would hide its
  * focus ring, so `cut` paints the cut-away half in the page colour instead.
  */
-export function Fold({ cut }: { cut?: boolean }) {
+/** Folio's apricot: the fold, and the highlight on printed documents unless the agency picks its own. */
+export const APRICOT = '#F0956A';
+
+export function Fold({ cut, color = APRICOT }: { cut?: boolean; color?: string }) {
   return (
     <svg className="folio-fold" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
       {cut && <path className="fold-cut" d="M0 0H1V1z" />}
-      <path d="M0 0L1 1H0z" fill="#F0956A" />
+      <path d="M0 0L1 1H0z" fill={color} />
     </svg>
   );
 }

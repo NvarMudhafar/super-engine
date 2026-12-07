@@ -65,9 +65,22 @@ public struct PrintedDocument: Sendable {
     public let note: String?
     public let signatures: [String]
     public let credit: String
+    /// The agency's highlight colour (0xRRGGBB), for the total and the fold.
+    public var accent: UInt32 = Documents.apricot
+    /// The folded corner at the top of the first page.
+    public var folded = true
 }
 
 public enum Documents {
+    /// Folio's apricot, unless the agency picked its own colour.
+    public static let apricot: UInt32 = 0xF0956A
+
+    /// The agency's highlight colour from "#RRGGBB", or Folio's apricot.
+    public static func accent(_ c: Company) -> UInt32 {
+        guard let hex = c.docAccent, hex.count == 7, hex.hasPrefix("#"), let v = UInt32(hex.dropFirst(), radix: 16) else { return apricot }
+        return v
+    }
+
     static func agency(_ c: Company) -> (String, [String]) {
         var lines: [String] = []
         let place = [c.address, c.city].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ")
@@ -124,8 +137,10 @@ public enum Documents {
                                   rows: rows, footer: nil))],
             total: .init(label: l.t("Total"), value: money(d.due)),
             note: company.invoiceNote?.isEmpty == false ? company.invoiceNote : nil,
-            signatures: [l.t("Issued by"), l.t("Customer signature")],
-            credit: l.t("Made with Folio")
+            signatures: [],
+            credit: l.t("Made with Folio"),
+            accent: accent(company),
+            folded: company.docFold ?? true
         )
     }
 
@@ -165,7 +180,9 @@ public enum Documents {
             total: .init(label: l.t("Amount"), value: MoneyFormat.string(v.amount, v.currency, language: lang)),
             note: nil,
             signatures: v.type == "receipt" ? [l.t("Received by"), l.t("Paid by")] : [l.t("Paid by"), l.t("Received by")],
-            credit: l.t("Made with Folio")
+            credit: l.t("Made with Folio"),
+            accent: accent(company),
+            folded: company.docFold ?? true
         )
     }
 
@@ -215,7 +232,9 @@ public enum Documents {
                 value: closing),
             note: nil,
             signatures: [],
-            credit: l.t("Made with Folio")
+            credit: l.t("Made with Folio"),
+            accent: accent(company),
+            folded: company.docFold ?? true
         )
     }
 }

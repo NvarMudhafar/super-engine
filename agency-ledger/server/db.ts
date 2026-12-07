@@ -369,6 +369,10 @@ export const MIGRATIONS: string[] = [
   );
   ALTER TABLE companies ADD COLUMN logo_updated_at TEXT;             -- null: no logo
   `,
+  /* 9 — how printed documents look: the highlight colour and the folded corner */ `
+  ALTER TABLE companies ADD COLUMN doc_accent TEXT;                  -- #RRGGBB; null: Folio's apricot
+  ALTER TABLE companies ADD COLUMN doc_fold INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 function migrate(sql: Sql) {

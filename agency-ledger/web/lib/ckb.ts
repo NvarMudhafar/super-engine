@@ -1014,4 +1014,20 @@ export const CKB: Record<string, string> = {
   "The logo must be a PNG, JPEG or WebP picture.": "لۆگۆکە دەبێت وێنەیەکی PNG، JPEG یان WebP بێت.",
   "The logo is too large. Use a picture under 300 KB.": "لۆگۆکە زۆر گەورەیە. وێنەیەکی کەمتر لە 300 KB بەکاربهێنە.",
   "The logo picture is empty.": "وێنەی لۆگۆکە بەتاڵە.",
+
+  // How documents look
+  "How your documents look": "شێوەی بەڵگەنامەکانت",
+  "Highlight colour": "ڕەنگی دیارکردن",
+  "Used for the total on invoices, receipts and statements, and for the folded corner.": "بۆ کۆی گشتی لەسەر فاتورە، وەسڵ و کەشف حسابەکان و بۆ گۆشە چەماوەکە بەکاردێت.",
+  "Folded corner at the top of the page": "گۆشەی چەماوە لە سەرەوەی پەڕەکە",
+  "Your own colour": "ڕەنگی خۆت",
+  "Folio apricot": "قەیسیی فۆلیۆ",
+  "Teal": "شینی سەوزباو",
+  "Navy": "شینی تۆخ",
+  "Blue": "شین",
+  "Red": "سوور",
+  "Gold": "زێڕین",
+  "Green": "سەوز",
+  "Purple": "مۆر",
+  "Grey": "خۆڵەمێشی",
 };
