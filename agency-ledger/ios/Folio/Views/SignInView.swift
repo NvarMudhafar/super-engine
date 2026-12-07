@@ -68,6 +68,13 @@ struct SignInView: View {
                 }
                 .font(.folio(14, .medium, model.language))
                 .foregroundStyle(Folio.muted)
+
+                HStack(spacing: 16) {
+                    LegalLink(page: .terms)
+                    LegalLink(page: .privacy)
+                }
+                .frame(maxWidth: .infinity)
+                .tint(Folio.muted)
             }
             .padding(24)
         }

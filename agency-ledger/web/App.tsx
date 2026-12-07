@@ -7,7 +7,7 @@ import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
 import type { Me } from './lib/types.ts';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, OFFICE, SAMPLE, SESSION_EVENT, demoHooks } from './lib/env.ts';
 import { Icon, LanguageSwitch } from './components/ui.tsx';
-import { Logo, PRODUCT } from './components/brand.tsx';
+import { LegalLinks, Logo, PRODUCT } from './components/brand.tsx';
 import { AuthScreen, ChoosePasswordScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { BookingsPage } from './pages/Bookings.tsx';
@@ -207,6 +207,7 @@ function Shell({ children }: { children: ReactNode }) {
               <Icon name="logout" />
             </button>
           </div>
+          <LegalLinks className="faint small" />
         </div>
       </aside>
       <div className="main">

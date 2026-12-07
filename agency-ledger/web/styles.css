@@ -1660,6 +1660,21 @@ a.list-item:hover {
   flex: 1;
 }
 
+/* Terms of Service · Privacy Policy, under the sign-in form and in the sidebar. */
+.legal-links {
+  margin: 14px 0 0;
+  text-align: center;
+}
+.legal-links a {
+  color: inherit;
+}
+.legal-links a:hover {
+  color: var(--accent);
+}
+.sidebar-foot .legal-links {
+  margin-top: 10px;
+}
+
 /* ------------------------------------------------ right to left (Kurdish) */
 
 /* Noto Kufi Arabic needs tall lines (1.75-1.9) and no letter-spacing,

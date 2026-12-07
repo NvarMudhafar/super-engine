@@ -3,7 +3,7 @@ import { get, post } from '../lib/api.ts';
 import { ErrorNote, Field, Icon, LanguageSwitch } from '../components/ui.tsx';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SAMPLE } from '../lib/env.ts';
 import { t, tn } from '../lib/i18n.tsx';
-import { Fold, Logo, PRODUCT, tabTitle } from '../components/brand.tsx';
+import { Fold, LegalLink, LegalLinks, Logo, PRODUCT, tabTitle } from '../components/brand.tsx';
 
 /** The demo cannot change its own URL; the real app keeps /signup bookmarkable. */
 function setUrl(path: string) {
@@ -86,6 +86,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
               </a>
             </p>
           )}
+          {mode === 'login' && <LegalLinks className="faint small" />}
         </div>
       </div>
     </div>
@@ -234,6 +235,12 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
       <button className="btn primary" type="submit" disabled={busy} style={{ height: 40 }}>
         {busy ? t("Creating your account…") : t("Create account")}
       </button>
+      <p className="faint small" style={{ textAlign: 'center', margin: 0 }}>
+        {tn('By creating an account you agree to the {terms} and the {privacy}.', {
+          terms: <LegalLink page="terms" />,
+          privacy: <LegalLink page="privacy" />,
+        })}
+      </p>
     </form>
   );
 }

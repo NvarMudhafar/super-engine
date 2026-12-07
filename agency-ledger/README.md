@@ -328,6 +328,8 @@ web/brand/           Folio fonts (Manrope, Noto Kufi Arabic) and theme tokens
 web/components/brand.tsx  the Folio logo and the folded corner
 brand-kit/           the Folio brand kit as delivered: logos, icons, tokens, BRAND.md
 public/              app icons and the web app manifest, served at the site root
+legal/               the Terms of Service and Privacy Policy; npm run legal turns
+                     them into public/terms and public/privacy (/terms, /privacy)
 web/lib/i18n.tsx     t() and the language switch; English text is the key
 web/lib/ckb.ts       the Kurdish (Sorani) dictionary
 web/lib/labels.ts    Kurdish for text the server writes (account names, errors)

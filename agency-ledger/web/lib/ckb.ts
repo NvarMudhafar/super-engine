@@ -993,4 +993,9 @@ export const CKB: Record<string, string> = {
   "Share voucher": "ناردنی سەنەد",
   "Tell me when a customer pays": "ئاگادارم بکەرەوە کاتێک کڕیارێک پارە دەدات",
   "Unlock Folio": "کردنەوەی Folio",
+
+  // Terms of Service and Privacy Policy
+  "Terms of Service": "مەرجەکانی بەکارهێنان",
+  "Privacy Policy": "سیاسەتی پاراستنی زانیاری",
+  "By creating an account you agree to the {terms} and the {privacy}.": "بە دروستکردنی هەژمار، ڕازی دەبیت بە {terms} و {privacy}.",
 };

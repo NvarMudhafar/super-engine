@@ -9,6 +9,7 @@ import soraniReverse from '../../brand-kit/logo/svg/folio-sorani-first-reverse.s
 import stackedPositive from '../../brand-kit/logo/svg/folio-stacked-positive.svg';
 import stackedReverse from '../../brand-kit/logo/svg/folio-stacked-reverse.svg';
 import { t, useLang } from '../lib/i18n.tsx';
+import { DEMO } from '../lib/env.ts';
 
 /** The product's own name. Folio is written فۆلیۆ in Sorani. */
 export const PRODUCT = 'Folio';
@@ -68,5 +69,33 @@ export function Fold({ cut }: { cut?: boolean }) {
       {cut && <path className="fold-cut" d="M0 0H1V1z" />}
       <path d="M0 0L1 1H0z" fill="#F0956A" />
     </svg>
+  );
+}
+
+/**
+ * Where the Terms of Service and Privacy Policy live (public/terms and
+ * public/privacy, made by npm run legal). The in-page demo has no server of
+ * its own, so it points at Folio's.
+ */
+export function legalUrl(page: 'terms' | 'privacy'): string {
+  return `${DEMO ? 'https://app.folioiraq.com' : ''}/${page}`;
+}
+
+/** Links to the two legal pages; they open in a new tab so nothing typed is lost. */
+export function LegalLink({ page }: { page: 'terms' | 'privacy' }) {
+  return (
+    <a href={legalUrl(page)} target="_blank" rel="noopener">
+      {page === 'terms' ? t('Terms of Service') : t('Privacy Policy')}
+    </a>
+  );
+}
+
+export function LegalLinks({ className }: { className?: string }) {
+  return (
+    <p className={`legal-links ${className ?? ''}`}>
+      <LegalLink page="terms" />
+      <span aria-hidden="true"> · </span>
+      <LegalLink page="privacy" />
+    </p>
   );
 }

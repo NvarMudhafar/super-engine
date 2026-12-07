@@ -204,7 +204,8 @@ the same. Notifications are worded on the server in each phone's language.
    for the app's identifier in your developer account (Xcode does this when it
    signs with your team).
 7. **The store listing**:
-   - a privacy policy URL and a support URL
+   - a privacy policy URL, `https://app.folioiraq.com/privacy` (the app's
+     Settings and sign-in screens link to it and to `/terms`), and a support URL
    - iPhone screenshots
    - the App Privacy form: the app collects name, email and financial
      records, all linked to the user, with no tracking

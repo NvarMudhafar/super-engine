@@ -63,11 +63,31 @@ struct SettingsView: View {
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 Section {
+                    LegalLink(page: .terms)
+                    LegalLink(page: .privacy)
+                }
+                Section {
                     Button(model.t("Sign out"), role: .destructive) { Task { await model.signOut() } }
                 }
             }
             .navigationTitle(model.t("Settings"))
             .task { devices = (try? await model.client.devices()) ?? [] }
+        }
+    }
+}
+
+/// The Terms of Service and Privacy Policy, on the server's website (Safari opens them).
+struct LegalLink: View {
+    enum Page: String { case terms, privacy }
+    @Environment(AppModel.self) private var model
+    let page: Page
+
+    var body: some View {
+        if let url = URL(string: model.serverAddress)?.appending(path: page.rawValue) {
+            Link(destination: url) {
+                Text(model.t(page == .terms ? "Terms of Service" : "Privacy Policy"))
+                    .font(.folio(15, .regular, model.language))
+            }
         }
     }
 }
