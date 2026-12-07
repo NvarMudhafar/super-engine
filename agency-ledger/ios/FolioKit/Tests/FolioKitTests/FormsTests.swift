@@ -230,7 +230,7 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
     init() throws { company = try decode(companyJSON) }
 
     @Test func theAgencysColourAndFold() throws {
-        let navy: Company = try decode(companyJSON.replacingOccurrences(of: #""plan":"basic""#, with: #""plan":"basic","docAccent":"#1C3A78","docFold":false"#))
+        let navy: Company = try decode(companyJSON.replacingOccurrences(of: #""plan":"basic""#, with: ##""plan":"basic","docAccent":"#1C3A78","docFold":false"##))
         #expect(Documents.accent(navy) == 0x1C3A78)
         let detail = try decode(bookingJSON(), as: BookingDetail.self)
         let doc = Documents.invoice(detail, company: navy, .load(.en))
