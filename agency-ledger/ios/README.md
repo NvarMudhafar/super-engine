@@ -198,8 +198,8 @@ the same. Notifications are worded on the server in each phone's language.
 3. **Your team ID**: put it in `DEVELOPMENT_TEAM` in `project.yml`.
 4. **The bundle ID**: `iq.folio.app` for now. Change it to match the domain you
    register. It can't be changed after the first upload.
-5. **The server address**: set `FolioServerURL` in `project.yml` to your live
-   address, e.g. `https://app.<your domain>`.
+5. **The server address**: `FolioServerURL` in `project.yml` is the live
+   address, `https://app.folioiraq.com`. Change it there if the address changes.
 6. **The push key** on the server (above), and **Push Notifications** turned on
    for the app's identifier in your developer account (Xcode does this when it
    signs with your team).

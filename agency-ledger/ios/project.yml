@@ -65,7 +65,7 @@ targets:
         CFBundleLocalizations: [en, ckb]
         # The Folio server this build talks to; people can change it on the
         # sign-in screen (under "Server"). Set it to your address.
-        FolioServerURL: https://app.example.iq
+        FolioServerURL: https://app.folioiraq.com
         UIAppFonts: [Manrope.ttf, NotoKufiArabic.ttf]
         UILaunchScreen:
           UIColorName: AccentColor
