@@ -257,7 +257,7 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(table.rows[1].cells == ["Refund 3 Dec 2026 — date change", "−$50.00"])
         #expect(doc.total?.value == "$400.00")
         #expect(doc.note == "Thank you!")
-        #expect(doc.credit == "Made with Folio")
+        #expect(doc.credit == "Made with folioiraq.com")
         #expect(doc.signatures.isEmpty, "invoices carry no signature lines")
         #expect(doc.accent == Documents.apricot && doc.folded, "Folio's look unless the agency changes it")
         let ku = Documents.invoice(detail, company: company, .load(.ckb))

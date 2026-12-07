@@ -67,7 +67,9 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
           </div>
         </header>
         {children}
-        <footer className="print-credit">{t("Made with Folio")}</footer>
+        {/* Takes up whatever room is left, so the credit sits at the foot of the page. */}
+        <div className="print-push" aria-hidden="true" />
+        <footer className="print-credit">{t("Made with folioiraq.com")}</footer>
       </article>
     </div>
   );

@@ -1030,4 +1030,7 @@ export const CKB: Record<string, string> = {
   "Green": "سەوز",
   "Purple": "مۆر",
   "Grey": "خۆڵەمێشی",
+
+  // Printed documents' credit
+  "Made with folioiraq.com": "بە folioiraq.com دروستکراوە",
 };

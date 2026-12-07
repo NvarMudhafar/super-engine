@@ -385,7 +385,7 @@ invent colours.
   uploaded one; PNG, JPEG or WebP, shrunk in the browser, see
   `server/logo.ts`) and name. Folio
   adds the folded corner (top-right, also in Kurdish), the final total on a
-  soft apricot fill under a thin apricot rule, and "Made with Folio" at the
+  soft apricot fill under a thin apricot rule, and "Made with folioiraq.com" at the
   foot. They never show cost or profit, and print light even in dark mode.
 - App icons and the manifest are in `public/`, copied byte for byte from
   `brand-kit/app-icons/`.

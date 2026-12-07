@@ -5,7 +5,7 @@ import UIKit
 /// Draws an invoice, receipt or statement (FolioKit's PrintedDocument) as an
 /// A4 PDF, the way the website prints it: the agency's logo and name first,
 /// the folded corner top right (unless the agency turned it off), the final
-/// total on a soft fill of its highlight colour, "Made with Folio" at the
+/// total on a soft fill of its highlight colour, "Made with folioiraq.com" at the
 /// foot. Always light, even in dark mode. Long statements
 /// carry on over more pages, with the column titles repeated.
 @MainActor

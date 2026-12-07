@@ -1276,13 +1276,20 @@ a.list-item:hover {
   display: flow-root;
   background: var(--folio-surface);
 }
+/* An A4 sheet (210 × 297 mm, scaled down on narrow screens; longer
+   documents grow taller). The credit is pushed to its foot. */
 .print-page {
   position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   color: var(--folio-ink);
-  max-width: 800px;
+  width: 210mm;
+  max-width: calc(100% - 24px);
+  aspect-ratio: 210 / 297;
   margin: 24px auto;
-  padding: 40px 44px 28px;
+  padding: 16mm;
   border: 1px solid var(--folio-border);
   border-radius: var(--folio-radius-sm);
   --fold: var(--folio-fold-card);
@@ -1502,8 +1509,10 @@ label.btn.disabled {
 .print-total strong {
   font-size: 16px;
 }
+.print-push {
+  flex: 1 0 40px;
+}
 .print-credit {
-  margin-top: 40px;
   padding-top: 10px;
   border-top: 1px solid var(--folio-line);
   color: var(--folio-ink-muted);
@@ -1530,7 +1539,7 @@ label.btn.disabled {
 }
 @media (max-width: 640px) {
   .print-page {
-    margin: 12px 0;
+    margin: 12px auto;
     padding: 28px 18px 20px;
   }
   .print-head {
@@ -1551,12 +1560,17 @@ label.btn.disabled {
   .no-print {
     display: none !important;
   }
+  /* Fills the A4 page inside its 16 mm margins (a hair less, so a
+     one-page document never spills onto a blank second page). */
   .print-page {
     margin: 0;
     padding: 0;
     border: none;
     border-radius: 0;
+    width: auto;
     max-width: none;
+    aspect-ratio: auto;
+    min-height: 264mm;
     --fold: var(--folio-fold-print);
     clip-path: none;
   }
@@ -1567,8 +1581,8 @@ label.btn.disabled {
   .print-page.no-fold .print-head {
     padding-right: 0;
   }
-  .print-credit {
-    margin-top: 28px;
+  .print-push {
+    flex-basis: 28px;
   }
   @page {
     size: A4;

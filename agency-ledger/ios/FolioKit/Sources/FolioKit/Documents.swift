@@ -138,7 +138,7 @@ public enum Documents {
             total: .init(label: l.t("Total"), value: money(d.due)),
             note: company.invoiceNote?.isEmpty == false ? company.invoiceNote : nil,
             signatures: [],
-            credit: l.t("Made with Folio"),
+            credit: l.t("Made with folioiraq.com"),
             accent: accent(company),
             folded: company.docFold ?? true
         )
@@ -180,7 +180,7 @@ public enum Documents {
             total: .init(label: l.t("Amount"), value: MoneyFormat.string(v.amount, v.currency, language: lang)),
             note: nil,
             signatures: v.type == "receipt" ? [l.t("Received by"), l.t("Paid by")] : [l.t("Paid by"), l.t("Received by")],
-            credit: l.t("Made with Folio"),
+            credit: l.t("Made with folioiraq.com"),
             accent: accent(company),
             folded: company.docFold ?? true
         )
@@ -232,7 +232,7 @@ public enum Documents {
                 value: closing),
             note: nil,
             signatures: [],
-            credit: l.t("Made with Folio"),
+            credit: l.t("Made with folioiraq.com"),
             accent: accent(company),
             folded: company.docFold ?? true
         )
