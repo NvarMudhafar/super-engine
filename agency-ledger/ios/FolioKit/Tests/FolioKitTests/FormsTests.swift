@@ -277,9 +277,9 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(doc.title == "RECEIPT")
         #expect(doc.total?.value == "146,000 IQD")
         guard case let .fields(fields) = doc.blocks.first else { Issue.record("no fields"); return }
-        #expect(fields.map(\.label) == ["Received from", "Pays off", "Into", "Booking"])
+        #expect(fields.map(\.label) == ["Received from", "Pays off", "Booking"])
         #expect(fields[1].value == "$100.00 of the USD balance")
-        #expect(doc.signatures == ["Received by", "Paid by"])
+        #expect(doc.signatures == ["Received by"])
     }
 
     @Test func aStatement() throws {

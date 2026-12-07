@@ -24,7 +24,7 @@ enum DocumentPDF {
         guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { throw CocoaError(.fileWriteUnknown) }
         let pages = paginate(doc, logo: logo != nil)
         for (i, items) in pages.enumerated() {
-            let view = DocumentPageView(doc: doc, logo: logo, items: items, first: i == 0, pageNumber: pages.count > 1 ? (i + 1, pages.count) : nil)
+            let view = DocumentPageView(doc: doc, logo: logo, items: items, first: i == 0, last: i == pages.count - 1, pageNumber: pages.count > 1 ? (i + 1, pages.count) : nil)
                 .frame(width: page.width, height: page.height)
                 .environment(\.layoutDirection, doc.language.isRightToLeft ? .rightToLeft : .leftToRight)
                 .environment(\.colorScheme, .light)
@@ -71,7 +71,9 @@ enum DocumentPDF {
     }
 
     static func paginate(_ doc: PrintedDocument, logo: Bool = false) -> [[Item]] {
-        let header: CGFloat = logo ? 150 + Self.logoHeight + 10 : 150, laterHeader: CGFloat = 40, foot: CGFloat = 40
+        // The foot holds the credit, and the signature lines on the last page.
+        let header: CGFloat = logo ? 150 + Self.logoHeight + 10 : 150, laterHeader: CGFloat = 40
+        let foot: CGFloat = doc.signatures.isEmpty ? 40 : 40 + 70
         var pages: [[Item]] = [[]]
         var room = page.height - 2 * margin - header - foot
         func place(_ item: Item, repeating columns: [PrintedDocument.Column]? = nil) {
@@ -97,7 +99,6 @@ enum DocumentPDF {
         }
         if let total = doc.total { place(.total(total)) }
         if let note = doc.note { place(.note(note)) }
-        if !doc.signatures.isEmpty { place(.signatures(doc.signatures)) }
         return pages
     }
 }
@@ -108,6 +109,7 @@ struct DocumentPageView: View {
     var logo: UIImage? = nil
     let items: [DocumentPDF.Item]
     let first: Bool
+    var last = true
     let pageNumber: (Int, Int)?
 
     private var lang: Language { doc.language }
@@ -117,6 +119,8 @@ struct DocumentPageView: View {
             if first { header } else { smallHeader }
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in itemView(item) }
             Spacer(minLength: 0)
+            // Signature lines at the foot of the last page, above the credit.
+            if last, !doc.signatures.isEmpty { itemView(.signatures(doc.signatures)).padding(.bottom, 20) }
             HStack {
                 Text(doc.credit).font(.folio(9, .regular, lang)).foregroundStyle(muted)
                 Spacer()
@@ -229,7 +233,10 @@ struct DocumentPageView: View {
                     }
                 }
             }
-            .padding(.top, 56)
+            // One line (a receipt) takes half the width, as on the website.
+            .frame(maxWidth: s.count == 1 ? (DocumentPDF.page.width - 2 * DocumentPDF.margin - 40) / 2 : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 24)
         }
     }
 

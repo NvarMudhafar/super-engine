@@ -163,7 +163,7 @@ public enum Documents {
             if let cc = v.counterCurrency, cc != v.currency, let ca = v.counterAmount { to += " · " + MoneyFormat.string(ca, cc, language: lang) }
             fields.append(.init(label: l.t("To"), value: to))
         }
-        fields.append(.init(label: l.t(v.type == "receipt" ? "Into" : "From"), value: Labels.accountName(v.moneyAccountName, l)))
+        if v.type != "receipt" { fields.append(.init(label: l.t("From"), value: Labels.accountName(v.moneyAccountName, l))) }
         if let n = v.bookingNumber { fields.append(.init(label: l.t("Booking"), value: "B-\(n)")) }
         if let r = v.reference, !r.isEmpty { fields.append(.init(label: l.t("Reference"), value: r)) }
         if let m = v.memo, !m.isEmpty { fields.append(.init(label: l.t("Note"), value: Labels.memo(m, l))) }
@@ -179,7 +179,7 @@ public enum Documents {
             blocks: [.fields(fields)],
             total: .init(label: l.t("Amount"), value: MoneyFormat.string(v.amount, v.currency, language: lang)),
             note: nil,
-            signatures: v.type == "receipt" ? [l.t("Received by"), l.t("Paid by")] : [l.t("Paid by"), l.t("Received by")],
+            signatures: v.type == "receipt" ? [l.t("Received by")] : [l.t("Paid by"), l.t("Received by")],
             credit: l.t("Made with folioiraq.com"),
             accent: accent(company),
             folded: company.docFold ?? true

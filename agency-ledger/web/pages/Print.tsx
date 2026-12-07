@@ -13,7 +13,20 @@ import { ltr, t } from '../lib/i18n.tsx';
 import { APRICOT, Fold } from '../components/brand.tsx';
 import { useAgencyLogo } from '../lib/logo.ts';
 
-function PrintFrame({ title, docTitle, meta, children }: { title: string; docTitle: string; meta: ReactNode; children: ReactNode }) {
+function PrintFrame({
+  title,
+  docTitle,
+  meta,
+  foot,
+  children,
+}: {
+  title: string;
+  docTitle: string;
+  meta: ReactNode;
+  /** Kept at the foot of the page, above the credit (signature lines). */
+  foot?: ReactNode;
+  children: ReactNode;
+}) {
   const { me } = useSession();
   const c = me.company;
   const logo = useAgencyLogo();
@@ -69,6 +82,7 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
         {children}
         {/* Takes up whatever room is left, so the credit sits at the foot of the page. */}
         <div className="print-push" aria-hidden="true" />
+        {foot}
         <footer className="print-credit">{t("Made with folioiraq.com")}</footer>
       </article>
     </div>
@@ -174,6 +188,18 @@ export function PrintVoucher({ id }: { id: number }) {
           {t('Date {date}', { date: date(v.date) })}
         </>
       }
+      foot={
+        <div className="signatures">
+          {v.type === 'receipt' ? (
+            <div>{t("Received by")}</div>
+          ) : (
+            <>
+              <div>{t("Paid by")}</div>
+              <div>{t("Received by")}</div>
+            </>
+          )}
+        </div>
+      }
     >
       <table className="table" style={{ fontSize: 15 }}>
         <tbody>
@@ -197,16 +223,12 @@ export function PrintVoucher({ id }: { id: number }) {
               {v.counterCurrency !== v.currency && ` · ${money(v.counterAmount, v.counterCurrency as Currency)}`}
             </Row>
           )}
-          <Row label={v.type === 'receipt' ? t("Into") : t("From")}>{accountName(v.moneyAccountName)}</Row>
+          {v.type !== 'receipt' && <Row label={t("From")}>{accountName(v.moneyAccountName)}</Row>}
           {v.bookingNumber && <Row label={t("Booking")}>B-{v.bookingNumber}</Row>}
           {v.reference && <Row label={t("Reference")}>{v.reference}</Row>}
           {v.memo && <Row label={t("Note")}>{v.memo}</Row>}
         </tbody>
       </table>
-      <div className="signatures">
-        <div>{v.type === 'receipt' ? t("Received by") : t("Paid by")}</div>
-        <div>{v.type === 'receipt' ? t("Paid by") : t("Received by")}</div>
-      </div>
     </PrintFrame>
   );
 }

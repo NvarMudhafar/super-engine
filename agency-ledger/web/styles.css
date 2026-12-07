@@ -1525,11 +1525,12 @@ label.btn.disabled {
   display: flex;
   gap: 8px;
 }
+/* At the foot of the page, above the credit (after .print-push). */
 .signatures {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 48px;
-  margin-top: 56px;
+  margin-bottom: 28px;
 }
 .signatures div {
   border-top: 1px solid var(--folio-control);
