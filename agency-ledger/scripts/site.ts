@@ -106,7 +106,7 @@ const TEXT = {
     navPricing: 'نرخەکان',
     signIn: ckb('Sign in'),
     startShort: 'تاقیکردنەوەی بەخۆڕایی',
-    h1: 'هەموو بلیتێک، هەموو دینارێک، ڕێک.',
+    h1: 'هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.',
     tagline: 'فۆلیۆ دەفتەری حساباتی تایبەتە بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق. هەر حجزێک یەک جار تۆمار بکە و قازانجەکەت ببینە، کێ قەرزارتە و تۆ چەندت قەرزی دابینکەرانە، بە دۆلار و دینار، بە کوردی یان ئینگلیزی.',
     start: 'بەخۆڕایی تاقیی بکەرەوە',
     demo: 'داوای نمایشێکی بەخۆڕایی بکە',
@@ -171,6 +171,9 @@ function logo(file: string, cls: string): string {
 }
 
 const CHECK = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** The tagline, broken only between its phrases (after each comma), never inside one. */
+const phrases = (s: string) => s.split(/(?<=[,،]) /).map((part) => `<span class="nb">${esc(part)}</span>`).join(' ');
 
 /** Text that must read left to right inside Kurdish: amounts, codes, numbers. */
 const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
@@ -251,8 +254,8 @@ ${head(lang, L, home)}
 <div class="panel">
 <div class="fold" aria-hidden="true"></div>
 <div class="pitch">
-<h1>${L.h1.split(/(?<=[,،]) /).map((part) => `<span class="nb">${esc(part)}</span>`).join(' ')}</h1>
-<p class="other" lang="${other}" dir="${other === 'ckb' ? 'rtl' : 'ltr'}">${esc(TEXT[other].h1)}</p>
+<h1>${phrases(L.h1)}</h1>
+<p class="other" lang="${other}" dir="${other === 'ckb' ? 'rtl' : 'ltr'}">${phrases(TEXT[other].h1)}</p>
 <p class="lead">${esc(L.tagline)}</p>
 <div class="ctas">
 <a class="btn big light" href="${signup}">${esc(L.start)}</a>
