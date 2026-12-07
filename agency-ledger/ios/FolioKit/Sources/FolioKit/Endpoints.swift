@@ -76,10 +76,13 @@ extension APIClient {
     }
 
     /// Customers or suppliers, with what each owes (or is owed).
-    public func parties(kind: String, search: String? = nil, limit: Int = 100) async throws -> Fetched<[Party]> {
+    /// Customers or suppliers, each with its balances. Every one is listed,
+    /// new or settled ones included; `owingOnly` keeps just those with a
+    /// balance (the server's `withBalance`, the website's "who owes" filter).
+    public func parties(kind: String, search: String? = nil, limit: Int = 100, owingOnly: Bool = false) async throws -> Fetched<[Party]> {
         struct Answer: Decodable { let parties: [Party] }
         let answer = try await fetch("/parties", query: [
-            "kind": kind, "q": search?.isEmpty == false ? search : nil, "withBalance": "1", "limit": String(limit),
+            "kind": kind, "q": search?.isEmpty == false ? search : nil, "withBalance": owingOnly ? "1" : nil, "limit": String(limit),
         ], as: Answer.self)
         return Fetched(value: answer.value.parties, fromCache: answer.fromCache, savedAt: answer.savedAt)
     }

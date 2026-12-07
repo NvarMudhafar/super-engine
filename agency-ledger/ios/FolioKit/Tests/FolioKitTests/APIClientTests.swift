@@ -83,6 +83,19 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         #expect(Documents.imageData(fromDataURL: "data:image/png,not-base64") == nil)
     }
 
+    @Test func listsEveryCustomerNotOnlyThoseWhoOwe() async throws {
+        let transport = ScriptedTransport([
+            .answer(200, #"{"parties":[{"id":1,"kind":"customer","name":"Hawre","phone":null,"archived":false,"balances":{}}]}"#),
+            .answer(200, #"{"parties":[]}"#),
+        ])
+        let api = client(transport)
+        let all = try await api.customers().value
+        #expect(all.map(\.name) == ["Hawre"], "a new customer with nothing owed is listed")
+        #expect(transport.sent[0].url?.query?.contains("withBalance") == false)
+        _ = try await api.parties(kind: "customer", owingOnly: true)
+        #expect(transport.sent[1].url?.query?.contains("withBalance=1") == true)
+    }
+
     @Test func givesUpAfterTheLastRetry() async {
         let transport = ScriptedTransport([.dropConnection, .dropConnection, .dropConnection, .dropConnection])
         await #expect(throws: APIError.offline) {
