@@ -70,6 +70,19 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         #expect(json["amount"] as? Int == 5_000)
     }
 
+    @Test func fetchesTheLogoByVersionAndDecodesIt() async throws {
+        // A 1×1 PNG, as the server stores it.
+        let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+        let transport = ScriptedTransport([.answer(200, #"{"logo":"\#(png)"}"#), .answer(200, #"{"logo":null}"#)])
+        let api = client(transport)
+        let data = try #require(try await api.companyLogo(version: "2026-12-08T10:00:00.000Z"))
+        #expect(data.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+        #expect(transport.sent.first?.url?.absoluteString == "https://app.example.iq/api/company/logo?v=2026-12-08T10:00:00.000Z")
+        #expect(try await api.companyLogo(version: "removed") == nil)
+        #expect(Documents.imageData(fromDataURL: "https://example.com/logo.png") == nil)
+        #expect(Documents.imageData(fromDataURL: "data:image/png,not-base64") == nil)
+    }
+
     @Test func givesUpAfterTheLastRetry() async {
         let transport = ScriptedTransport([.dropConnection, .dropConnection, .dropConnection, .dropConnection])
         await #expect(throws: APIError.offline) {

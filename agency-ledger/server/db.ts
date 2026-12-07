@@ -361,6 +361,14 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE sessions ADD COLUMN push_env TEXT;                      -- production | sandbox
   ALTER TABLE sessions ADD COLUMN push_lang TEXT;                     -- en | ckb
   `,
+  /* 8 — the agency's logo, printed on invoices, receipts and statements (server/logo.ts) */ `
+  CREATE TABLE company_logos (
+    company_id      INTEGER PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+    data            TEXT NOT NULL,            -- data: URL, PNG / JPEG / WebP
+    updated_at      TEXT NOT NULL
+  );
+  ALTER TABLE companies ADD COLUMN logo_updated_at TEXT;             -- null: no logo
+  `,
 ];
 
 function migrate(sql: Sql) {

@@ -62,7 +62,8 @@ import {
   trialBalance,
   type SalesGroup,
 } from './reports.ts';
-import { companyRates, getAccount, type Ctx } from './ledger.ts';
+import { companyRates, getAccount, getParty, type Ctx } from './ledger.ts';
+import { LOGO_MAX_BODY, checkLogo, getLogo, setLogo } from './logo.ts';
 import { EXPORTS, exportRows, type ExportName } from './export.ts';
 import { Apns, createNotifier, pushConfigFromEnv, type PushConfig } from './push.ts';
 
@@ -124,6 +125,7 @@ interface CompanyRow {
   rates_updated_at: string | null;
   created_at: string;
   plan: Plan;
+  logo_updated_at: string | null;
 }
 
 type AppEnv = {
@@ -206,6 +208,8 @@ function companyJson(co: CompanyRow) {
     address: co.address,
     city: co.city,
     invoiceNote: co.invoice_note,
+    /** When the logo last changed (null: none). Fetch it from /api/company/logo?v=… when this changes. */
+    logoVersion: co.logo_updated_at,
     ratesUpdatedAt: co.rates_updated_at,
     createdAt: co.created_at,
     plan: co.plan,
@@ -677,6 +681,37 @@ export function createApp(sql: Sql, config: Config) {
     return c.json({ ok: true });
   });
 
+  // The logo is its own request (it can be a few hundred KB), fetched only when
+  // company.logoVersion changes; everyone in the agency prints with it.
+  app.get('/api/company/logo', (c) => {
+    c.header('Cache-Control', 'private, max-age=31536000, immutable'); // the URL carries ?v=<version>
+    return c.json({ logo: getLogo(sql, c.get('company').id) });
+  });
+
+  app.put('/api/company/logo', async (c) => {
+    need(c, 'company.manage');
+    if (Number(c.req.header('content-length') ?? 0) > LOGO_MAX_BODY) throw badRequest('The logo is too large. Use a picture under 300 KB.');
+    const raw = await c.req.text();
+    if (raw.length > LOGO_MAX_BODY) throw badRequest('The logo is too large. Use a picture under 300 KB.');
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw badRequest('The request body is not valid JSON.');
+    }
+    const input = S.parse(S.logoInput, parsed);
+    setLogo(sql, c.get('company').id, checkLogo(input.logo));
+    audit(sql, c.get('company').id, c.get('user').id, 'company.logo_changed');
+    return c.json({ ok: true });
+  });
+
+  app.delete('/api/company/logo', (c) => {
+    need(c, 'company.manage');
+    setLogo(sql, c.get('company').id, null);
+    audit(sql, c.get('company').id, c.get('user').id, 'company.logo_removed');
+    return c.json({ ok: true });
+  });
+
   app.put('/api/rates', async (c) => {
     need(c, 'settings.manage');
     const input = S.parse(S.ratesInput, await body(c));
@@ -859,6 +894,8 @@ export function createApp(sql: Sql, config: Config) {
     need(c, 'journal.write');
     const input = S.parse(S.openingInput, await body(c));
     const entryId = accountOpening(sql, ctxOf(c), idParam(c), input);
+    const a = getAccount(sql, c.get('user').company_id, idParam(c));
+    audit(sql, a.company_id, c.get('user').id, 'account.opening', `${a.name}: ${input.amount / 100} ${a.currency}`);
     return c.json({ entryId }, 201);
   });
 
@@ -926,6 +963,8 @@ export function createApp(sql: Sql, config: Config) {
       currency: input.currency,
       amount: input.amount,
     });
+    const p = getParty(sql, c.get('user').company_id, idParam(c));
+    audit(sql, p.company_id, c.get('user').id, 'party.opening', `${p.name}: ${input.amount / 100} ${input.currency}`);
     return c.json({ entryId }, 201);
   });
 

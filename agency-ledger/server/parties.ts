@@ -143,16 +143,21 @@ export function updateParty(
   );
 }
 
-/** Record what a customer owed or a supplier was owed before you started using the system. */
+/**
+ * Record what a customer owed or a supplier was owed before you started using
+ * the system. A zero balance posts nothing (there is nothing to record) and
+ * returns null; the caller still notes it in the activity log.
+ */
 export function partyOpening(
   sql: Sql,
   ctx: Ctx,
   id: number,
   input: { date: string; currency: Currency; amount: number },
-): number {
+): number | null {
   return sql.tx(() => {
     const p = getParty(sql, ctx.companyId, id);
     assertEnabled(sql, ctx.companyId, input.currency);
+    if (input.amount === 0) return null;
     const ledgerAmount = sign(p.kind) * input.amount;
     return postEntry(sql, ctx, {
       date: input.date,
@@ -166,11 +171,12 @@ export function partyOpening(
   });
 }
 
-/** Opening balance of a cash box, bank account or wallet. */
-export function accountOpening(sql: Sql, ctx: Ctx, id: number, input: { date: string; amount: number }): number {
+/** Opening balance of a cash box, bank account or wallet. Zero posts nothing and returns null, as for parties. */
+export function accountOpening(sql: Sql, ctx: Ctx, id: number, input: { date: string; amount: number }): number | null {
   return sql.tx(() => {
     const a = getAccount(sql, ctx.companyId, id);
     if (a.role !== 'money') throw badRequest('Opening balances here are for cash, bank and wallet accounts.');
+    if (input.amount === 0) return null;
     return postEntry(sql, ctx, {
       date: input.date,
       kind: 'opening',

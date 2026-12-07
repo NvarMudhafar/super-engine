@@ -58,6 +58,7 @@ interface DashboardData {
   payablesBase?: number | null;
   moneyAccounts?: { id: number; name: string; currency: Currency; moneyKind: string; balance: number; baseValue: number | null }[];
   cashBase?: number;
+  cashStarted?: boolean;
   salesByService?: { service: string; n: number; salesBase: number; profitBase: number }[];
   topDebtors?: { id: number; name: string; balances: Balances; value: number }[];
   customersOwed?: { id: number; name: string; balances: Balances; value: number }[];
@@ -121,7 +122,7 @@ export function Dashboard() {
                     text: t("How many dinars you get for one dollar, so dinar payments are counted correctly."),
                   },
                   {
-                    done: (d.cashBase ?? 0) !== 0,
+                    done: d.cashStarted ?? (d.cashBase ?? 0) !== 0,
                     to: '/cash',
                     title: t("Enter the money you have now"),
                     text: t("Open each cash box under Cash & bank and enter its starting balance. Add FIB, FastPay or bank accounts in Settings."),

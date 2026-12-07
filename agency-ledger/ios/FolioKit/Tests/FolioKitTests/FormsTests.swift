@@ -237,7 +237,7 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(doc.title == "INVOICE")
         #expect(doc.meta == ["No. B-12", "Date 1 Dec 2026"])
         #expect(doc.agencyName == "Zagros Travel")
-        #expect(doc.agencyLines.first == "Gulan Street, Erbil")
+        #expect(doc.agencyLines.first == "\u{2068}Gulan Street, Erbil\u{2069}") // isolated, for Kurdish pages
         #expect(doc.party?.name == "Hawre")
         guard case let .table(table) = doc.blocks.first else { Issue.record("no table"); return }
         #expect(table.rows[0].cells == ["Flight — EBL → IST", "$450.00"])

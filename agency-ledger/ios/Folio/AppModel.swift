@@ -51,6 +51,19 @@ final class AppModel {
     private(set) var sync: SyncMonitor
 
     /// Whether this server can send notifications at all (it has an Apple key).
+    /// The agency's logo for PDFs, kept for the version it was fetched at.
+    private var logo: (version: String, image: UIImage)?
+
+    /// The agency's logo for invoices, receipts and statements, or nil when it
+    /// has none or it can't be had (the PDF is then made without it).
+    func agencyLogo() async -> UIImage? {
+        guard let version = me?.company.logoVersion else { return nil }
+        if let logo, logo.version == version { return logo.image }
+        guard let data = try? await client.companyLogo(version: version), let image = UIImage(data: data) else { return nil }
+        logo = (version, image)
+        return image
+    }
+
     private(set) var serverSendsPush = false
     /// This person wants notifications on this phone.
     var pushWanted: Bool {
@@ -226,6 +239,7 @@ final class AppModel {
         phase = .signedOut
         tab = .home
         bookingsPath = []
+        logo = nil
     }
 
     /// What to do about an error: some change the whole app (signed out,

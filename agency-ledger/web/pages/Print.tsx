@@ -11,10 +11,12 @@ import { StatementTable } from './Parties.tsx';
 import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
 import { Fold } from '../components/brand.tsx';
+import { useAgencyLogo } from '../lib/logo.ts';
 
 function PrintFrame({ title, docTitle, meta, children }: { title: string; docTitle: string; meta: ReactNode; children: ReactNode }) {
   const { me } = useSession();
   const c = me.company;
+  const logo = useAgencyLogo();
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -47,9 +49,11 @@ function PrintFrame({ title, docTitle, meta, children }: { title: string; docTit
         <Fold />
         <header className="print-head">
           <div>
+            {logo && <img className="print-logo" src={logo} alt="" />}
             <div className="print-agency">{c.name}</div>
             <div className="print-sub">
-              {[c.address, c.city].filter(Boolean).join(', ')}
+              {/* bdi: an English address keeps its order on a Kurdish page ("100 Meter Street"). */}
+              {(c.address || c.city) && <bdi>{[c.address, c.city].filter(Boolean).join(', ')}</bdi>}
               {(c.address || c.city) && <br />}
               {[ltr(c.phone), ltr(c.email)].filter(Boolean).join(' · ')}
             </div>

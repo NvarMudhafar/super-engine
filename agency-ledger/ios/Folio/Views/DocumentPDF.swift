@@ -11,16 +11,19 @@ import UIKit
 enum DocumentPDF {
     static let page = CGSize(width: 595, height: 842) // A4 in points
     static let margin: CGFloat = 40
+    /// The agency's logo, at most this tall and 160 wide, as the website prints it.
+    static let logoHeight: CGFloat = 48
 
-    /// Writes the PDF to a temporary file and returns where.
-    static func render(_ doc: PrintedDocument) throws -> URL {
+    /// Writes the PDF to a temporary file and returns where. `logo` is the
+    /// agency's own, drawn above its name on the first page.
+    static func render(_ doc: PrintedDocument, logo: UIImage? = nil) throws -> URL {
         let name = doc.fileName.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).pdf")
         var box = CGRect(origin: .zero, size: page)
         guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { throw CocoaError(.fileWriteUnknown) }
-        let pages = paginate(doc)
+        let pages = paginate(doc, logo: logo != nil)
         for (i, items) in pages.enumerated() {
-            let view = DocumentPageView(doc: doc, items: items, first: i == 0, pageNumber: pages.count > 1 ? (i + 1, pages.count) : nil)
+            let view = DocumentPageView(doc: doc, logo: logo, items: items, first: i == 0, pageNumber: pages.count > 1 ? (i + 1, pages.count) : nil)
                 .frame(width: page.width, height: page.height)
                 .environment(\.layoutDirection, doc.language.isRightToLeft ? .rightToLeft : .leftToRight)
                 .environment(\.colorScheme, .light)
@@ -66,8 +69,8 @@ enum DocumentPDF {
         }
     }
 
-    static func paginate(_ doc: PrintedDocument) -> [[Item]] {
-        let header: CGFloat = 150, laterHeader: CGFloat = 40, foot: CGFloat = 40
+    static func paginate(_ doc: PrintedDocument, logo: Bool = false) -> [[Item]] {
+        let header: CGFloat = logo ? 150 + Self.logoHeight + 10 : 150, laterHeader: CGFloat = 40, foot: CGFloat = 40
         var pages: [[Item]] = [[]]
         var room = page.height - 2 * margin - header - foot
         func place(_ item: Item, repeating columns: [PrintedDocument.Column]? = nil) {
@@ -101,6 +104,7 @@ enum DocumentPDF {
 /// One A4 page.
 struct DocumentPageView: View {
     let doc: PrintedDocument
+    var logo: UIImage? = nil
     let items: [DocumentPDF.Item]
     let first: Bool
     let pageNumber: (Int, Int)?
@@ -132,6 +136,13 @@ struct DocumentPageView: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
+                if let logo {
+                    Image(uiImage: logo)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 160, maxHeight: DocumentPDF.logoHeight, alignment: .leading)
+                        .padding(.bottom, 6)
+                }
                 Text(doc.agencyName).font(.folio(20, .bold, lang)).foregroundStyle(ink)
                 ForEach(doc.agencyLines, id: \.self) { Text($0).font(.folio(10, .regular, lang)).foregroundStyle(muted) }
             }
@@ -289,7 +300,8 @@ struct ShareDocumentButton: View {
         defer { busy = false }
         do {
             let doc = try await make()
-            file = SharedFile(url: try DocumentPDF.render(doc))
+            let logo = await model.agencyLogo()
+            file = SharedFile(url: try DocumentPDF.render(doc, logo: logo))
         } catch {
             self.error = model.handle(error) ?? model.t("Something went wrong on our side. Please try again.")
         }

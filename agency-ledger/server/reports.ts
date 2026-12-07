@@ -260,6 +260,9 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
       baseValue: a.baseValue,
     })),
     cashBase,
+    // "Enter the money you have now" is done once any starting balance has been
+    // entered for a cash box, bank or wallet, even zero (which posts nothing).
+    cashStarted: cashBase !== 0 || !!sql.get(`SELECT 1 FROM audit_log WHERE company_id = ? AND action = 'account.opening' LIMIT 1`, companyId),
     salesByService: byService,
     topDebtors,
     customersOwed,

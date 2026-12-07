@@ -7,3 +7,7 @@ export function dirname(path: string): string {
 export function getConnInfo() {
   return { remote: { address: 'this-browser' } };
 }
+/** server/push.ts reads the Apple key file only when push is set up, which it never is in the demo. */
+export function readFileSync(_path: string, _enc?: unknown): string {
+  throw new Error('No files in the in-browser demo.');
+}

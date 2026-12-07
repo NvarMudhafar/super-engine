@@ -467,3 +467,23 @@ test('a refund can leave money with the agency: the supplier gives back more tha
   assert.equal(after.refundsKept, 0);
   assert.equal(after.grossProfit.base, 0);
 });
+
+test('a starting balance can be zero: nothing is posted, but it is recorded', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  const s = await seed(c);
+  const before = (await c.ok('GET', '/api/dashboard')) as { cashStarted: boolean };
+  assert.equal(before.cashStarted, false);
+
+  assert.equal((await c.ok('POST', `/api/accounts/${s.usdCash}/opening`, { date: '2026-11-01', amount: 0 })).entryId, null);
+  assert.equal((await c.ok('POST', `/api/parties/${s.customer}/opening`, { date: '2026-11-01', currency: 'USD', amount: 0 })).entryId, null);
+
+  assert.equal(sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM journal_entries WHERE kind = 'opening'`)!.n, 0);
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.customer}`)).balances, {});
+  const actions = (await c.ok('GET', '/api/audit')).rows.map((r: { action: string; detail: string }) => `${r.action} ${r.detail}`);
+  assert.ok(actions.some((a: string) => a.startsWith('account.opening ') && a.endsWith(': 0 USD')), actions.join('\n'));
+  assert.ok(actions.includes('party.opening Ahmed Karim: 0 USD'), actions.join('\n'));
+  // The "Enter the money you have now" setup step counts it as done.
+  assert.equal(((await c.ok('GET', '/api/dashboard')) as { cashStarted: boolean }).cashStarted, true);
+  assertLedgerBalanced(sql);
+});

@@ -632,7 +632,8 @@ export function OpeningBalanceForm({
       title={t('Starting balance · {name}', { name: accountName(target.name) })}
       onClose={onClose}
       onSubmit={async () => {
-        if (!amount) throw new Error(t("Enter an amount."));
+        // Zero is a real answer ("it started empty"); only a blank field is missing.
+        if (amount == null) throw new Error(t("Enter an amount."));
         const signed = direction === 'owed' ? amount : -amount;
         if (target.kind === 'account') await post(`/accounts/${target.id}/opening`, { date, amount: signed });
         else await post(`/parties/${target.id}/opening`, { date, currency, amount: signed });

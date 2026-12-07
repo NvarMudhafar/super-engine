@@ -39,6 +39,15 @@ extension APIClient {
         try await send("POST", "/me/password", body: Body(newPassword: new, currentPassword: current), as: Ignored.self)
     }
 
+    /// The agency's logo (PNG, JPEG or WebP bytes), or nil when it has none.
+    /// Pass `company.logoVersion`: each version is its own cached answer, so a
+    /// PDF made offline still has the logo.
+    public func companyLogo(version: String) async throws -> Data? {
+        struct Answer: Decodable { let logo: String? }
+        let answer = try await get("/company/logo", query: ["v": version], as: Answer.self)
+        return answer.logo.flatMap(Documents.imageData(fromDataURL:))
+    }
+
     public func devices() async throws -> [Device] {
         struct Answer: Decodable { let devices: [Device] }
         return try await get("/me/devices", as: Answer.self).devices

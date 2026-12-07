@@ -144,11 +144,18 @@ export const partyInput = z.object({
 
 export const partyUpdate = partyInput.omit({ kind: true }).partial().extend({ archived: z.boolean().optional() });
 
+/** A data: URL; server/logo.ts checks what's inside. */
+export const logoInput = z.object({ logo: z.string().max(500_000) });
+
 export const openingInput = z.object({
   date: isoDate,
   currency: currency.optional(),
-  /** Signed. For customers positive means they owe you; for suppliers, that you owe them; for money accounts, money held. */
-  amount: z.number().int().min(-1e13).max(1e13).refine((n) => n !== 0, 'cannot be zero'),
+  /**
+   * Signed. For customers positive means they owe you; for suppliers, that you
+   * owe them; for money accounts, money held. Zero is allowed: "it started
+   * empty" is a real answer, recorded without touching the books.
+   */
+  amount: z.number().int().min(-1e13).max(1e13),
 });
 
 /* ------------------------------------------------------------- journal */

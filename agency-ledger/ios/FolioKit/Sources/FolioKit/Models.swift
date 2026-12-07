@@ -43,6 +43,8 @@ public struct Company: Decodable, Sendable {
     public let city: String?
     /// Printed under every invoice (bank details, terms).
     public let invoiceNote: String?
+    /// When the agency's logo last changed; nil when it has none (APIClient.companyLogo).
+    public let logoVersion: String?
     public let plan: String
 
     public var isPro: Bool { plan == "pro" }

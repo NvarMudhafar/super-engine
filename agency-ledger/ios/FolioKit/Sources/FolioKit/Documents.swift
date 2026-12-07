@@ -71,7 +71,8 @@ public enum Documents {
     static func agency(_ c: Company) -> (String, [String]) {
         var lines: [String] = []
         let place = [c.address, c.city].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ")
-        if !place.isEmpty { lines.append(place) }
+        // Isolated, so an English address keeps its order in a Kurdish document.
+        if !place.isEmpty { lines.append("\u{2068}\(place)\u{2069}") }
         let contact = [c.phone, c.email].compactMap { $0?.isEmpty == false ? ltr($0!) : nil }.joined(separator: " · ")
         if !contact.isEmpty { lines.append(contact) }
         return (c.name, lines)
@@ -79,6 +80,14 @@ public enum Documents {
 
     /// Phone numbers and emails stay left to right inside Kurdish text.
     static func ltr(_ s: String) -> String { "\u{2066}\(s)\u{2069}" }
+
+    /// The picture inside a `data:image/…;base64,…` URL, as the server stores
+    /// the agency's logo. Nil for anything else.
+    public static func imageData(fromDataURL url: String) -> Data? {
+        guard url.hasPrefix("data:image/"), let comma = url.firstIndex(of: ","),
+              url[..<comma].hasSuffix(";base64") else { return nil }
+        return Data(base64Encoded: String(url[url.index(after: comma)...]))
+    }
 
     // MARK: Invoice
 

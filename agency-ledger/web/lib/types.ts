@@ -20,6 +20,8 @@ export interface Company {
   address: string | null;
   city: string | null;
   invoiceNote: string | null;
+  /** When the logo last changed; null when there is none (web/lib/logo.ts). */
+  logoVersion: string | null;
   ratesUpdatedAt: string | null;
   createdAt: string;
   plan: Plan;

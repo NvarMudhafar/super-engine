@@ -998,4 +998,20 @@ export const CKB: Record<string, string> = {
   "Terms of Service": "مەرجەکانی بەکارهێنان",
   "Privacy Policy": "سیاسەتی پاراستنی زانیاری",
   "By creating an account you agree to the {terms} and the {privacy}.": "بە دروستکردنی هەژمار، ڕازی دەبیت بە {terms} و {privacy}.",
+
+  // Agency logo
+  "Your logo": "لۆگۆکەت",
+  "No logo yet": "هێشتا لۆگۆ نییە",
+  "Upload logo": "بارکردنی لۆگۆ",
+  "Change logo": "گۆڕینی لۆگۆ",
+  "Remove": "لابردن",
+  "Logo saved": "لۆگۆکە پاشەکەوت کرا",
+  "Logo removed": "لۆگۆکە لابرا",
+  "Printed at the top of your invoices, receipts and statements. A wide logo on a white or clear background looks best.": "لە سەرەوەی فاتورە، وەسڵ و کەشف حسابەکانت چاپ دەکرێت. لۆگۆیەکی پان لەسەر باکگراوندی سپی یان ڕوون باشترین دەردەکەوێت.",
+  "Choose a picture file (PNG or JPEG).": "فایلێکی وێنە هەڵبژێرە (PNG یان JPEG).",
+  "Could not read this picture. Try a PNG or JPEG.": "نەتوانرا ئەم وێنەیە بخوێنرێتەوە. PNG یان JPEG تاقی بکەرەوە.",
+  "This picture is too detailed. Try a simpler logo, PNG or JPEG.": "ئەم وێنەیە وردەکاری زۆری تێدایە. لۆگۆیەکی سادەتر تاقی بکەرەوە، PNG یان JPEG.",
+  "The logo must be a PNG, JPEG or WebP picture.": "لۆگۆکە دەبێت وێنەیەکی PNG، JPEG یان WebP بێت.",
+  "The logo is too large. Use a picture under 300 KB.": "لۆگۆکە زۆر گەورەیە. وێنەیەکی کەمتر لە 300 KB بەکاربهێنە.",
+  "The logo picture is empty.": "وێنەی لۆگۆکە بەتاڵە.",
 };

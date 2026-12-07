@@ -9,6 +9,7 @@ import { Badge, Card, ErrorNote, Field, FormModal, Icon, Loading, Page } from '.
 import { accountName } from '../lib/labels.ts';
 import { t } from '../lib/i18n.tsx';
 import { ExportSettings } from './Export.tsx';
+import { shrinkLogo, useAgencyLogo } from '../lib/logo.ts';
 
 type Tab = 'company' | 'rates' | 'accounts' | 'users' | 'activity' | 'export' | 'me';
 
@@ -104,7 +105,9 @@ function CompanySettings() {
     toast(t("Company details saved"));
   });
   return (
-    <form onSubmit={save.submit} className="stack" style={{ maxWidth: 760 }}>
+    <div className="stack" style={{ maxWidth: 760 }}>
+    <LogoSettings />
+    <form onSubmit={save.submit} className="stack">
       <Card title={t("Details on your invoices and statements")}>
         <div className="form-grid">
           <Field label={t("Company name")} className="full" htmlFor="c-name">
@@ -162,6 +165,76 @@ function CompanySettings() {
       </Card>
       <SaveBar busy={save.busy} error={save.error} />
     </form>
+    </div>
+  );
+}
+
+/** The agency's logo: uploaded at once (no Save), shrunk in the browser first. */
+function LogoSettings() {
+  const { me, reload } = useSession();
+  const toast = useToast();
+  const logo = useAgencyLogo();
+  const has = me.company.logoVersion != null;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await fn();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const upload = (file: File | undefined) =>
+    file &&
+    run(async () => {
+      await put('/company/logo', { logo: await shrinkLogo(file) });
+      await reload();
+      toast(t("Logo saved"));
+    });
+  const remove = () =>
+    run(async () => {
+      await del('/company/logo');
+      await reload();
+      toast(t("Logo removed"));
+    });
+  return (
+    <Card title={t("Your logo")}>
+      <div className="logo-setting">
+        <div className="logo-preview" aria-live="polite">
+          {logo ? <img src={logo} alt={t("Your logo")} /> : <span className="faint small">{has ? t("Loading…") : t("No logo yet")}</span>}
+        </div>
+        <div className="stack" style={{ gap: 10 }}>
+          <p className="muted" style={{ margin: 0 }}>
+            {t("Printed at the top of your invoices, receipts and statements. A wide logo on a white or clear background looks best.")}
+          </p>
+          <div className="row">
+            <label className={`btn ${busy ? 'disabled' : ''}`}>
+              <Icon name="plus" size={16} /> {has ? t("Change logo") : t("Upload logo")}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                disabled={busy}
+                onChange={(e) => {
+                  upload(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {has && (
+              <button type="button" className="btn ghost" onClick={remove} disabled={busy}>
+                {t("Remove")}
+              </button>
+            )}
+          </div>
+          <ErrorNote error={error} />
+        </div>
+      </div>
+    </Card>
   );
 }
 
