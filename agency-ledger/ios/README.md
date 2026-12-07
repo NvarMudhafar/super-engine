@@ -63,6 +63,28 @@ generated and not committed, so change `project.yml` and run `xcodegen` again.
 In Xcode, pick your team under **Signing & Capabilities** (or put your team ID
 in `DEVELOPMENT_TEAM` in `project.yml`), choose an iPhone simulator, and press Run.
 
+### On your own iPhone
+
+A free Apple ID is enough. Without the paid Apple Developer Program the app
+stops opening after 7 days (press Run again to renew it), and there are no
+notifications.
+
+1. In Xcode, **Settings → Accounts → +**, and sign in with your Apple ID.
+2. Plug the iPhone in with a cable, unlock it and tap **Trust**.
+3. Click **Folio** at the top of the file list, then the **Folio** target →
+   **Signing & Capabilities** → **Team**: your name (Personal Team). If Xcode
+   says the bundle identifier isn't available, change `iq.folio.app` to
+   something of your own, such as `iq.folio.app.yourname`.
+4. In the bar at the top of the window, pick your iPhone as the destination and
+   press **Run** (▶ or ⌘R). The first time, the iPhone asks you to turn on
+   **Developer Mode** (Settings → Privacy & Security → Developer Mode, then it
+   restarts); press Run again afterwards.
+5. If the iPhone says **Untrusted Developer**: Settings → General → **VPN &
+   Device Management** → your Apple ID → **Trust**.
+
+The app opens on the live server (`FolioServerURL`); sign in with your Folio
+account.
+
 **Against your own computer:** start the server and load the demo agency from
 `agency-ledger`:
 

@@ -41,13 +41,18 @@ targets:
       - path: Folio
     dependencies:
       - package: FolioKit
-    # Push notifications. Xcode switches this to "production" when it signs a
-    # build for TestFlight or the App Store.
-    entitlements:
-      path: Folio/Folio.entitlements
-      properties:
-        aps-environment: development
     settings:
+      # Push notifications only in Release, the configuration TestFlight and
+      # App Store builds use (Xcode switches aps-environment to "production"
+      # when it signs them). Run from Xcode (Debug) asks for no entitlements, so
+      # a free Apple ID can install it on a phone; push needs the paid Apple
+      # Developer Program anyway. To try notifications from Xcode, set the Run
+      # action's Build Configuration to Release (Product → Scheme → Edit Scheme).
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: ""
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Folio/Folio.entitlements
       base:
         PRODUCT_BUNDLE_IDENTIFIER: iq.folio.app
         PRODUCT_NAME: Folio
