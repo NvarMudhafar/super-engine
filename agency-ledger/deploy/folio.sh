@@ -70,6 +70,9 @@ cmd_status() {
   say "App        $(systemctl is-active folio 2>/dev/null || true), version $(basename "$(readlink -f "$CURRENT" 2>/dev/null || echo none)")"
   if healthy; then say "           answering on this server"; else say "           NOT ANSWERING: see sudo folio logs"; fi
   say "Address    https://$(sed -n 's/^DOMAIN=//p' "$DEPLOY_ENV" 2>/dev/null)"
+  local site
+  site=$(sed -n 's/^SITE=//p' "$DEPLOY_ENV" 2>/dev/null)
+  [ -z "$site" ] || say "Home page  https://$site"
   last=$(newest_local)
   if [ -n "$last" ]; then say "Backups    newest here: $(basename "$last") ($(du -h "$last" | cut -f1))"; else say "Backups    none yet"; fi
   local ran
@@ -295,6 +298,65 @@ cmd_offsite() {
   say "Next: sudo folio backup, then sudo folio restore-drill"
 }
 
+# Caddy's settings for the home page: SITE and www.SITE (sent on to SITE),
+# served as files from the current release's site/ folder, so each update
+# publishes the page too.
+site_caddy() {
+  local site=$1 dir=$2
+  cat <<CADDY
+# Written by \`folio site $site\`: Folio's home page, from $dir.
+www.$site {
+	redir https://$site{uri} permanent
+}
+
+$site {
+	encode zstd gzip
+	root * $dir
+	header {
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+	@assets path /fonts/* /og.png /favicon.svg /apple-touch-icon.png
+	header @assets Cache-Control "public, max-age=604800"
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}
+CADDY
+}
+
+# folio site DOMAIN: serve the home page at DOMAIN and www.DOMAIN.
+cmd_site() {
+  need_root site
+  local site=${1:-} conf=/etc/caddy/folio-site.caddy main=/etc/caddy/Caddyfile backup
+  site=${site#https://}; site=${site#http://}; site=${site%/}; site=${site#www.}
+  [ -n "$site" ] || die "usage: sudo folio site folioiraq.com   (the home page at that address and at www.)"
+  [[ $site =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || die "that doesn't look like a domain: $site"
+  [ "$site" != "$(sed -n 's/^DOMAIN=//p' "$DEPLOY_ENV")" ] || die "$site is the app's own address; give the home page's, e.g. folioiraq.com"
+  [ -f "$CURRENT/agency-ledger/site/index.html" ] || die "this version has no home page yet: run sudo folio update first"
+  backup=$(mktemp)
+  cp -a "$main" "$backup"
+  site_caddy "$site" "$CURRENT/agency-ledger/site" >"$conf"
+  grep -qxF "import $conf" "$main" || printf '\nimport %s\n' "$conf" >>"$main"
+  if ! caddy validate --config "$main" --adapter caddyfile >/dev/null 2>&1; then
+    cp -a "$backup" "$main"
+    rm -f "$conf" "$backup"
+    die "Caddy did not accept the settings; nothing changed"
+  fi
+  rm -f "$backup"
+  systemctl reload caddy
+  sed -i '/^SITE=/d' "$DEPLOY_ENV"
+  echo "SITE=$site" >>"$DEPLOY_ENV"
+  say "The home page is on at https://$site (and www.$site sends people there)."
+  say "Its DNS must point here: A records for $site and www.$site to this server's address."
+  say "HTTPS starts by itself within a minute of that; until then the address won't open."
+}
+
 cmd_env() {
   need_root env
   "${EDITOR:-nano}" "$ENV_FILE"
@@ -317,6 +379,7 @@ folio rollback                go back to the version before
 folio make-admin EMAIL        give an account the Platform admin page
 folio offsite b2|s3 …         set up encrypted off-site backups (run it alone for details)
 folio env                     change settings (prices, payment details, sign-up…) and restart
+folio site DOMAIN             put the home page (site/) at DOMAIN and www.DOMAIN
 Run with sudo.
 EOF
 }
@@ -333,6 +396,7 @@ case ${1:-help} in
   make-admin) need_root make-admin; shift; as_app "${NODE[@]}" scripts/make-platform-admin.ts "$@" ;;
   offsite) shift; cmd_offsite "$@" ;;
   env) cmd_env ;;
+  site) shift; cmd_site "$@" ;;
   help|-h|--help) cmd_help ;;
   *) cmd_help; exit 1 ;;
 esac

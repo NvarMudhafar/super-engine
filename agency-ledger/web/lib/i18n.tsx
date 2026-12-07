@@ -23,6 +23,16 @@ export const LANGS: { key: Lang; label: string }[] = [
 const STORAGE_KEY = 'agency-ledger:lang';
 
 function initial(): Lang {
+  // A link that names the language (the Kurdish home page sends ?lang=ckb) wins, and is remembered.
+  const asked = DEMO ? null : new URLSearchParams(location.search).get('lang');
+  if (asked === 'en' || asked === 'ckb') {
+    try {
+      localStorage.setItem(STORAGE_KEY, asked);
+    } catch {
+      /* no storage */
+    }
+    return asked;
+  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'en' || saved === 'ckb') return saved;

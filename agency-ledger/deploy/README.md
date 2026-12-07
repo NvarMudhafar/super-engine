@@ -159,7 +159,8 @@ Fetches the newest code and builds it while the current version keeps
 running, backs up, then switches. If the new version doesn't start, it
 switches back by itself. `sudo folio rollback` goes back one version by hand.
 
-Other commands: `sudo folio logs`, `sudo folio backups`, `sudo folio help`.
+Other commands: `sudo folio logs`, `sudo folio backups`, `sudo folio site`
+(below), `sudo folio help`.
 
 Once a month, install the server's own updates (security updates already
 install by themselves every night):
@@ -167,6 +168,26 @@ install by themselves every night):
 ```bash
 sudo apt update && sudo apt upgrade
 ```
+
+## The home page (optional)
+
+The public home page, `site/` in the code (made by `npm run site`), can live
+on the same server at the bare domain, while the app stays on its own
+address. For `folioiraq.com` with the app at `app.folioiraq.com`:
+
+1. At the domain's DNS (Namecheap: Domain List → Manage → Advanced DNS),
+   remove the parking-page records for `@` and `www`, and add two
+   **A records**, `@` and `www`, both to the server's IP address.
+2. On the server:
+
+```bash
+sudo folio site folioiraq.com
+```
+
+Caddy gets the HTTPS certificates by itself once the DNS answers, usually
+within minutes. `www.folioiraq.com` sends people on to `folioiraq.com`. The
+page is served straight from the current version, so every
+`sudo folio update` publishes changes to it too.
 
 ## When something goes wrong
 

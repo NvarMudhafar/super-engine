@@ -22,7 +22,8 @@
     "backup": "node --disable-warning=ExperimentalWarning scripts/backup.ts",
     "check-backup": "node --disable-warning=ExperimentalWarning scripts/check-backup.ts",
     "ios:strings": "node --disable-warning=ExperimentalWarning scripts/export-ios-strings.ts",
-    "legal": "node --disable-warning=ExperimentalWarning scripts/legal-pages.ts"
+    "legal": "node --disable-warning=ExperimentalWarning scripts/legal-pages.ts",
+    "site": "node --disable-warning=ExperimentalWarning scripts/site.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
