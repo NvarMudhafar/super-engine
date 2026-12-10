@@ -1,8 +1,8 @@
 import FolioKit
 import SwiftUI
 
-/// Cash boxes and accounts, paying suppliers and expenses, and the latest
-/// money in and out. For owners and accountants.
+/// The profit report, cash boxes and accounts, paying suppliers and
+/// expenses, and the latest money in and out. For owners and accountants.
 struct MoneyView: View {
     enum Sheet: Identifiable {
         case supplier, expense
@@ -14,6 +14,7 @@ struct MoneyView: View {
     @State private var recent: Fetched<VoucherList>?
     @State private var error: String?
     @State private var sheet: Sheet?
+    @State private var showReport = false
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,15 @@ struct MoneyView: View {
                         }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
+                    }
+                }
+
+                if model.can("finance.view") {
+                    Section {
+                        NavigationLink { ReportsView() } label: {
+                            Label(model.t("Profit report"), systemImage: "chart.bar")
+                                .font(.folio(15, .semibold, model.language))
+                        }
                     }
                 }
 
@@ -56,6 +66,8 @@ struct MoneyView: View {
             }
             .navigationTitle(model.t("Money"))
             .navigationDestination(for: VoucherRow.self) { VoucherDetailView(voucher: $0) }
+            .navigationDestination(isPresented: $showReport) { ReportsView() }
+            .onAppear { if model.shot == "report" { showReport = true } }
             .refreshable { await load() }
             .task(id: model.dataVersion) { await load() }
             .sheet(item: $sheet) { which in

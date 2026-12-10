@@ -3,14 +3,15 @@ import SwiftUI
 
 /// The day at a glance, top to bottom:
 /// 1. the agency and today's date;
-/// 2. the everyday actions: New booking, then Customer paid, Pay supplier and
-///    Expense, each only for those whose role allows it;
+/// 2. the everyday actions: New booking, then Customer paid and Pay
+///    supplier, each only for those whose role allows it;
 /// 3. the month's figures;
 /// 4. the customers who owe the most, each with a WhatsApp reminder;
-/// 5. the profit report and the latest bookings.
+/// 5. the latest bookings.
+/// The profit report lives on the Money tab.
 struct HomeView: View {
     enum Sheet: Identifiable {
-        case booking, customerPaid, paySupplier, expense
+        case booking, customerPaid, paySupplier
         var id: Self { self }
     }
 
@@ -21,7 +22,6 @@ struct HomeView: View {
     @State private var data: Fetched<Dashboard>?
     @State private var error: String?
     @State private var sheet: Sheet?
-    @State private var showReport = false
 
     var body: some View {
         NavigationStack {
@@ -38,7 +38,6 @@ struct HomeView: View {
                         if let home = data?.value {
                             tiles(home)
                             debtors(home)
-                            if me.seesFinance { reportLink }
                             recent(home)
                         } else if error == nil {
                             skeleton
@@ -51,17 +50,14 @@ struct HomeView: View {
             .navigationTitle(model.t("Home"))
             .navigationDestination(for: Int.self) { BookingDetailView(id: $0) }
             .navigationDestination(for: CustomerRoute.self) { PartyDetailView(id: $0.id) }
-            .navigationDestination(isPresented: $showReport) { ReportsView() }
             .sheet(item: $sheet) { which in
                 switch which {
                 case .booking: BookingFormView(editing: nil) { id in model.open(bookingId: id) }
                 case .customerPaid: PaymentView(kind: .customerPaid)
                 case .paySupplier: PaymentView(kind: .paySupplier)
-                case .expense: ExpenseView()
                 }
             }
             .sensoryFeedback(.impact(weight: .light), trigger: sheet) { _, new in new != nil }
-            .onAppear { if model.shot == "report" { showReport = true } }
             .refreshable { await load() }
             .task(id: model.dataVersion) { await load() }
         }
@@ -80,10 +76,7 @@ struct HomeView: View {
     private var moneyActions: [QuickAction] {
         var list: [QuickAction] = []
         if model.can("receipts.write") { list.append(QuickAction(sheet: .customerPaid, title: "Customer paid", icon: "tray.and.arrow.down")) }
-        if model.can("cash.write") {
-            list.append(QuickAction(sheet: .paySupplier, title: "Pay supplier", icon: "tray.and.arrow.up"))
-            list.append(QuickAction(sheet: .expense, title: "Expense", icon: "cart"))
-        }
+        if model.can("cash.write") { list.append(QuickAction(sheet: .paySupplier, title: "Pay supplier", icon: "tray.and.arrow.up")) }
         return list
     }
 
@@ -169,24 +162,7 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Report and recent bookings
-
-    private var reportLink: some View {
-        NavigationLink {
-            ReportsView()
-        } label: {
-            HStack {
-                Label(model.t("Profit report"), systemImage: "chart.bar")
-                    .font(.folio(15, .semibold, model.language))
-                Spacer()
-                Image(systemName: "chevron.forward").imageScale(.small).foregroundStyle(Folio.muted)
-            }
-            .padding(14)
-            .background(Folio.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Folio.border, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
+    // MARK: Recent bookings
 
     @ViewBuilder
     private func recent(_ home: Dashboard) -> some View {

@@ -233,7 +233,7 @@ final class AppModel {
             tab = .bookings
             if let id = env["FOLIO_SHOT_BOOKING"].flatMap(Int.init) { bookingsPath = [id] }
         case "people": tab = .people
-        case "money": tab = .money
+        case "money", "report": tab = .money
         case "settings": tab = .settings
         default: tab = .home
         }
