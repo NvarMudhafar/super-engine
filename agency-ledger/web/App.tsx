@@ -6,7 +6,7 @@ import { Link, match, navigate, useLocation } from './lib/router.tsx';
 import { SessionProvider, ToastProvider, useSession } from './lib/session.tsx';
 import type { Me } from './lib/types.ts';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, OFFICE, SAMPLE, SESSION_EVENT, demoHooks } from './lib/env.ts';
-import { Icon, LanguageSwitch } from './components/ui.tsx';
+import { Icon, LanguageSwitch, ThemeSwitch } from './components/ui.tsx';
 import { LegalLinks, Logo, PRODUCT } from './components/brand.tsx';
 import { AuthScreen, ChoosePasswordScreen } from './pages/Auth.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
@@ -192,7 +192,10 @@ function Shell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="sidebar-foot">
-          <LanguageSwitch />
+          <div className="foot-switches">
+            <LanguageSwitch />
+            <ThemeSwitch />
+          </div>
           <div className="user-chip">
             <div className="avatar" aria-hidden="true">
               {initials}

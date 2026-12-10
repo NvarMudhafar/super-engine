@@ -1036,4 +1036,10 @@ export const CKB: Record<string, string> = {
 
   // Booking page actions
   "WhatsApp": "واتسئاپ",
+
+  // Light and dark
+  "Appearance": "ڕووکار",
+  "Automatic": "خۆکار",
+  "Light": "ڕووناک",
+  "Dark": "تاریک",
 };

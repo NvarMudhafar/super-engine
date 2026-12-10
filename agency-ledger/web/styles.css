@@ -1817,6 +1817,32 @@ label.btn.disabled {
   display: flex;
   margin-bottom: 10px;
 }
+/* Language and light/dark side by side at the foot of the menu. */
+.foot-switches {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.foot-switches .lang-switch {
+  flex: 1;
+}
+.theme-switch {
+  flex: none;
+}
+.theme-switch button {
+  display: inline-grid;
+  place-items: center;
+  padding: 5px 8px;
+}
+.theme-switch.compact button {
+  padding: 3px 6px;
+}
+/* On the sign-in page, beside the language switch. */
+.auth-lang {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 .sidebar-foot .lang-switch button {
   flex: 1;
 }

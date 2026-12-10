@@ -1041,4 +1041,10 @@ export const AR: Record<string, string> = {
 
   // Booking page actions
   "WhatsApp": "واتساب",
+
+  // Light and dark
+  "Appearance": "المظهر",
+  "Automatic": "تلقائي",
+  "Light": "فاتح",
+  "Dark": "داكن",
 };

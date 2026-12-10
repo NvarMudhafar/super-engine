@@ -26,6 +26,8 @@ struct FolioApp: App {
                 // day-first dates in English.
                 .environment(\.locale, Locale(identifier: Self.locale(delegate.model.language)))
                 .tint(Folio.actionText)
+                // Settings → Appearance: the phone's setting, or always light or dark.
+                .preferredColorScheme(delegate.model.appearance.colorScheme)
                 .task { await delegate.model.start() }
         }
         .onChange(of: scenePhase) { _, phase in

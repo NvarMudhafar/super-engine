@@ -51,6 +51,11 @@ final class AppModel {
     private(set) var sync: SyncMonitor
 
     /// Whether this server can send notifications at all (it has an Apple key).
+    /// Light or dark by hand, or follow the phone (Settings → Appearance).
+    var appearance: Appearance {
+        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: Keys.appearance) }
+    }
+
     /// The agency's logo for PDFs, kept for the version it was fetched at.
     private var logo: (version: String, image: UIImage)?
 
@@ -82,6 +87,7 @@ final class AppModel {
     let shot: String?
 
     private enum Keys {
+        static let appearance = "folio.appearance"
         static let language = "folio.language"
         static let server = "folio.server"
         static let push = "folio.push"
@@ -112,6 +118,7 @@ final class AppModel {
         client = api
         sync = SyncMonitor(client: api)
         pushWanted = defaults.bool(forKey: Keys.push)
+        appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
         let lock = shot == nil && defaults.bool(forKey: Keys.lock)
         lockWanted = lock
         // Locked from the start when the app opens fresh.
@@ -361,5 +368,18 @@ final class AppModel {
         }
         let context = LAContext()
         lockWanted = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: t("Unlock Folio"))) == true
+    }
+}
+
+/// The app's colours: the phone's setting, or always light or always dark.
+enum Appearance: String, CaseIterable {
+    case system, light, dark
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
     }
 }

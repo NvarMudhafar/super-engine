@@ -22,6 +22,14 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                Section(model.t("Appearance")) {
+                    Picker("", selection: $model.appearance) {
+                        Text(model.t("Automatic")).tag(Appearance.system)
+                        Text(model.t("Light")).tag(Appearance.light)
+                        Text(model.t("Dark")).tag(Appearance.dark)
+                    }
+                    .pickerStyle(.segmented)
+                }
 
                 // Customers paying and refunds waiting: for whoever handles the money.
                 if model.serverSendsPush, model.can("finance.view") || model.can("cash.write") {

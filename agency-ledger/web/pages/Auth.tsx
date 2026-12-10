@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { get, post } from '../lib/api.ts';
-import { ErrorNote, Field, Icon, LanguageSwitch } from '../components/ui.tsx';
+import { ErrorNote, Field, Icon, LanguageSwitch, ThemeSwitch } from '../components/ui.tsx';
 import { DEMO, DEMO_ACCOUNTS, DEMO_PASSWORD, SAMPLE } from '../lib/env.ts';
 import { t, tn } from '../lib/i18n.tsx';
 import { Fold, LegalLink, LegalLinks, Logo, PRODUCT, tabTitle } from '../components/brand.tsx';
@@ -62,6 +62,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
       </div>
       <div className="auth-form">
         <div className="auth-lang">
+          <ThemeSwitch />
           <LanguageSwitch />
         </div>
         <div className="auth-card">
@@ -165,6 +166,7 @@ export function ChoosePasswordScreen({ name, onDone }: { name: string; onDone: (
   return (
     <div className="solo">
       <div className="auth-lang">
+        <ThemeSwitch />
         <LanguageSwitch />
       </div>
       <form onSubmit={submit} className="auth-card stack">

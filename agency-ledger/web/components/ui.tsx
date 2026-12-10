@@ -5,10 +5,15 @@ import { balancesText, money, parseMoney, plain, type Balances } from '../lib/fo
 import { Link } from '../lib/router.tsx';
 import { backArrow, LANGS, setLang, t, useLang } from '../lib/i18n.tsx';
 import { tabTitle } from './brand.tsx';
+import { setTheme, useTheme, type Theme } from '../lib/theme.ts';
+import { DEMO } from '../lib/env.ts';
 
 /* ------------------------------------------------------------------ icons */
 
 const PATHS: Record<string, string> = {
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8',
+  contrast: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 3v18',
   dashboard: 'M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z',
   ticket: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM9 5v14',
   users: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 19v-1a4 4 0 0 0-3-3.87M16 3.13a3.5 3.5 0 0 1 0 6.75',
@@ -481,6 +486,26 @@ export function rangePresets(today: string) {
     { key: 'year', label: t("This year"), from: `${y}-01-01`, to: today },
     { key: 'lastYear', label: t("Last year"), from: `${y - 1}-01-01`, to: `${y - 1}-12-31` },
   ];
+}
+
+/** Automatic (follow the device) / light / dark. The choice is kept in this browser. */
+export function ThemeSwitch({ compact, wide }: { compact?: boolean; wide?: boolean }) {
+  const theme = useTheme();
+  const options: { key: Theme; icon: string; label: string }[] = [
+    { key: 'auto', icon: 'contrast', label: t("Automatic") },
+    { key: 'light', icon: 'sun', label: t("Light") },
+    { key: 'dark', icon: 'moon', label: t("Dark") },
+  ];
+  if (DEMO) return null; // the host page decides there
+  return (
+    <div className={`segmented theme-switch ${compact ? 'compact' : ''} ${wide ? 'wide' : ''}`} role="radiogroup" aria-label={t("Appearance")}>
+      {options.map((o) => (
+        <button key={o.key} type="button" role="radio" aria-checked={theme === o.key} className={theme === o.key ? 'on' : ''} onClick={() => setTheme(o.key)} title={o.label} aria-label={o.label}>
+          <Icon name={o.icon} size={compact ? 14 : 16} />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** English / کوردی. The choice is kept in this browser. */
