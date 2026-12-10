@@ -1055,4 +1055,18 @@ export const AR: Record<string, string> = {
   "WhatsApp reminder": "تذكير بالواتساب",
   "Remind": "تذكير",
   "Opens WhatsApp with the message typed in": "يفتح واتساب والرسالة مكتوبة جاهزة",
+
+  // iPhone app: first start
+  "Skip": "تخطي",
+  "Next": "التالي",
+  "Get started": "ابدأ",
+  "Page {n} of {total}": "الصفحة {n} من {total}",
+  "Every ticket, every dinar, in balance.": "كل تذكرة، كل دينار، في مكانه.",
+  "The account book for travel agencies in Kurdistan and Iraq: the same books as the website, in your pocket.": "دفتر حسابات مكاتب السفر والسياحة في العراق: نفس حسابات الموقع، في جيبك.",
+  "Record a booking once": "سجّل الحجز مرة واحدة",
+  "Price, cost and profit as you type, in dollars or dinars: flights, hotels, visas and packages.": "السعر والكلفة والربح وأنت تكتب، بالدولار أو الدينار: تذاكر طيران، فنادق، فيزا وبكجات.",
+  "Know who owes you": "اعرف ديونك على الزبائن",
+  "See who owes what at a glance, and send a polite WhatsApp reminder in one tap.": "اعرف مَن عليه دين وكم بنظرة واحدة، وأرسل تذكيراً لطيفاً بالواتساب بلمسة واحدة.",
+  "Invoices and receipts, ready to send": "فواتير ووصولات جاهزة للإرسال",
+  "A4 PDFs with your logo, in Kurdish, Arabic or English, to share on WhatsApp in seconds.": "ملفات PDF بحجم A4 مع شعارك، بالعربية أو الكوردية أو الإنجليزية، تشاركها بالواتساب خلال ثوانٍ.",
 };

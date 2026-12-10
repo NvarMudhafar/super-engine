@@ -1050,4 +1050,18 @@ export const CKB: Record<string, string> = {
   "WhatsApp reminder": "بیرخستنەوە بە واتسئاپ",
   "Remind": "بیرخستنەوە",
   "Opens WhatsApp with the message typed in": "واتسئاپ دەکاتەوە و نامەکەی تێدا نووسراوە",
+
+  // iPhone app: first start
+  "Skip": "تێپەڕاندن",
+  "Next": "دواتر",
+  "Get started": "دەست پێبکە",
+  "Page {n} of {total}": "پەڕەی {n} لە {total}",
+  "Every ticket, every dinar, in balance.": "هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.",
+  "The account book for travel agencies in Kurdistan and Iraq: the same books as the website, in your pocket.": "دەفتەری حساباتی نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق: هەمان حساباتی ماڵپەڕەکە، لە گیرفانتدا.",
+  "Record a booking once": "حجزێک یەک جار تۆمار بکە",
+  "Price, cost and profit as you type, in dollars or dinars: flights, hotels, visas and packages.": "نرخ و تێچوو و قازانج لە کاتی نووسیندا، بە دۆلار یان دینار: بلیتی فڕۆکە، هۆتێل، ڤیزا و پاکێج.",
+  "Know who owes you": "بزانە کێ قەرزارتە",
+  "See who owes what at a glance, and send a polite WhatsApp reminder in one tap.": "بە یەک سەیرکردن ببینە کێ چەندی قەرزارتە، و بە یەک لێدان بیرخستنەوەیەکی ڕێزدارانە بە واتسئاپ بنێرە.",
+  "Invoices and receipts, ready to send": "فاتورە و وەسڵ، ئامادەی ناردن",
+  "A4 PDFs with your logo, in Kurdish, Arabic or English, to share on WhatsApp in seconds.": "فایلی PDF بە قەبارەی A4 و لۆگۆکەتەوە، بە کوردی، عەرەبی یان ئینگلیزی، بۆ ناردن بە واتسئاپ لە چەند چرکەیەکدا.",
 };

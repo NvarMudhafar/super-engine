@@ -49,6 +49,7 @@ shot() {
 }
 
 for lang in en ckb; do
+  shot "$lang" light onboarding 00-welcome
   shot "$lang" light signin     00-sign-in
   shot "$lang" light home       01-home
   shot "$lang" light bookings   02-bookings

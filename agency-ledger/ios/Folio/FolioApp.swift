@@ -52,7 +52,11 @@ struct RootView: View {
                     ProgressView()
                 }
             case .signedOut:
-                SignInView()
+                if model.onboarded {
+                    SignInView()
+                } else {
+                    OnboardingView()
+                }
             case let .choosePassword(me):
                 ChoosePasswordView(name: me.user.name)
             case .ready:

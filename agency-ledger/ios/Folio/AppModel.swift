@@ -112,6 +112,13 @@ final class AppModel {
         static let server = "folio.server"
         static let push = "folio.push"
         static let lock = "folio.lock"
+        static let onboarded = "folio.onboarded"
+    }
+
+    /// The introduction has been seen or skipped: it shows once, on the first
+    /// start, before signing in.
+    var onboarded: Bool {
+        didSet { if shot == nil { UserDefaults.standard.set(onboarded, forKey: Keys.onboarded) } }
     }
 
     init() {
@@ -137,6 +144,10 @@ final class AppModel {
         let api = Self.makeClient(address, screenshots: shot != nil)
         client = api
         sync = SyncMonitor(client: api)
+        // Someone already signed in (an update of the app) has no need of it.
+        let seen = defaults.bool(forKey: Keys.onboarded) || api.isSignedIn
+        if seen, shot == nil { defaults.set(true, forKey: Keys.onboarded) }
+        onboarded = shot.map { $0 != "onboarding" } ?? seen
         pushWanted = defaults.bool(forKey: Keys.push)
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
         let lock = shot == nil && defaults.bool(forKey: Keys.lock)
@@ -246,7 +257,7 @@ final class AppModel {
     /// "newbooking" and "report" when they see `shot`.
     private func openForScreenshot(_ shot: String) async {
         let env = ProcessInfo.processInfo.environment
-        guard shot != "signin", let email = env["FOLIO_SHOT_EMAIL"], let password = env["FOLIO_SHOT_PASSWORD"] else {
+        guard shot != "signin", shot != "onboarding", let email = env["FOLIO_SHOT_EMAIL"], let password = env["FOLIO_SHOT_PASSWORD"] else {
             phase = .signedOut
             return
         }

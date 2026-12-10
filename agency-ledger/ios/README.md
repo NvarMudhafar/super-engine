@@ -14,6 +14,7 @@ the phone shows on the website within about 15 seconds, and the other way round.
 
 ### What the app does
 
+- **First start**: four short pages on what Folio does (bookings, who owes you with WhatsApp reminders, invoices and receipts), each pictured with the app's own cards, with a language switch and Skip. Shown once, before signing in; never to someone already signed in.
 - **Sign in**, plus choosing your own password after an admin gives you a temporary one.
 - **Home**: the day's actions up top (**New booking**, then **Customer paid** and **Pay supplier**, each shown only to those whose role allows it); the month's sales, profit, what customers owe, and cash on hand (sales agents see their own day instead); the **customers who owe you most**, each with a WhatsApp reminder; the latest bookings.
 - **WhatsApp reminders**: a tap opens WhatsApp itself on the customer's chat with a polite message already typed (name, agency, what they owe; on a booking, which booking). Nothing is sent until they press send. Touch and hold to write it in English, Kurdish or Arabic instead of the app's language. On the home screen, a customer's page, a booking that still has money to collect, and by swiping a customer in the list.
