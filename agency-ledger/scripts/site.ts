@@ -16,6 +16,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PLAN_FEATURES, PLANS, type Plan } from '../shared/domain.ts';
 import { CKB } from '../web/lib/ckb.ts';
+import { AR } from '../web/lib/ar.ts';
 
 const root = join(import.meta.dirname, '..');
 
@@ -28,7 +29,9 @@ const WHATSAPP = '+964 771 771 9191';
 const WHATSAPP_DIGITS = '9647717719191';
 const EMAIL = 'folioiqapp@gmail.com';
 
-type Lang = 'en' | 'ckb';
+type Lang = 'en' | 'ckb' | 'ar';
+/** Where each language's home page lives. */
+const HOME: Record<Lang, string> = { en: '/', ckb: '/ckb/', ar: '/ar/' };
 
 /** Kurdish for text the app already has, so the two say the same thing. */
 function ckb(en: string): string {
@@ -37,10 +40,17 @@ function ckb(en: string): string {
   return k;
 }
 
+/** Arabic for text the app already has. */
+function ar(en: string): string {
+  const a = AR[en];
+  if (!a) throw new Error(`No Arabic in web/lib/ar.ts for: ${en}`);
+  return a;
+}
+
 const TEXT = {
   en: {
     title: 'Folio · Accounting for travel agencies',
-    description: `The account book built for travel agencies in Kurdistan and Iraq: bookings, profit, who owes you and what you owe suppliers, in dollars and dinars, in Kurdish or English. ${TRIAL_DAYS} days free.`,
+    description: `The account book built for travel agencies in Kurdistan and Iraq: bookings, profit, who owes you and what you owe suppliers, in dollars and dinars, in Arabic, Kurdish or English. ${TRIAL_DAYS} days free.`,
     homeLabel: 'Folio home',
     navFeatures: 'Features',
     navHow: 'How it works',
@@ -48,7 +58,7 @@ const TEXT = {
     signIn: 'Sign in',
     startShort: 'Start free trial',
     h1: 'Every ticket, every dinar, in balance.',
-    tagline: 'Folio is the account book built for travel agencies in Kurdistan and Iraq. Record a booking once and see your profit, who owes you and what you owe suppliers, in dollars and dinars, in Kurdish or English.',
+    tagline: 'Folio is the account book built for travel agencies in Kurdistan and Iraq. Record a booking once and see your profit, who owes you and what you owe suppliers, in dollars and dinars, in Arabic, Kurdish or English.',
     start: 'Start your free trial',
     demo: 'Book a free demo',
     trialNote: `${TRIAL_DAYS} days free. No card, nothing to install.`,
@@ -69,13 +79,13 @@ const TEXT = {
       ['Dollars and dinars side by side', 'Dollar and dinar balances stay apart, at the exchange rate you actually use. A customer can pay in dinars for a booking priced in dollars, and both stay exact.'],
       ['What you owe every supplier', 'Each airline, hotel and visa supplier has its own balance and statement. Pay them from any cash box, bank account or wallet and the balance follows.'],
       ['Who owes you, at a glance', 'Every customer’s balance in one list, and a statement ready to print or save as a PDF to send on WhatsApp.'],
-      ['Invoices that print right', 'A4 invoices, receipts and statements with your agency’s name and details, in Kurdish or English. Costs and profit never appear on them.'],
+      ['Invoices that print right', 'A4 invoices, receipts and statements with your agency’s logo, name and details, in Arabic, Kurdish or English. Costs and profit never appear on them.'],
       ['Every change on record', 'Separate logins for the owner, accountants and sales agents, each seeing only what their role allows, and a record of who did what.'],
     ],
     howH: 'Three steps a day',
     steps: [
       ['Record the booking', 'The customer, the ticket, visa or hotel, what they pay and what it costs you. A minute at the counter, on a computer or a phone.'],
-      ['Print or send the invoice', 'An A4 invoice in Kurdish or English, ready the moment you save.'],
+      ['Print or send the invoice', 'An A4 invoice in Arabic, Kurdish or English, ready the moment you save.'],
       ['Collect and settle', 'Record what customers pay, pay your suppliers, and close the day with the cash that is really in the drawer.'],
     ],
     pricingH: 'Simple pricing for your agency',
@@ -99,7 +109,7 @@ const TEXT = {
   },
   ckb: {
     title: 'فۆلیۆ · ژمێریاری بۆ نووسینگەکانی گەشت و گوزار',
-    description: `دەفتەری حساباتی تایبەت بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق: حجز، قازانج، کێ قەرزارتە و تۆ قەرزاری کێیت، بە دۆلار و دینار، بە کوردی یان ئینگلیزی. ${TRIAL_DAYS} ڕۆژ بەخۆڕایی.`,
+    description: `دەفتەری حساباتی تایبەت بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق: حجز، قازانج، کێ قەرزارتە و تۆ قەرزاری کێیت، بە دۆلار و دینار، بە کوردی، عەرەبی یان ئینگلیزی. ${TRIAL_DAYS} ڕۆژ بەخۆڕایی.`,
     homeLabel: 'سەرەتای فۆلیۆ',
     navFeatures: 'تایبەتمەندییەکان',
     navHow: 'چۆن کار دەکات',
@@ -107,7 +117,7 @@ const TEXT = {
     signIn: ckb('Sign in'),
     startShort: 'تاقیکردنەوەی بەخۆڕایی',
     h1: 'هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.',
-    tagline: 'فۆلیۆ دەفتەری حساباتی تایبەتە بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق. هەر حجزێک یەک جار تۆمار بکە و قازانجەکەت ببینە، کێ قەرزارتە و تۆ چەندت قەرزی دابینکەرانە، بە دۆلار و دینار، بە کوردی یان ئینگلیزی.',
+    tagline: 'فۆلیۆ دەفتەری حساباتی تایبەتە بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق. هەر حجزێک یەک جار تۆمار بکە و قازانجەکەت ببینە، کێ قەرزارتە و تۆ چەندت قەرزی دابینکەرانە، بە دۆلار و دینار، بە کوردی، عەرەبی یان ئینگلیزی.',
     start: 'بەخۆڕایی تاقیی بکەرەوە',
     demo: 'داوای نمایشێکی بەخۆڕایی بکە',
     trialNote: ckb('{n} days free. No card, nothing to install.').replace('{n}', String(TRIAL_DAYS)),
@@ -128,13 +138,13 @@ const TEXT = {
       ['دۆلار و دینار لە تەنیشت یەک', 'باڵانسی دۆلار و دینار جیا دەمێننەوە، بەو نرخی ئاڵوگۆڕەی بەڕاستی بەکاری دەهێنیت. کڕیار دەتوانێت بە دینار پارەی حجزێک بدات کە نرخەکەی بە دۆلارە، و هەردووکیان ورد دەمێننەوە.'],
       ['قەرزی هەموو دابینکەرێکت', 'هەر کۆمپانیایەکی فڕۆکە، هۆتێل و ڤیزا باڵانس و کەشف حسابی خۆی هەیە. لە هەر قاسە، حسابی بانکی یان جزدانێکەوە پارەیان بدە و باڵانسەکە لەگەڵیدا دەگۆڕێت.'],
       ['کێ قەرزارتە، بە یەک سەیرکردن', 'باڵانسی هەموو کڕیارێک لە یەک لیستدا، و کەشف حسابێک ئامادە بۆ چاپکردن یان پاشەکەوتکردن وەک PDF بۆ ناردن بە واتسئاپ.'],
-      ['فاتورەی ڕێک بۆ چاپ', 'فاتورە، وەسڵ و کەشف حسابی A4 بە ناو و زانیارییەکانی نووسینگەکەت، بە کوردی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
+      ['فاتورەی ڕێک بۆ چاپ', 'فاتورە، وەسڵ و کەشف حسابی A4 بە لۆگۆ، ناو و زانیارییەکانی نووسینگەکەت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
       ['هەموو گۆڕانکارییەک تۆمار دەکرێت', 'چوونەژوورەوەی جیا بۆ خاوەن، ژمێریار و فرۆشیاران، هەریەکەیان تەنها ئەوە دەبینێت کە ڕۆڵەکەی ڕێگەی پێدەدات، لەگەڵ تۆمارێک لەوەی کێ چی کرد.'],
     ],
     howH: 'سێ هەنگاو لە ڕۆژێکدا',
     steps: [
       ['حجزەکە تۆمار بکە', 'کڕیارەکە، بلیت، ڤیزا یان هۆتێلەکە، ئەوەی دەیدات و ئەوەی بۆت تێدەچێت. خولەکێک لە پێشخان، لەسەر کۆمپیوتەر یان مۆبایل.'],
-      ['فاتورەکە چاپ بکە یان بینێرە', 'فاتورەیەکی A4 بە کوردی یان ئینگلیزی، هەر کە پاشەکەوتت کرد ئامادەیە.'],
+      ['فاتورەکە چاپ بکە یان بینێرە', 'فاتورەیەکی A4 بە کوردی، عەرەبی یان ئینگلیزی، هەر کە پاشەکەوتت کرد ئامادەیە.'],
       ['پارە وەربگرە و حساب پاک بکەرەوە', 'ئەوەی کڕیاران دەیدەن تۆمار بکە، پارەی دابینکەرانت بدە، و ڕۆژەکە بەو پارەیە دابخە کە بەڕاستی لە قاسەکەدایە.'],
     ],
     pricingH: 'نرخی سادە بۆ نووسینگەکەت',
@@ -152,6 +162,65 @@ const TEXT = {
     footerOther: 'Accounting for travel agencies',
     terms: ckb('Terms of Service'),
     privacy: ckb('Privacy Policy'),
+    notFoundH: '',
+    notFoundP: '',
+    backHome: '',
+  },
+  ar: {
+    title: 'فوليو · حسابات مكاتب السفر والسياحة',
+    description: `دفتر الحسابات المصمَّم لمكاتب السفر والسياحة في العراق: الحجوزات والأرباح، وما لك على الزبائن وما عليك للمجهّزين، بالدولار والدينار، بالعربية أو الكوردية أو الإنجليزية. ${TRIAL_DAYS} يوماً مجاناً.`,
+    homeLabel: 'الصفحة الرئيسية لفوليو',
+    navFeatures: 'المزايا',
+    navHow: 'طريقة العمل',
+    navPricing: 'الأسعار',
+    signIn: ar('Sign in'),
+    startShort: 'جرّبه مجاناً',
+    h1: 'كل تذكرة، كل دينار، في مكانه.',
+    tagline: 'فوليو دفتر حسابات مصمَّم لمكاتب السفر والسياحة في العراق. سجّل الحجز مرة واحدة واعرف ربحك، وما لك على الزبائن، وما عليك للمجهّزين، بالدولار والدينار، بالعربية أو الكوردية أو الإنجليزية.',
+    start: ar('Start your free trial'),
+    demo: 'اطلب عرضاً مجانياً',
+    trialNote: ar('{n} days free. No card, nothing to install.').replace('{n}', String(TRIAL_DAYS)),
+    cardTitle: 'اليوم',
+    cardSub: 'حجزان، وكلاهما مدفوع',
+    paid: ar('Paid'),
+    colBooking: ar('Booking'),
+    colPrice: ar('Price'),
+    colCost: ar('Cost'),
+    colProfit: ar('Profit'),
+    rowTicket: 'تذكرة',
+    rowVisa: 'فيزا · تركيا',
+    cardFoot: 'الربح يظهر فوراً',
+    featuresH: 'مصمَّم على طريقة عمل المكاتب هنا',
+    featuresP: 'ليس برنامج محاسبة عاماً أُضيف إليه قسم للسفر. كل شيء في فوليو يبدأ من تذكرة أو فيزا أو ليلة فندق أو بكج عمرة، ولا يحتاج إلى خبرة محاسبية.',
+    features: [
+      ['الربح لحظة البيع', 'كل حجز يتضمّن ما يدفعه الزبون وكلفته عليك، فيظهر ربحه قبل أن يغادر الزبون المكتب.'],
+      ['الدولار والدينار جنباً إلى جنب', 'تبقى أرصدة الدولار والدينار منفصلة، بسعر الصرف الذي تتعامل به فعلاً. ويستطيع الزبون أن يدفع بالدينار عن حجز سعره بالدولار، ويبقى الحسابان دقيقين.'],
+      ['ما عليك لكل مجهّز', 'لكل شركة طيران وفندق ومكتب فيز رصيد وكشف حساب خاص به. ادفع له من أي قاصة أو حساب مصرفي أو محفظة، فيتحدّث الرصيد تلقائياً.'],
+      ['ما لك على الزبائن بنظرة واحدة', 'رصيد كل زبون في قائمة واحدة، وكشف حساب جاهز للطباعة أو للحفظ كملف PDF وإرساله عبر الواتساب.'],
+      ['فواتير تُطبع كما يجب', 'فواتير ووصولات وكشوف حساب بحجم A4 بشعار مكتبك واسمه وبياناته، بالعربية أو الكوردية أو الإنجليزية. الكلفة والربح لا يظهران عليها أبداً.'],
+      ['كل تعديل مسجَّل', 'دخول منفصل للمالك والمحاسبين وموظفي المبيعات، يرى كلٌّ منهم ما يسمح به دوره فقط، مع سجل يبيّن مَن فعل ماذا.'],
+    ],
+    howH: 'ثلاث خطوات في اليوم',
+    steps: [
+      ['سجّل الحجز', 'الزبون، والتذكرة أو الفيزا أو الفندق، وما يدفعه، وكلفته عليك. دقيقة واحدة عند الكاونتر، من الحاسوب أو الهاتف.'],
+      ['اطبع الفاتورة أو أرسلها', 'فاتورة A4 بالعربية أو الكوردية أو الإنجليزية، جاهزة لحظة الحفظ.'],
+      ['اقبض وسدّد', 'سجّل ما يدفعه الزبائن، وادفع للمجهّزين، وأغلق اليوم بالمبلغ الموجود فعلاً في القاصة.'],
+    ],
+    pricingH: 'أسعار بسيطة لمكتبك',
+    pricingP: `جرّب كل شيء مجاناً لمدة ${TRIAL_DAYS} يوماً، دون الحاجة إلى بطاقة. بعدها ادفع شهرياً عبر FIB أو FastPay أو ZainCash أو بتحويل مصرفي أو نقداً. بياناتك ملكك: صدّرها إلى Excel متى شئت.`,
+    plan: { basic: ar('Basic'), pro: ar('Pro') } as Record<Plan, string>,
+    planFor: { basic: ar('Everything a travel agency needs day to day.'), pro: ar('For agencies with an accountant.') } as Record<Plan, string>,
+    perMonth: 'شهرياً',
+    feature: ar,
+    pricingNote: 'الأسعار لكل مكتب، مع عدد غير محدود من الموظفين.',
+    demoH: 'اعرف ربح مكتبك اليوم.',
+    demoP: 'عرض مجاني لمدة 20 دقيقة في مكتبك أو عبر مكالمة فيديو. راسلنا ونرتّب لك الموعد.',
+    whatsapp: 'راسلنا على الواتساب',
+    whatsappText: 'مرحباً، أودّ مشاهدة عرض لفوليو.',
+    footerLine: 'فوليو · حسابات مكاتب السفر والسياحة',
+    footerOther: 'Accounting for travel agencies',
+    terms: ar('Terms of Service'),
+    privacy: ar('Privacy Policy'),
     notFoundH: '',
     notFoundP: '',
     backHome: '',
@@ -187,6 +256,7 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="en" href="${SITE}/">
 <link rel="alternate" hreflang="ckb" href="${SITE}/ckb/">
+<link rel="alternate" hreflang="ar" href="${SITE}/ar/">
 <link rel="alternate" hreflang="x-default" href="${SITE}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folio">
@@ -196,28 +266,28 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <meta property="og:image" content="${SITE}/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:locale" content="${lang === 'ckb' ? 'ckb_IQ' : 'en_GB'}">
+<meta property="og:locale" content="${{ en: 'en_GB', ckb: 'ckb_IQ', ar: 'ar_IQ' }[lang]}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0C5E57">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/${lang === 'ckb' ? 'noto-kufi-arabic' : 'manrope'}.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/${lang === 'en' ? 'manrope' : 'noto-kufi-arabic'}.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">`;
 }
 
 function homePage(lang: Lang): string {
   const L = TEXT[lang];
   const other: Lang = lang === 'en' ? 'ckb' : 'en';
-  const home = lang === 'en' ? '/' : '/ckb/';
-  const appQuery = lang === 'ckb' ? '?lang=ckb' : '';
+  const home = HOME[lang];
+  const appQuery = lang === 'en' ? '' : `?lang=${lang}`;
   const signup = `${APP}/signup${appQuery}`;
   const signin = `${APP}/${appQuery}`;
   const wa = `https://wa.me/${WHATSAPP_DIGITS}?text=${encodeURIComponent(L.whatsappText)}`;
   const brand = lang === 'ckb' ? logo('folio-sorani-first-positive.svg', 'logo sorani') : logo('folio-horizontal-positive.svg', 'logo');
-  const langLinks =
-    lang === 'en'
-      ? `<a href="/ckb/" lang="ckb" hreflang="ckb">کوردی</a><span aria-current="page">English</span>`
-      : `<span aria-current="page">کوردی</span><a href="/" lang="en" hreflang="en">English</a>`;
+  const names: Record<Lang, string> = { ckb: 'کوردی', ar: 'عربي', en: 'English' };
+  const langLinks = (['ckb', 'ar', 'en'] as Lang[])
+    .map((l) => (l === lang ? `<span aria-current="page">${names[l]}</span>` : `<a href="${HOME[l]}" lang="${l}" hreflang="${l}">${names[l]}</a>`))
+    .join('');
   const usd = (n: number) => `$${n.toFixed(2)}`;
   const iqd = (n: number) => `${n.toLocaleString('en-US')} IQD`;
 
@@ -234,7 +304,7 @@ ${featured ? '<div class="fold small" aria-hidden="true"></div>\n' : ''}<h3>${es
 
   return `<!doctype html>
 <!-- Written by scripts/site.ts: edit that, then npm run site. -->
-<html lang="${lang}" dir="${lang === 'ckb' ? 'rtl' : 'ltr'}">
+<html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
 <head>
 ${head(lang, L, home)}
 </head>
@@ -255,7 +325,7 @@ ${head(lang, L, home)}
 <div class="fold" aria-hidden="true"></div>
 <div class="pitch">
 <h1>${phrases(L.h1)}</h1>
-<p class="other" lang="${other}" dir="${other === 'ckb' ? 'rtl' : 'ltr'}">${phrases(TEXT[other].h1)}</p>
+<p class="other" lang="${other}" dir="${other === 'en' ? 'ltr' : 'rtl'}">${phrases(TEXT[other].h1)}</p>
 <p class="lead">${esc(L.tagline)}</p>
 <div class="ctas">
 <a class="btn big light" href="${signup}">${esc(L.start)}</a>
@@ -322,7 +392,7 @@ ${logo('folio-horizontal-positive.svg', 'logo small')}
 <span>${esc(L.footerLine)}</span>
 <span lang="${other}">${esc(L.footerOther)}</span>
 <nav class="links" aria-label="Folio"><a href="${signin}">${esc(L.signIn)}</a><a href="${APP}/terms" hreflang="en">${esc(L.terms)}</a><a href="${APP}/privacy" hreflang="en">${esc(L.privacy)}</a><a href="mailto:${EMAIL}">${ltr(EMAIL)}</a></nav>
-<span class="copy">${ltr('© 2026')} ${lang === 'ckb' ? 'فۆلیۆ' : 'Folio'}</span>
+<span class="copy">${ltr('© 2026')} ${{ en: 'Folio', ckb: 'فۆلیۆ', ar: 'فوليو' }[lang]}</span>
 </footer>
 </body>
 </html>
@@ -347,7 +417,7 @@ function notFoundPage(): string {
 <a class="home" href="/" aria-label="${esc(L.homeLabel)}">${logo('folio-horizontal-positive.svg', 'logo')}</a>
 <h1>${esc(L.notFoundH)}</h1>
 <p>${esc(L.notFoundP)}</p>
-<p><a class="btn solid" href="/">${esc(L.backHome)}</a> <a class="btn outline" href="/ckb/" lang="ckb">کوردی</a></p>
+<p><a class="btn solid" href="/">${esc(L.backHome)}</a> <a class="btn outline" href="/ckb/" lang="ckb">کوردی</a> <a class="btn outline" href="/ar/" lang="ar">عربي</a></p>
 </main>
 </body>
 </html>
@@ -361,7 +431,7 @@ const CSS = `/* Written by scripts/site.ts: edit that, then npm run site. */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif}
-[lang=ckb]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
+[lang=ckb],[lang=ar]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
 [dir=rtl] body,body[dir=rtl]{line-height:1.8}
 a{color:var(--teal)}a:hover{color:var(--teal-dark)}
 a:focus-visible{outline:3px solid var(--apricot);outline-offset:2px;border-radius:6px}
@@ -483,9 +553,10 @@ html[dir=ltr] .other{text-align:left}html[dir=rtl] .other{text-align:right}
 const ROBOTS = `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`;
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${['/', '/ckb/']
+${['/', '/ckb/', '/ar/']
   .map(
-    (p) => `<url><loc>${SITE}${p}</loc><xhtml:link rel="alternate" hreflang="en" href="${SITE}/"/><xhtml:link rel="alternate" hreflang="ckb" href="${SITE}/ckb/"/></url>`,
+    (p) =>
+      `<url><loc>${SITE}${p}</loc><xhtml:link rel="alternate" hreflang="en" href="${SITE}/"/><xhtml:link rel="alternate" hreflang="ckb" href="${SITE}/ckb/"/><xhtml:link rel="alternate" hreflang="ar" href="${SITE}/ar/"/></url>`,
   )
   .join('\n')}
 </urlset>
@@ -496,6 +567,7 @@ export function siteFiles(): Record<string, string> {
   return {
     'index.html': homePage('en'),
     'ckb/index.html': homePage('ckb'),
+    'ar/index.html': homePage('ar'),
     '404.html': notFoundPage(),
     'site.css': CSS,
     'robots.txt': ROBOTS,

@@ -97,7 +97,8 @@ export function PrintBooking({ id }: { id: number }) {
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
   const { booking: b, customer } = q.data;
-  const service = SERVICES.find((s) => s.key === b.service)?.label ?? b.service;
+  const known = SERVICES.find((s) => s.key === b.service);
+  const service = known ? t(known.label) : b.service;
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const ref = `B-${b.number}`;
   const due = b.price - b.refundedPrice;

@@ -9,7 +9,7 @@ public enum Labels {
 
     /// A built-in or seeded account name, translated: "Cash box – USD" → "قاسەی USD".
     public static func accountName(_ name: String, _ l: Localizer) -> String {
-        guard l.language == .ckb, !name.isEmpty else { return name }
+        guard l.language != .en, !name.isEmpty else { return name }
         if let m = match(#"^Cash box – ([A-Z]{3})$"#, name) { return l.t("Cash box – {currency}", ["currency": m[0]]) }
         if let m = match(#"^Sales – (.+)$"#, name) { return l.t("Sales – {service}", ["service": l.t(m[0])]) }
         if let m = match(#"^Cost of sales – (.+)$"#, name) { return l.t("Cost of sales – {service}", ["service": l.t(m[0])]) }
@@ -19,13 +19,13 @@ public enum Labels {
     /// An entry's description as the system wrote it ("Flight · Received from Hawre"), in the reader's language.
     public static func memo(_ text: String?, _ l: Localizer) -> String {
         guard let text, !text.isEmpty else { return "" }
-        guard l.language == .ckb else { return text }
+        guard l.language != .en else { return text }
         let parts = text.components(separatedBy: " · ")
         let transfer = match(#"^T-\d+$"#, parts[0]) != nil
         return parts.enumerated().map { i, part in
             let out = segment(part, transfer: transfer && i == 1, l)
             // Parts in Latin letters (references, names, notes) are isolated so
-            // the Kurdish parts set the reading order.
+            // the Kurdish or Arabic parts set the reading order.
             return out.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) } ? out : FSI + out + PDI
         }.joined(separator: " · ")
     }
@@ -41,7 +41,7 @@ public enum Labels {
         if let m = match(#"^Booking (B-\d+) voided: (.*)$"#, part) { return l.t("Booking {ref} deleted: {reason}", ["ref": m[0], "reason": l.t(m[1])]) }
         if let m = match(#"^([RPET]-\d+) voided: (.*)$"#, part) { return l.t("{ref} deleted: {reason}", ["ref": m[0], "reason": l.t(m[1])]) }
         if transfer, let m = match(#"^(.+) → (.+)$"#, part) {
-            // A transfer between two accounts, not a route: the arrow reads the other way in Kurdish.
+            // A transfer between two accounts, not a route: the arrow reads the other way right to left.
             return "\(FSI)\(accountName(m[0], l))\(PDI) ← \(FSI)\(accountName(m[1], l))\(PDI)"
         }
         if let m = match(#"^Exchange shop at ([\d.,]+)$"#, part) { return l.t("Exchange shop at {rate}", ["rate": m[0]]) }

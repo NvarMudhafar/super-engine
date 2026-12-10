@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: 7 December 2026
+Last updated: 10 December 2026
 
 ## 1. Who we are and what these terms cover
 
@@ -10,7 +10,7 @@ By creating an account, the person signing up accepts these terms for the agency
 
 ## 2. The service
 
-Folio records an agency's bookings, customer payments, refunds, supplier payments, cash and expenses. It shows who owes what, profit and other reports, and makes invoices, receipts and statements. It is offered in Kurdish (Sorani) and English.
+Folio records an agency's bookings, customer payments, refunds, supplier payments, cash and expenses. It shows who owes what, profit and other reports, and makes invoices, receipts and statements. It is offered in Kurdish (Sorani), Arabic and English.
 
 We improve Folio over time and may change how features work. We will not remove a core feature (bookings, payments, balances, invoices or export) without telling owners at least 30 days ahead.
 

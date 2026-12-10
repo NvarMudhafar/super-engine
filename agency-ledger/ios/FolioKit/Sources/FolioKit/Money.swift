@@ -35,7 +35,7 @@ public struct Currency: RawRepresentable, Codable, Hashable, Sendable, CustomStr
 
 /// Money as people read it, the same way the website writes it:
 /// "$1,196.00", "−$50.50", "+$244.00", "430,000 IQD", and in Kurdish
-/// "430,000 دینار". Western digits (0–9) in every language.
+/// "430,000 دینار" (Arabic "430,000 دينار"). Western digits (0–9) in every language.
 public enum MoneyFormat {
     static let LRI = "\u{2066}", FSI = "\u{2068}", PDI = "\u{2069}"
 
@@ -50,13 +50,14 @@ public enum MoneyFormat {
         } else {
             figure = mark + number
         }
-        guard language == .ckb else {
+        guard language != .en else {
             return currency.symbol != nil ? figure : "\(figure) \(currency)"
         }
-        // Kurdish reads right to left: the figure (and its sign) stays one
-        // left-to-right piece. Dinars read "دینار" after the amount.
+        // Kurdish and Arabic read right to left: the figure (and its sign) stays
+        // one left-to-right piece. Dinars read "دینار" (Arabic "دينار") after the amount.
         if currency.symbol != nil { return LRI + figure + PDI }
-        return currency == .IQD ? "\(LRI)\(figure)\(PDI) دینار" : "\(LRI)\(figure) \(currency)\(PDI)"
+        let dinar = language == .ar ? "دينار" : "دینار"
+        return currency == .IQD ? "\(LRI)\(figure)\(PDI) \(dinar)" : "\(LRI)\(figure) \(currency)\(PDI)"
     }
 
     /// 119600 hundredths with 2 decimals → "1,196.00"; with 0 → "1,196".
@@ -96,13 +97,17 @@ public enum MoneyFormat {
     }
 }
 
-/// Dates as the website writes them: "5 Dec 2026", and in Kurdish with the
-/// Kurdish month names ("5 کانوونی یەکەم 2026").
+/// Dates as the website writes them: "5 Dec 2026", and in Kurdish and Arabic
+/// with the month names used in Iraq ("5 کانوونی یەکەم 2026", "5 كانون الأول 2026").
 public enum DateFormat {
     static let englishMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     static let kurdishMonths = [
         "کانوونی دووەم", "شوبات", "ئازار", "نیسان", "ئایار", "حوزەیران",
         "تەممووز", "ئاب", "ئەیلوول", "تشرینی یەکەم", "تشرینی دووەم", "کانوونی یەکەم",
+    ]
+    static let arabicMonths = [
+        "كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران",
+        "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول",
     ]
 
     /// "2026-12-05" → "5 Dec 2026" (or "5 Dec" when `short`).
@@ -111,8 +116,8 @@ public enum DateFormat {
         let parts = iso.prefix(10).split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]) else { return iso }
         let (year, month, dayOfMonth) = (parts[0], parts[1], parts[2])
-        if language == .ckb {
-            let dm = "\(dayOfMonth) \(kurdishMonths[month - 1])"
+        if language != .en {
+            let dm = "\(dayOfMonth) \((language == .ar ? arabicMonths : kurdishMonths)[month - 1])"
             return MoneyFormat.FSI + (short ? dm : "\(dm) \(year)") + MoneyFormat.PDI
         }
         let dm = "\(dayOfMonth) \(englishMonths[month - 1])"

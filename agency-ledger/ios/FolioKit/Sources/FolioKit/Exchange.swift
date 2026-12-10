@@ -68,11 +68,13 @@ public enum Exchange {
         return f.string(from: NSNumber(value: rate)) ?? String(rate)
     }
 
-    /// "1 USD = 1,460 IQD"; in Kurdish "1 دۆلار = 1,460 دینار".
+    /// "1 USD = 1,460 IQD"; in Kurdish "1 دۆلار = 1,460 دینار", in Arabic "1 دولار = 1,460 دينار".
     public static func usdRate(_ currency: Currency, _ rate: Double, language: Language) -> String {
-        language == .ckb
-            ? "1 دۆلار = \(rateText(rate)) \(currency == .IQD ? "دینار" : currency.rawValue)"
-            : "1 USD = \(rateText(rate)) \(currency)"
+        switch language {
+        case .en: "1 USD = \(rateText(rate)) \(currency)"
+        case .ckb: "1 دۆلار = \(rateText(rate)) \(currency == .IQD ? "دینار" : currency.rawValue)"
+        case .ar: "1 دولار = \(rateText(rate)) \(currency == .IQD ? "دينار" : currency.rawValue)"
+        }
     }
 
     /// What someone typed as a rate ("1,460", "36.5"), or nil.

@@ -44,10 +44,10 @@ extension Color {
 }
 
 extension Font {
-    /// Manrope for English and every number; Noto Kufi Arabic for Kurdish,
-    /// drawn 10% smaller because it runs large (as on the website).
+    /// Manrope for English and every number; Noto Kufi Arabic for Kurdish and
+    /// Arabic, drawn 10% smaller because it runs large (as on the website).
     static func folio(_ size: CGFloat, _ weight: Font.Weight = .regular, _ language: Language = .en) -> Font {
-        language == .ckb
+        language != .en
             ? .custom("Noto Kufi Arabic", size: size * 0.9).weight(weight)
             : .custom("Manrope", size: size).weight(weight)
     }

@@ -5,6 +5,9 @@ export type Rates = Partial<Record<Currency, number>>;
 export type Balances = Partial<Record<Currency, number>>;
 
 const SYMBOL: Partial<Record<Currency, string>> = { USD: '$', EUR: '€', GBP: '£' };
+/** The dinar after an amount: Kurdish and Arabic spell it differently (ی / ي). */
+const DINAR = { ckb: 'دینار', ar: 'دينار' };
+const DOLLAR = { ckb: 'دۆلار', ar: 'دولار' };
 
 const formatters = new Map<string, Intl.NumberFormat>();
 function nf(decimals: number, compact = false) {
@@ -28,11 +31,13 @@ export function money(minor: number | null | undefined, cur: Currency, opts: { c
   const symbol = SYMBOL[cur];
   // U+2060 keeps "−" and "$" together when a line wraps.
   const figure = symbol ? `${sign}${sign ? '\u2060' : ''}${symbol}${abs}` : `${sign}${abs}`;
-  if (getLang() !== 'ckb') return symbol ? figure : `${figure} ${cur}`;
-  // Kurdish reads right to left: keep the figure (and its minus sign) in one
-  // left-to-right piece. Dinars read as "دینار" after the amount.
+  const lang = getLang();
+  if (lang === 'en') return symbol ? figure : `${figure} ${cur}`;
+  // Kurdish and Arabic read right to left: keep the figure (and its minus
+  // sign) in one left-to-right piece. Dinars read as "دینار" (Kurdish) or
+  // "دينار" (Arabic) after the amount.
   if (symbol) return LRI + figure + PDI;
-  return cur === 'IQD' ? `${LRI}${figure}${PDI} دینار` : `${LRI}${figure} ${cur}${PDI}`;
+  return cur === 'IQD' ? `${LRI}${figure}${PDI} ${DINAR[lang]}` : `${LRI}${figure} ${cur}${PDI}`;
 }
 
 /** A profit or loss: "+$25.00" or "−$10.00". The sign carries the meaning,
@@ -75,9 +80,10 @@ export function balancesText(b: Balances | undefined, empty = '—'): string {
 }
 
 /*
- * Dates. Browsers carry no Kurdish calendar names, so Sorani dates are put
- * together here with the month names used in Iraqi Kurdistan, and Western
- * digits to match the amounts beside them: "1 کانوونی یەکەم 2026".
+ * Dates. Browsers carry no Kurdish calendar names, and their Arabic ones are
+ * Egyptian ("يناير"), so both are put together here with the month names used
+ * in Iraq, and Western digits to match the amounts beside them:
+ * "1 کانوونی یەکەم 2026", "1 كانون الأول 2026".
  */
 const CKB_MONTHS = [
   'کانوونی دووەم',
@@ -94,6 +100,27 @@ const CKB_MONTHS = [
   'کانوونی یەکەم',
 ];
 
+const AR_MONTHS = [
+  'كانون الثاني',
+  'شباط',
+  'آذار',
+  'نيسان',
+  'أيار',
+  'حزيران',
+  'تموز',
+  'آب',
+  'أيلول',
+  'تشرين الأول',
+  'تشرين الثاني',
+  'كانون الأول',
+];
+
+/** Iraqi month names in the current right-to-left language, or null in English. */
+function months(): string[] | null {
+  const lang = getLang();
+  return lang === 'ckb' ? CKB_MONTHS : lang === 'ar' ? AR_MONTHS : null;
+}
+
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 function df(opts: Intl.DateTimeFormatOptions, key: string): Intl.DateTimeFormat {
   let f = dateFormats.get(key);
@@ -108,8 +135,9 @@ export function date(iso: string | null | undefined, short = false): string {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) return iso;
-  if (getLang() === 'ckb') {
-    const dm = `${d.getUTCDate()} ${CKB_MONTHS[d.getUTCMonth()]}`;
+  const names = months();
+  if (names) {
+    const dm = `${d.getUTCDate()} ${names[d.getUTCMonth()]}`;
     // Isolated, so the day number stays with its month next to Latin text.
     return FSI + (short ? dm : `${dm} ${d.getUTCFullYear()}`) + PDI;
   }
@@ -123,7 +151,7 @@ export function dateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  if (getLang() === 'ckb') {
+  if (months()) {
     const [day, time] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
       .format(d)
       .split(', ');
@@ -134,7 +162,8 @@ export function dateTime(iso: string | null | undefined): string {
 
 export function monthName(ym: string): string {
   const d = new Date(`${ym}-01T00:00:00Z`);
-  if (getLang() === 'ckb') return `${FSI}${CKB_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}${PDI}`;
+  const names = months();
+  if (names) return `${FSI}${names[d.getUTCMonth()]} ${d.getUTCFullYear()}${PDI}`;
   return df({ month: 'long', year: 'numeric', timeZone: 'UTC' }, 'month').format(d);
 }
 
@@ -168,11 +197,12 @@ export function toBase(minorUnits: number, cur: Currency, base: Currency, rates:
   return Math.round((minorUnits * to) / from);
 }
 
-/** "1 USD = 1,460 IQD"; in Kurdish "1 دۆلار = 1,460 دینار". */
+/** "1 USD = 1,460 IQD"; in Kurdish "1 دۆلار = 1,460 دینار", in Arabic "1 دولار = 1,460 دينار". */
 export function usdRate(cur: Currency, rate: number): string {
-  return getLang() === 'ckb'
-    ? `1 دۆلار = ${rateText(rate)} ${cur === 'IQD' ? 'دینار' : cur}`
-    : `1 USD = ${rateText(rate)} ${cur}`;
+  const lang = getLang();
+  return lang === 'en'
+    ? `1 USD = ${rateText(rate)} ${cur}`
+    : `1 ${DOLLAR[lang]} = ${rateText(rate)} ${cur === 'IQD' ? DINAR[lang] : cur}`;
 }
 
 export function rateText(r: number): string {

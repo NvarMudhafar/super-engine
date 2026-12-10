@@ -43,7 +43,8 @@ const FILES = {
  */
 export function Logo({ ink = 'auto', stacked, className }: { ink?: 'positive' | 'reverse' | 'auto'; stacked?: boolean; className?: string }) {
   const lang = useLang();
-  const files = stacked ? FILES.stacked : FILES[lang] ?? FILES.en;
+  // Arabic uses the Latin lockup: the Sorani one spells فۆلیۆ with Kurdish letters.
+  const files = stacked ? FILES.stacked : lang === 'ckb' ? FILES.ckb : FILES.en;
   const alt = t('Folio');
   if (ink !== 'auto') return <img className={className} src={files[ink]} alt={alt} />;
   return (

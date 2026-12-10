@@ -39,11 +39,14 @@ module to build.
 
 ## What an agency gets
 
-Every screen is in **Kurdish (Sorani)** and **English**; each person picks
-with the کوردی / English switch on the sign-in page or at the bottom of the
-menu, and the choice stays on that device. In Kurdish the whole page reads
-right to left, dates use the month names used in the Region ("1 کانوونی یەکەم
-2026"), and amounts keep Western digits so they match receipts and bank slips.
+Every screen is in **Kurdish (Sorani)**, **Arabic** (as written in Iraq) and
+**English**; each person picks with the کوردی / عربي / English switch on the
+sign-in page or at the bottom of the menu, and the choice stays on that device.
+In Kurdish and Arabic the whole page reads right to left, dates use the month
+names used in Iraq ("1 کانوونی یەکەم 2026", "1 كانون الأول 2026"), and amounts
+keep Western digits so they match receipts and bank slips. The Arabic is the
+formal written Arabic of Iraqi offices, with their words: قاصة, زبون, مجهّز,
+وصل قبض, سند صرف, كشف حساب.
 
 ### Basic: the everyday app
 
@@ -329,13 +332,14 @@ web/brand/           Folio fonts (Manrope, Noto Kufi Arabic) and theme tokens
 web/components/brand.tsx  the Folio logo and the folded corner
 brand-kit/           the Folio brand kit as delivered: logos, icons, tokens, BRAND.md
 public/              app icons and the web app manifest, served at the site root
-site/                the public home page (folioiraq.com, English and Kurdish), made by
+site/                the public home page (folioiraq.com, English, Kurdish and Arabic), made by
                      npm run site from scripts/site.ts; served by Caddy (deploy/README.md)
 legal/               the Terms of Service and Privacy Policy; npm run legal turns
                      them into public/terms and public/privacy (/terms, /privacy)
 web/lib/i18n.tsx     t() and the language switch; English text is the key
 web/lib/ckb.ts       the Kurdish (Sorani) dictionary
-web/lib/labels.ts    Kurdish for text the server writes (account names, errors)
+web/lib/ar.ts        the Arabic dictionary (as written in Iraq)
+web/lib/labels.ts    Kurdish and Arabic for text the server writes (account names, errors)
 web/demo/            browser stand-ins and entry point for the demo build
 scripts/             dev runner, demo seed, backups and backup checks, platform admin
 deploy/              server setup, the folio command, systemd units, nightly backups
@@ -351,7 +355,8 @@ that has shipped.
 Write interface text in English inside `t()`: `t('New booking')`,
 `t('Paid so far: {paid}', { paid })`, `tp(one, other, n)` for plurals, and
 `tn()` when a placeholder is an element. Then add the Kurdish to
-`web/lib/ckb.ts`. `npm test` fails while any text is missing a translation;
+`web/lib/ckb.ts` and the Arabic to `web/lib/ar.ts`, and run
+`npm run ios:strings` for the iPhone app. `npm test` fails while any text is missing a translation;
 `node test/i18n-keys.ts` lists what is missing. Names, notes and anything else
 people type are shown as typed.
 
@@ -394,10 +399,9 @@ invent colours.
 
 Likely next steps, roughly in order of what agencies ask for first:
 
-- **Arabic interface**. The Kurdish one shows the way: add a dictionary next
-  to `web/lib/ckb.ts` and an entry in `LANGS`.
-- **A native speaker's pass over the Kurdish wording**. The translations were
-  written for this release and have not yet been reviewed by Kurdish agents.
+- **A native speaker's pass over the Kurdish and Arabic wording**. The
+  translations were written for this release and have not yet been reviewed
+  by Kurdish or Arabic-speaking agents.
 - **Sign in with a phone number** instead of an email address.
 - **Ticket import** from the GDS / airline portals (Amadeus, Sabre, Iraqi
   Airways…) instead of typing each ticket in.

@@ -170,3 +170,12 @@ test('push wording is in the Kurdish dictionary, with dinars written the Kurdish
     assert.notEqual(tr(key, 'ckb'), key, `${key} has Kurdish`);
   }
 });
+
+test('push wording in Arabic, with dinars written the Arabic way', () => {
+  assert.equal(moneyText(m(1450000), 'IQD', 'ar'), '⁦1,450,000⁩ دينار');
+  assert.equal(moneyText(m(12.5), 'USD', 'ar'), '⁦$12.50⁩');
+  assert.equal(tr('{name} paid {amount}', 'ar', { name: 'هاوري', amount: '$5.00' }), 'هاوري دفع $5.00');
+  for (const key of ['Customer paid', '{name} paid {amount} · B-{n}', 'Refund to hand back', 'Give {name} back {amount} for B-{n}.']) {
+    assert.notEqual(tr(key, 'ar'), key, `${key} has Arabic`);
+  }
+});

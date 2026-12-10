@@ -6,7 +6,7 @@ import { COPIED, PRICES, TRIAL_DAYS, siteFiles } from '../scripts/site.ts';
 
 const root = join(import.meta.dirname, '..');
 const site = (p: string) => join(root, 'site', p);
-const PAGES = ['index.html', 'ckb/index.html', '404.html'];
+const PAGES = ['index.html', 'ckb/index.html', 'ar/index.html', '404.html'];
 
 test('site/ is what scripts/site.ts makes', () => {
   for (const [path, text] of Object.entries(siteFiles())) {
@@ -31,18 +31,17 @@ test('the prices and the free trial are the app’s', () => {
   both('PRICE_USD', PRICES.basic);
   both('PRO_PRICE_USD', PRICES.pro);
   both('TRIAL_DAYS', TRIAL_DAYS);
-  for (const page of ['index.html', 'ckb/index.html']) {
+  for (const page of ['index.html', 'ckb/index.html', 'ar/index.html']) {
     const html = readFileSync(site(page), 'utf8');
     assert.ok(html.includes(`$${PRICES.basic}`) && html.includes(`$${PRICES.pro}`), page);
   }
 });
 
-test('nothing left from the mock-up: placeholders, the sample domain, Arabic', () => {
+test('nothing left from the mock-up: placeholders, the sample domain', () => {
   for (const page of PAGES) {
     const html = readFileSync(site(page), 'utf8');
     assert.doesNotMatch(html, /\[[A-Z][A-Z ]{2,}\]/, `${page} has a placeholder`);
     assert.doesNotMatch(html, /folio\.iq\b/, `${page} names the sample domain`);
-    assert.doesNotMatch(html, /Arabic|عربي|عەرەبی/, `${page}: Folio is in Kurdish and English only`);
   }
 });
 
@@ -60,7 +59,7 @@ test('every link on the site goes somewhere', () => {
   }
 });
 
-test('the English and Kurdish pages have the same parts', () => {
+test('the English, Kurdish and Arabic pages have the same parts', () => {
   const shape = (page: string) => {
     const html = readFileSync(site(page), 'utf8');
     return {
@@ -71,7 +70,13 @@ test('the English and Kurdish pages have the same parts', () => {
     };
   };
   assert.deepEqual(shape('ckb/index.html'), shape('index.html'));
+  assert.deepEqual(shape('ar/index.html'), shape('index.html'));
   const ckb = readFileSync(site('ckb/index.html'), 'utf8');
   assert.match(ckb, /<html lang="ckb" dir="rtl">/);
   assert.match(ckb, /app\.folioiraq\.com\/signup\?lang=ckb/, 'the Kurdish page opens the app in Kurdish');
+  const ar = readFileSync(site('ar/index.html'), 'utf8');
+  assert.match(ar, /<html lang="ar" dir="rtl">/);
+  assert.match(ar, /app\.folioiraq\.com\/signup\?lang=ar/, 'the Arabic page opens the app in Arabic');
+  // (Except the language switch's own "کوردی".)
+  assert.doesNotMatch(ar.replace(/<a [^>]*lang="ckb"[^>]*>[^<]*<\/a>/g, ''), /[ەۆێڕڵڤگچپژیک]/, 'no Kurdish letters on the Arabic page');
 });

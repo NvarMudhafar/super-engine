@@ -28,7 +28,7 @@ PDFs are A4 and look like the website's printouts: the agency's name first, the
 folded corner, the final total on the soft apricot fill, "Made with Folio" at
 the foot. The share sheet sends them by WhatsApp, Mail or anything else.
 
-It uses English and Kurdish (laid out right to left) and the Folio fonts,
+It uses English, Kurdish and Arabic (both laid out right to left) and the Folio fonts,
 colours and folded corner, and it supports dark mode. Offline, each screen shows
 the last copy it saved, with a note; saving anything needs a connection.
 
@@ -129,8 +129,8 @@ FolioKit/                Swift package: no screens; tested on Linux too
   Exchange.swift         exchange rates: pairs, conversion and rounding, as the website does them
   Drafts.swift           the forms' rules: booking, payment and refund drafts, report periods
   Documents.swift        invoices, receipts and statements, worded and laid out for printing
-  Labels.swift           built-in account names and entry descriptions in Kurdish
-  Localization.swift     t() and tp() over ckb.json, the website's own Kurdish dictionary
+  Labels.swift           built-in account names and entry descriptions in Kurdish and Arabic
+  Localization.swift     t() and tp() over ckb.json and ar.json, the website's own dictionaries
   Storage.swift          Keychain token store; saved copies of recent answers
   SyncMonitor.swift      watches /api/sync and says when the books have changed
 Folio/                   the SwiftUI app (iOS 17)

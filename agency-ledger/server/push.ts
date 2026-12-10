@@ -17,6 +17,7 @@ import { connect, type ClientHttp2Session } from 'node:http2';
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { CKB } from '../web/lib/ckb.ts';
+import { AR } from '../web/lib/ar.ts';
 import { can, CURRENCIES, type Currency, type Role } from '../shared/domain.ts';
 import type { Sql } from './db.ts';
 
@@ -148,26 +149,28 @@ export class Apns {
 
 /* --------------------------------------------------------------- wording */
 
-type Lang = 'en' | 'ckb';
+type Lang = 'en' | 'ckb' | 'ar';
+const DICTIONARIES: Partial<Record<Lang, Record<string, string>>> = { ckb: CKB, ar: AR };
+const DINAR = { ckb: 'دینار', ar: 'دينار' };
 const LRI = '⁦';
 const PDI = '⁩';
 const SYMBOL: Partial<Record<Currency, string>> = { USD: '$', EUR: '€', GBP: '£' };
 
-/** Interface text, in English or Kurdish from the website's dictionary. */
+/** Interface text, in English, Kurdish or Arabic from the website's dictionaries. */
 export function tr(key: string, lang: Lang, vars: Record<string, string | number> = {}): string {
-  const text = lang === 'ckb' ? (CKB[key] ?? key) : key;
+  const text = DICTIONARIES[lang]?.[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
-/** "$1,196.00" / "1,450,000 IQD", as on the website; Kurdish keeps the figure in one left-to-right piece. */
+/** "$1,196.00" / "1,450,000 IQD", as on the website; Kurdish and Arabic keep the figure in one left-to-right piece. */
 export function moneyText(minor: number, cur: Currency, lang: Lang): string {
   const decimals = CURRENCIES[cur]?.decimals ?? 2;
   const abs = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Math.abs(minor) / 100);
   const symbol = SYMBOL[cur];
   const figure = `${minor < 0 ? '−' : ''}${symbol ?? ''}${abs}`;
-  if (lang !== 'ckb') return symbol ? figure : `${figure} ${cur}`;
+  if (lang === 'en') return symbol ? figure : `${figure} ${cur}`;
   if (symbol) return LRI + figure + PDI;
-  return cur === 'IQD' ? `${LRI}${figure}${PDI} دینار` : `${LRI}${figure} ${cur}${PDI}`;
+  return cur === 'IQD' ? `${LRI}${figure}${PDI} ${DINAR[lang]}` : `${LRI}${figure} ${cur}${PDI}`;
 }
 
 /* ------------------------------------------------------------- notifier */
@@ -203,7 +206,7 @@ export function createNotifier(sql: Sql, apns: Apns | null, log: (msg: string) =
     if (!apns) return;
     for (const r of recipients(companyId, actorId, permission)) {
       const job = apns
-        .send(r.push_token, r.push_env, make(r.push_lang === 'ckb' ? 'ckb' : 'en'))
+        .send(r.push_token, r.push_env, make(r.push_lang === 'ckb' || r.push_lang === 'ar' ? r.push_lang : 'en'))
         .then((res) => {
           if (res.ok) return;
           if (res.gone) sql.run(`UPDATE sessions SET push_token = NULL WHERE rowid = ? AND push_token = ?`, r.rowid, r.push_token);

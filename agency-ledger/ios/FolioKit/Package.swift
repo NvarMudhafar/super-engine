@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "FolioKit", targets: ["FolioKit"]),
     ],
     targets: [
-        .target(name: "FolioKit", resources: [.copy("Resources/ckb.json")]),
+        .target(name: "FolioKit", resources: [.copy("Resources/ckb.json"), .copy("Resources/ar.json")]),
         .testTarget(name: "FolioKitTests", dependencies: ["FolioKit"]),
     ]
 )

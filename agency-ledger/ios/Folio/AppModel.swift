@@ -101,7 +101,7 @@ final class AppModel {
         let saved = defaults.string(forKey: Keys.language).flatMap(Language.init(rawValue:))
         let system = Locale.preferredLanguages.first ?? "en"
         let language = env["FOLIO_SHOT_LANG"].flatMap(Language.init(rawValue:))
-            ?? saved ?? (system.hasPrefix("ckb") || system.hasPrefix("ku") ? .ckb : .en)
+            ?? saved ?? (system.hasPrefix("ckb") || system.hasPrefix("ku") ? .ckb : system.hasPrefix("ar") ? .ar : .en)
         self.language = language
         localizer = .load(language)
         let address = env["FOLIO_SHOT_SERVER"] ?? defaults.string(forKey: Keys.server)

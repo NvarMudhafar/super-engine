@@ -1,31 +1,36 @@
 /**
- * The interface in English or Kurdish (Sorani).
+ * The interface in English, Kurdish (Sorani) or Arabic (as written in Iraq).
  *
- * English text is the key: `t('New booking')` returns the Kurdish when the
- * interface is in Kurdish and a translation exists, and the English
- * otherwise, so a missing translation never breaks a screen. Placeholders
- * are written `{name}`: `t('Paid so far: {paid}', { paid })`.
+ * English text is the key: `t('New booking')` returns the Kurdish or Arabic
+ * when the interface is in that language and a translation exists, and the
+ * English otherwise, so a missing translation never breaks a screen.
+ * Placeholders are written `{name}`: `t('Paid so far: {paid}', { paid })`.
  *
- * Kurdish switches the whole page to right-to-left. The choice is kept per
- * browser.
+ * Kurdish and Arabic switch the whole page to right-to-left. The choice is
+ * kept per browser.
  */
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
 import { CKB } from './ckb.ts';
+import { AR } from './ar.ts';
 import { DEMO } from './env.ts';
 
-export type Lang = 'en' | 'ckb';
+export type Lang = 'en' | 'ckb' | 'ar';
 
 export const LANGS: { key: Lang; label: string }[] = [
   { key: 'en', label: 'English' },
   { key: 'ckb', label: 'کوردی' },
+  { key: 'ar', label: 'عربي' },
 ];
+
+const DICTIONARIES: Partial<Record<Lang, Record<string, string>>> = { ckb: CKB, ar: AR };
+const isLang = (v: string | null): v is Lang => v === 'en' || v === 'ckb' || v === 'ar';
 
 const STORAGE_KEY = 'agency-ledger:lang';
 
 function initial(): Lang {
   // A link that names the language (the Kurdish home page sends ?lang=ckb) wins, and is remembered.
   const asked = DEMO ? null : new URLSearchParams(location.search).get('lang');
-  if (asked === 'en' || asked === 'ckb') {
+  if (isLang(asked)) {
     try {
       localStorage.setItem(STORAGE_KEY, asked);
     } catch {
@@ -35,14 +40,16 @@ function initial(): Lang {
   }
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'ckb') return saved;
+    if (isLang(saved)) return saved;
   } catch {
     /* no storage */
   }
   // The demo is mostly shown to Kurdish agencies.
   if (DEMO) return 'ckb';
   const wanted = (navigator.languages ?? [navigator.language]).join(',').toLowerCase();
-  return /(^|,)(ckb|ku)\b/.test(wanted) ? 'ckb' : 'en';
+  if (/(^|,)(ckb|ku)\b/.test(wanted)) return 'ckb';
+  // The browser's first language, so an Arabic phone set to English stays English.
+  return /^ar\b/.test(wanted) ? 'ar' : 'en';
 }
 
 let lang: Lang = initial();
@@ -50,8 +57,8 @@ const listeners = new Set<() => void>();
 
 function apply() {
   const root = document.documentElement;
-  root.lang = lang === 'ckb' ? 'ckb' : 'en';
-  root.dir = lang === 'ckb' ? 'rtl' : 'ltr';
+  root.lang = lang;
+  root.dir = lang === 'en' ? 'ltr' : 'rtl';
 }
 apply();
 
@@ -60,7 +67,7 @@ export function getLang(): Lang {
 }
 
 export function isRtl(): boolean {
-  return lang === 'ckb';
+  return lang !== 'en';
 }
 
 export function setLang(next: Lang) {
@@ -101,16 +108,17 @@ export const FSI = '\u2068';
 export const PDI = '\u2069';
 
 function lookup(key: string): string {
-  if (lang !== 'ckb') return key;
-  const text = CKB[key];
-  // "B-{n}", "${price}", "{pct}%": after Kurdish letters a number would come
+  const dict = DICTIONARIES[lang];
+  if (!dict) return key;
+  const text = dict[key];
+  // "B-{n}", "${price}", "{pct}%": after Kurdish or Arabic letters a number would come
   // apart from its prefix or sign, so each is kept in one left-to-right piece.
   return text === undefined ? key : text.replace(/\b[A-Z]-\{\w+\}|\$\{\w+\}|\{\w+\}%/g, (bit) => LRI + bit + PDI);
 }
 
 function fill(text: string, vars?: Vars): string {
   if (!vars) return text;
-  const isolate = lang === 'ckb';
+  const isolate = isRtl();
   return text.replace(/\{(\w+)\}/g, (m, k: string) => {
     if (!(k in vars)) return m;
     const v = String(vars[k]);
@@ -122,7 +130,8 @@ export function t(key: string, vars?: Vars): string {
   return fill(lookup(key), vars);
 }
 
-/** English needs a plural; Kurdish keeps the noun singular after a number. */
+/** English needs a plural; Kurdish keeps the noun singular after a number,
+ *  and the Arabic is worded to read right for any number. */
 export function tp(one: string, other: string, n: number, vars?: Vars): string {
   return t(n === 1 ? one : other, { n, ...vars });
 }
@@ -131,13 +140,13 @@ export function tp(one: string, other: string, n: number, vars?: Vars): string {
 export function tn(key: string, vars: Record<string, ReactNode>): ReactNode {
   const parts = lookup(key).split(/\{(\w+)\}/);
   return parts.map((part, i) =>
-    i % 2 ? lang === 'ckb' ? <bdi key={i}>{vars[part]}</bdi> : <Fragment key={i}>{vars[part]}</Fragment> : part,
+    i % 2 ? isRtl() ? <bdi key={i}>{vars[part]}</bdi> : <Fragment key={i}>{vars[part]}</Fragment> : part,
   );
 }
 
 /** The arrow that points "back" in the current reading direction. */
 export function backArrow(): string {
-  return lang === 'ckb' ? '→' : '←';
+  return isRtl() ? '→' : '←';
 }
 
 /**
@@ -146,10 +155,10 @@ export function backArrow(): string {
  */
 export function ltr(text: string | null | undefined): string {
   if (!text) return '';
-  return lang === 'ckb' ? LRI + text + PDI : text;
+  return isRtl() ? LRI + text + PDI : text;
 }
 
-/** "From → to" reads the other way in Kurdish. */
+/** "From → to" reads the other way in Kurdish and Arabic. */
 export function forwardArrow(): string {
-  return lang === 'ckb' ? '←' : '→';
+  return isRtl() ? '←' : '→';
 }

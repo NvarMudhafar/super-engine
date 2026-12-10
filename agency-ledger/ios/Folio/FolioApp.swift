@@ -7,15 +7,24 @@ struct FolioApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Iraq's month names and Western digits in Kurdish and Arabic.
+    static func locale(_ language: Language) -> String {
+        switch language {
+        case .en: "en_GB"
+        case .ckb: "ckb@numbers=latn"
+        case .ar: "ar_IQ@numbers=latn"
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(delegate.model)
-                // Kurdish reads right to left: SwiftUI mirrors the layout.
+                // Kurdish and Arabic read right to left: SwiftUI mirrors the layout.
                 .environment(\.layoutDirection, delegate.model.language.isRightToLeft ? .rightToLeft : .leftToRight)
-                // Kurdish month names with Western digits (as on receipts and the website);
+                // Kurdish or Iraqi Arabic with Western digits (as on receipts and the website);
                 // day-first dates in English.
-                .environment(\.locale, Locale(identifier: delegate.model.language == .ckb ? "ckb@numbers=latn" : "en_GB"))
+                .environment(\.locale, Locale(identifier: Self.locale(delegate.model.language)))
                 .tint(Folio.actionText)
                 .task { await delegate.model.start() }
         }

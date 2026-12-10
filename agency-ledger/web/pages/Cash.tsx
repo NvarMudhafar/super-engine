@@ -158,7 +158,7 @@ function VoucherTable({ rows }: { rows: Voucher[] }) {
               <td>
                 {counterparty(v)}
                 {v.bookingNumber && <div className="cell-sub">{t('for B-{n}', { n: v.bookingNumber })}</div>}
-                {v.memo && <div className="cell-sub">{v.memo}</div>}
+                {v.memo && <div className="cell-sub">{memoText(v.memo)}</div>}
               </td>
               <td>{accountName(v.moneyAccountName)}</td>
               <td className="num">

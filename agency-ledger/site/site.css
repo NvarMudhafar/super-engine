@@ -5,7 +5,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif}
-[lang=ckb]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
+[lang=ckb],[lang=ar]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
 [dir=rtl] body,body[dir=rtl]{line-height:1.8}
 a{color:var(--teal)}a:hover{color:var(--teal-dark)}
 a:focus-visible{outline:3px solid var(--apricot);outline-offset:2px;border-radius:6px}

@@ -66,5 +66,24 @@ import Testing
         #expect(en.tp("{n} booking", "{n} bookings", 1) == "1 booking")
         #expect(en.tp("{n} booking", "{n} bookings", 3) == "3 bookings")
         #expect(Language.ckb.isRightToLeft && !Language.en.isRightToLeft)
+        #expect(Language.ar.isRightToLeft)
+    }
+}
+
+@Suite struct ArabicTests {
+    @Test func theArabicDictionaryIsBundled() {
+        #expect(Localizer.arabic.count == Localizer.kurdish.count)
+        #expect(Localizer.arabic["Folio"] == "فوليو")
+        let ar = Localizer.load(.ar)
+        #expect(ar.t("Customers") == "الزبائن")
+        #expect(ar.t("Not in the dictionary") == "Not in the dictionary")
+    }
+
+    @Test func dinarsDatesAndRatesTheIraqiWay() {
+        #expect(MoneyFormat.string(43_000_000, .IQD, language: .ar) == "\u{2066}430,000\u{2069} دينار")
+        #expect(MoneyFormat.string(119_600, .USD, language: .ar) == "\u{2066}$1,196.00\u{2069}")
+        #expect(DateFormat.day("2026-12-05", language: .ar) == "\u{2068}5 كانون الأول 2026\u{2069}")
+        #expect(DateFormat.day("2026-02-01", short: true, language: .ar) == "\u{2068}1 شباط\u{2069}")
+        #expect(Exchange.usdRate(.IQD, 1460, language: .ar) == "1 دولار = 1,460 دينار")
     }
 }

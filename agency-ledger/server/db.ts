@@ -359,7 +359,7 @@ export const MIGRATIONS: string[] = [
   /* 7 — push notifications to the app, per app sign-in (signing out stops them) */ `
   ALTER TABLE sessions ADD COLUMN push_token TEXT;
   ALTER TABLE sessions ADD COLUMN push_env TEXT;                      -- production | sandbox
-  ALTER TABLE sessions ADD COLUMN push_lang TEXT;                     -- en | ckb
+  ALTER TABLE sessions ADD COLUMN push_lang TEXT;                     -- en | ckb | ar
   `,
   /* 8 — the agency's logo, printed on invoices, receipts and statements (server/logo.ts) */ `
   CREATE TABLE company_logos (
