@@ -73,6 +73,12 @@ open Folio.xcodeproj
 `xcodegen` builds `Folio.xcodeproj` from `project.yml`. The project file is
 generated and not committed, so change `project.yml` and run `xcodegen` again.
 
+Run `xcodegen` again after every `git pull` too: the project file lists the
+app's Swift files one by one, so a file added since it was made is missing
+from it, and the build fails with "cannot find … in scope". (Files in
+FolioKit are picked up by themselves.) Regenerating forgets a team picked in
+Xcode, so put yours in `DEVELOPMENT_TEAM` in `project.yml` once.
+
 In Xcode, pick your team under **Signing & Capabilities** (or put your team ID
 in `DEVELOPMENT_TEAM` in `project.yml`), choose an iPhone simulator, and press Run.
 
