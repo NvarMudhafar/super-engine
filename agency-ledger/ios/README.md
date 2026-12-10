@@ -29,6 +29,12 @@ PDFs are A4 and look like the website's printouts: the agency's name first, the
 folded corner, the final total on the soft apricot fill, "Made with folioiraq.com" at
 the foot. The share sheet sends them by WhatsApp, Mail or anything else.
 
+Every screen opens at once on what it showed last time (kept on the phone)
+and updates a moment later when the server answers; the app itself opens
+straight onto the books it had, and fetches the other tabs in the background
+as soon as it opens, so tapping a tab never shows an empty screen. What's kept
+is wiped on sign-out and on every new sign-in.
+
 It behaves like an iPhone app should: a short confirmation and a tap of the
 haptics after each save, a light tap when switching tabs or opening a form,
 figures that roll to their new value after a refresh, buttons that give under

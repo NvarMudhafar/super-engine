@@ -5,6 +5,8 @@ struct BookingsView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
     @State private var data: Fetched<BookingList>?
+    /// The search `data` answers.
+    @State private var shown: String?
     @State private var error: String?
     @State private var adding = false
 
@@ -47,19 +49,29 @@ struct BookingsView: View {
                 BookingFormView(editing: nil) { id in model.bookingsPath.append(id) }
             }
             .onAppear { if model.shot == "newbooking" { adding = true } }
-            // Reload when the search changes (after a short pause) or the books change anywhere.
+            // Reload when the search changes or the books change anywhere;
+            // while typing a search, only after a short pause.
             .task(id: "\(search)|\(model.dataVersion)") {
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
+                if !search.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard !Task.isCancelled else { return }
+                }
                 await load()
             }
         }
     }
 
     private func load() async {
+        let query = search
+        // The list as it was last time, at once; then the server's.
+        if shown != query, let saved = await model.client.saved({ try await $0.bookings(search: query) }) {
+            data = saved
+            shown = query
+        }
         do {
-            let fresh = try await model.client.bookings(search: search)
+            let fresh = try await model.client.bookings(search: query)
             withAnimation(.smooth) { data = fresh }
+            shown = query
             error = nil
         } catch {
             self.error = model.handle(error)
@@ -300,7 +312,9 @@ struct BookingDetailView: View {
 
     private func load() async {
         do {
-            data = try await model.client.booking(id)
+            if data == nil, let saved = await model.client.saved({ [id] in try await $0.booking(id) }) { data = saved }
+            let fresh = try await model.client.booking(id)
+            withAnimation(.smooth) { data = fresh }
             error = nil
         } catch {
             self.error = model.handle(error)

@@ -12,6 +12,8 @@ extension APIClient {
         struct Body: Encodable { let email, password, device: String }
         let result: SignInResult = try await send("POST", "/auth/token", body: Body(email: email, password: password, device: device))
         tokens.save(result.token)
+        // Screens open on saved copies: none may be from someone else's sign-in.
+        cache?.clear()
         return result
     }
 

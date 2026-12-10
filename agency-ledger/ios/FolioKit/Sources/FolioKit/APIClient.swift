@@ -99,6 +99,13 @@ public final class APIClient: Sendable {
     public func fetch<T: Decodable>(_ path: String, query: [String: String?] = [:], as type: T.Type = T.self) async throws -> Fetched<T> {
         let request = try makeRequest("GET", path, query: query)
         let cacheKey = request.url?.absoluteString ?? path
+        if Self.savedOnly {
+            // Inside `saved(_:)`: the phone's copy or nothing, no network.
+            guard let saved = cache?.load(for: cacheKey), let value = try? decode(T.self, from: saved.data) else {
+                throw APIError.offline
+            }
+            return Fetched(value: value, fromCache: false, savedAt: saved.savedAt)
+        }
         do {
             let data = try await perform(request)
             let value = try decode(T.self, from: data)
@@ -110,6 +117,19 @@ public final class APIClient: Sendable {
             }
             throw APIError.offline
         }
+    }
+
+    /// Set while `saved(_:)` runs: reads come from the phone only.
+    @TaskLocal static var savedOnly = false
+
+    /// What a read gave last time, straight from the phone with no network,
+    /// or nil when there is no saved copy. Screens show it at once and then
+    /// replace it with the server's answer, so they never open empty:
+    ///
+    ///     data = await client.saved { try await $0.dashboard() }
+    public func saved<T: Sendable>(_ read: @Sendable (APIClient) async throws -> T) async -> T? {
+        guard cache != nil else { return nil }
+        return try? await Self.$savedOnly.withValue(true) { try await read(self) }
     }
 
     // MARK: - Writes

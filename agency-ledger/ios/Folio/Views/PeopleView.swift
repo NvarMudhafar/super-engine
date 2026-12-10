@@ -8,6 +8,8 @@ struct PeopleView: View {
     @State private var kind = "customer"
     @State private var search = ""
     @State private var data: Fetched<[Party]>?
+    /// The list and search `data` answers ("customer|").
+    @State private var shown: String?
     @State private var error: String?
 
     var body: some View {
@@ -56,8 +58,11 @@ struct PeopleView: View {
             .searchable(text: $search, prompt: model.t(kind == "customer" ? "Search customers…" : "Search suppliers…"))
             .refreshable { await load() }
             .task(id: "\(kind)|\(search)|\(model.dataVersion)") {
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled else { return }
+                // While typing a search, only after a short pause.
+                if !search.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard !Task.isCancelled else { return }
+                }
                 await load()
             }
         }
@@ -76,9 +81,17 @@ struct PeopleView: View {
     }
 
     private func load() async {
+        let (kind, query) = (kind, search)
+        let key = "\(kind)|\(query)"
+        // The list as it was last time, at once; then the server's.
+        if shown != key, let saved = await model.client.saved({ try await $0.parties(kind: kind, search: query) }) {
+            data = saved
+            shown = key
+        }
         do {
-            let fresh = try await model.client.parties(kind: kind, search: search)
+            let fresh = try await model.client.parties(kind: kind, search: query)
             withAnimation(.smooth) { data = fresh }
+            shown = key
             error = nil
         } catch {
             self.error = model.handle(error)
@@ -242,8 +255,11 @@ struct PartyDetailView: View {
     }
 
     private func load() async {
+        // As it was last time, at once (if opened before); then the server's.
+        if data == nil, let saved = await model.client.saved({ [id] in try await $0.party(id) }) { data = saved }
         do {
-            data = try await model.client.party(id)
+            let fresh = try await model.client.party(id)
+            withAnimation(.smooth) { data = fresh }
             error = nil
         } catch {
             self.error = model.handle(error)

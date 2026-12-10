@@ -80,9 +80,18 @@ struct MoneyView: View {
     }
 
     private func load() async {
+        // As it was last time, at once; then the server's, both at the same time.
+        if accounts == nil, let saved = await model.client.saved({ try await $0.accounts() }) { accounts = saved }
+        if recent == nil, let saved = await model.client.saved({ try await $0.vouchers(limit: 30) }) { recent = saved }
+        let client = model.client
         do {
-            accounts = try await model.client.accounts()
-            recent = try await model.client.vouchers(limit: 30)
+            async let freshAccounts = client.accounts()
+            async let freshRecent = client.vouchers(limit: 30)
+            let (a, r) = try await (freshAccounts, freshRecent)
+            withAnimation(.smooth) {
+                accounts = a
+                recent = r
+            }
             error = nil
         } catch {
             self.error = model.handle(error)

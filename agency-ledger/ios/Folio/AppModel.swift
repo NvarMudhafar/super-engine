@@ -207,8 +207,38 @@ final class AppModel {
             await openForScreenshot(shot)
             return
         }
-        if client.isSignedIn { await refreshMe() } else { phase = .signedOut }
-        serverSendsPush = (try? await client.publicConfig().push) ?? false
+        // Alongside, not after: it shouldn't hold anything up.
+        Task { serverSendsPush = (try? await client.publicConfig().push) ?? false }
+        guard client.isSignedIn else {
+            phase = .signedOut
+            return
+        }
+        // Open at once on the agency as it was last time; the server's answer
+        // replaces it a moment later (or signs out, if the sign-in has ended).
+        if case .starting = phase, let saved = await client.saved({ try await $0.me() }), !saved.user.mustChangePassword {
+            phase = .ready(saved)
+        }
+        await refreshMe()
+    }
+
+    /// Fetches the other tabs' lists in the background after opening, so each
+    /// tab shows its list the moment it's tapped. Their screens still ask the
+    /// server again when they open.
+    private func warmUp() {
+        let client = client
+        let money = can("cash.write")
+        Task.detached(priority: .utility) {
+            async let bookings = client.bookings()
+            async let customers = client.parties(kind: "customer")
+            _ = try? await bookings
+            _ = try? await customers
+            if money {
+                async let accounts = client.accounts()
+                async let vouchers = client.vouchers(limit: 30)
+                _ = try? await accounts
+                _ = try? await vouchers
+            }
+        }
     }
 
     /// Screenshots: sign in with the demo account from the launch environment
@@ -250,6 +280,7 @@ final class AppModel {
             let me = try await client.me()
             phase = me.user.mustChangePassword ? .choosePassword(me) : .ready(me)
             if case .ready = phase {
+                warmUp()
                 await startSync()
                 // A fresh sign-in has no token on the server yet: send it again.
                 if pushWanted { UIApplication.shared.registerForRemoteNotifications() }
@@ -276,6 +307,7 @@ final class AppModel {
         switch error {
         case .signedOut:
             client.tokens.save(nil)
+            client.cache?.clear()
             phase = .signedOut
             return nil
         case .passwordChangeRequired:

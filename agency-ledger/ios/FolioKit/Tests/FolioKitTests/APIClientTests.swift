@@ -120,6 +120,32 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         await #expect(throws: APIError.offline) { try await client(ScriptedTransport([.dropConnection]), cache: cache).booking(5) }
     }
 
+    @Test func screensOpenOnTheSavedCopyWithoutTheNetwork() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("folio-cache-\(UUID().uuidString)")
+        let cache = ResponseCache(directory: dir)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let api = client(ScriptedTransport([.answer(200, #"{"rows":[],"count":0}"#)]), cache: cache)
+        // Nothing saved yet: nil, and the server isn't asked.
+        let untouched = ScriptedTransport([])
+        #expect(await client(untouched, cache: cache).saved { try await $0.bookings() } == nil)
+        #expect(untouched.sent.isEmpty)
+        _ = try await api.bookings()
+        // Now the copy comes straight from the phone, not marked offline.
+        let quiet = ScriptedTransport([])
+        let saved = try #require(await client(quiet, cache: cache).saved { try await $0.bookings() })
+        #expect(saved.value.count == 0)
+        #expect(!saved.fromCache)
+        #expect(quiet.sent.isEmpty)
+        // A different search was never saved.
+        #expect(await client(quiet, cache: cache).saved { try await $0.bookings(search: "Erbil") } == nil)
+        // Without a cache (screenshot runs) there is never a saved copy.
+        #expect(await client(quiet).saved { try await $0.bookings() } == nil)
+        // Reads after it go to the server again.
+        let after = ScriptedTransport([.answer(200, #"{"rows":[],"count":0}"#)])
+        _ = try await client(after, cache: cache).bookings()
+        #expect(after.sent.count == 1)
+    }
+
     @Test func errorsTheAppActsOn() async {
         func failing(_ status: Int, _ body: String) async -> APIError? {
             do { _ = try await client(ScriptedTransport([.answer(status, body)])).me(); return nil } catch { return error as? APIError }
@@ -141,6 +167,21 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         await api.signOut()
         #expect(api.tokens.load() == nil)
         #expect(transport.sent[1].value(forHTTPHeaderField: "Authorization") == "Bearer new-token")
+    }
+
+    @Test func aNewSignInStartsWithNothingSaved() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("folio-cache-\(UUID().uuidString)")
+        let cache = ResponseCache(directory: dir)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let transport = ScriptedTransport([
+            .answer(200, #"{"rows":[],"count":0}"#),
+            .answer(201, #"{"token":"other-token","expiresAt":"2027-03-05T00:00:00Z"}"#),
+        ])
+        let api = client(transport, cache: cache)
+        _ = try await api.bookings()
+        #expect(await api.saved { try await $0.bookings() } != nil)
+        try await api.signIn(email: "someone.else@b.iq", password: "pw", device: "Test iPhone")
+        #expect(await api.saved { try await $0.bookings() } == nil)
     }
 
     @Test func theSyncMonitorReportsChangesOnly() async throws {

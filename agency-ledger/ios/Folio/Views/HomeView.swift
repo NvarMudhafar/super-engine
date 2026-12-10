@@ -205,6 +205,8 @@ struct HomeView: View {
     }
 
     private func load() async {
+        // The figures as they were last time, at once; then the server's.
+        if data == nil, let saved = await model.client.saved({ try await $0.dashboard() }) { data = saved }
         do {
             let fresh = try await model.client.dashboard()
             withAnimation(.smooth) { data = fresh }
