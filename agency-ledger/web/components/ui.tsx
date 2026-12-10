@@ -521,3 +521,69 @@ export function LanguageSwitch({ compact }: { compact?: boolean }) {
     </div>
   );
 }
+
+/**
+ * A short menu of a row's less common actions ("More ▾"). It opens in the
+ * browser's top layer (the popover API), so a table's scroll area can't cut
+ * it off; a click outside or Escape closes it, and so does scrolling.
+ */
+export function RowMenu({
+  label,
+  ariaLabel,
+  items,
+}: {
+  label: string;
+  ariaLabel?: string;
+  items: { label: string; onSelect: () => void; danger?: boolean }[];
+}) {
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  // Under the button, lined up with its end so it opens towards the page.
+  const place = (button: HTMLElement) => {
+    const el = menu.current;
+    if (!el) return;
+    const r = button.getBoundingClientRect();
+    el.style.top = `${r.bottom + 4}px`;
+    if (getComputedStyle(button).direction === 'rtl') {
+      el.style.left = `${r.left}px`;
+      el.style.right = 'auto';
+    } else {
+      el.style.right = `${document.documentElement.clientWidth - r.right}px`;
+      el.style.left = 'auto';
+    }
+  };
+  useEffect(() => {
+    const close = () => {
+      if (menu.current?.matches(':popover-open')) menu.current.hidePopover();
+    };
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, []);
+  return (
+    <>
+      <button type="button" className="btn sm" popoverTarget={id} aria-label={ariaLabel} aria-haspopup="menu" onClick={(e) => place(e.currentTarget)}>
+        {label} <span aria-hidden="true">▾</span>
+      </button>
+      <div ref={menu} id={id} popover="auto" className="row-menu" role="menu">
+        {items.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            role="menuitem"
+            className={item.danger ? 'danger' : undefined}
+            onClick={() => {
+              menu.current?.hidePopover();
+              item.onSelect();
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}

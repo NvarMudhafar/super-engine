@@ -1080,4 +1080,6 @@ export const CKB: Record<string, string> = {
   "Type {name} to confirm": "بۆ دڵنیابوونەوە {name} بنووسە",
   "Type the agency name exactly as shown to delete it.": "بۆ سڕینەوە ناوی نووسینگەکە وەک خۆی بنووسە.",
   "This agency runs the platform and cannot be deleted.": "ئەم نووسینگەیە پلاتفۆرمەکە بەڕێوە دەبات و ناسڕدرێتەوە.",
+  "More": "زیاتر",
+  "More for {name}": "زیاتر بۆ {name}",
 };

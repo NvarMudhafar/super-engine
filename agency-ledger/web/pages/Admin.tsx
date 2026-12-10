@@ -4,7 +4,7 @@ import { api, post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { Subscription } from '../lib/types.ts';
-import { Badge, Card, ErrorNote, Field, FormModal, Loading, MoneyField, Page } from '../components/ui.tsx';
+import { Badge, Card, ErrorNote, Field, FormModal, Loading, MoneyField, Page, RowMenu } from '../components/ui.tsx';
 import { STATE_LABEL } from './Billing.tsx';
 import { ltr, t, tp } from '../lib/i18n.tsx';
 
@@ -100,10 +100,10 @@ export function AdminPage() {
                 const st = STATE_LABEL[c.subscription.state];
                 return (
                   <tr key={c.id}>
-                    <td>
+                    <td style={{ minWidth: 180 }}>
                       <div className="cell-main">{c.name}</div>
                       <div className="cell-sub">
-                        {[c.city, ltr(c.phone)].filter(Boolean).join(' · ') || '—'} · {t('joined {date}', { date: date(c.createdAt.slice(0, 10), true) })}
+                        {[c.city, ltr(c.phone), t('joined {date}', { date: date(c.createdAt.slice(0, 10), true) })].filter(Boolean).join(' · ')}
                       </div>
                     </td>
                     <td>
@@ -136,23 +136,19 @@ export function AdminPage() {
                       <button className="btn sm primary" onClick={() => setModal({ kind: 'pay', company: c })}>
                         {t("Record payment")}
                       </button>{' '}
-                      <button className="btn sm" onClick={() => setModal({ kind: 'trial', company: c })}>
-                        {t("Extend trial")}
-                      </button>{' '}
-                      <button className="btn sm" onClick={() => setModal({ kind: 'password', company: c })}>
-                        {t("Reset password")}
-                      </button>{' '}
-                      <button
-                        className="btn sm ghost"
-                        onClick={() => (c.subscription.state === 'suspended' ? setSuspended(c, false) : setModal({ kind: 'suspend', company: c }))}
-                      >
-                        {c.subscription.state === 'suspended' ? t("Restore") : t("Suspend")}
-                      </button>{' '}
-                      {c.id !== me.company.id && (
-                        <button className="btn sm ghost danger" onClick={() => setModal({ kind: 'delete', company: c })}>
-                          {t("Delete")}
-                        </button>
-                      )}
+                      <RowMenu
+                        label={t("More")}
+                        ariaLabel={t('More for {name}', { name: c.name })}
+                        items={[
+                          { label: t("Extend trial"), onSelect: () => setModal({ kind: 'trial', company: c }) },
+                          { label: t("Reset password"), onSelect: () => setModal({ kind: 'password', company: c }) },
+                          c.subscription.state === 'suspended'
+                            ? { label: t("Restore"), onSelect: () => setSuspended(c, false) }
+                            : { label: t("Suspend"), onSelect: () => setModal({ kind: 'suspend', company: c }) },
+                          // The platform's own agency can't be deleted.
+                          ...(c.id !== me.company.id ? [{ label: t("Delete"), danger: true, onSelect: () => setModal({ kind: 'delete', company: c }) }] : []),
+                        ]}
+                      />
                     </td>
                   </tr>
                 );

@@ -1085,4 +1085,6 @@ export const AR: Record<string, string> = {
   "Type {name} to confirm": "اكتب {name} للتأكيد",
   "Type the agency name exactly as shown to delete it.": "اكتب اسم المكتب كما يظهر تماماً لحذفه.",
   "This agency runs the platform and cannot be deleted.": "هذا المكتب يدير المنصة ولا يمكن حذفه.",
+  "More": "المزيد",
+  "More for {name}": "المزيد لـ {name}",
 };
