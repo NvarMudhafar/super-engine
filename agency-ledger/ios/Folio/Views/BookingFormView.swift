@@ -31,6 +31,7 @@ struct BookingFormView: View {
             }
             .navigationTitle(editing.map { model.t("Edit B-{n}", ["n": $0.booking.number]) } ?? model.t("New booking"))
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(model.t("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -229,6 +230,7 @@ struct BookingFormView: View {
         do {
             let id = try await model.client.saveBooking(input, id: editing?.booking.id, idempotencyKey: key)
             model.changedHere()
+            model.saved(model.t("Booking saved"))
             dismiss()
             onSaved(id)
         } catch {

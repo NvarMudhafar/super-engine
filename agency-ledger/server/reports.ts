@@ -201,16 +201,17 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
     t,
   );
 
-  const debtorRows = sql.all<{ party_id: number; name: string; currency: Currency; total: number }>(
-    `SELECT l.party_id, p.name, l.currency, SUM(l.amount) AS total
+  const debtorRows = sql.all<{ party_id: number; name: string; phone: string | null; currency: Currency; total: number }>(
+    `SELECT l.party_id, p.name, p.phone, l.currency, SUM(l.amount) AS total
        FROM journal_lines l JOIN parties p ON p.id = l.party_id
       WHERE l.company_id = ? AND p.kind = 'customer'
       GROUP BY l.party_id, l.currency HAVING SUM(l.amount) != 0`,
     companyId,
   );
-  const debtors = new Map<number, { id: number; name: string; balances: ByCurrency; value: number }>();
+  // The phone is for the app's WhatsApp reminder.
+  const debtors = new Map<number, { id: number; name: string; phone: string | null; balances: ByCurrency; value: number }>();
   for (const r of debtorRows) {
-    const d = debtors.get(r.party_id) ?? { id: r.party_id, name: r.name, balances: {}, value: 0 };
+    const d = debtors.get(r.party_id) ?? { id: r.party_id, name: r.name, phone: r.phone, balances: {}, value: 0 };
     d.balances[r.currency] = r.total;
     debtors.set(r.party_id, d);
   }

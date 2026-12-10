@@ -24,6 +24,7 @@ struct RefundView: View {
             }
             .navigationTitle(model.t("Refund B-{n}", ["n": detail.booking.number]))
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(model.t("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -122,6 +123,7 @@ struct RefundView: View {
         do {
             try await model.client.refund(bookingId: detail.booking.id, draft.input(handsCash: handsCash), idempotencyKey: key)
             model.changedHere()
+            model.saved(model.t("Refund recorded"))
             dismiss()
         } catch {
             self.error = model.handle(error)

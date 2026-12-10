@@ -1047,4 +1047,12 @@ export const AR: Record<string, string> = {
   "Automatic": "تلقائي",
   "Light": "فاتح",
   "Dark": "داكن",
+
+  // WhatsApp reminders
+  "Hello {name}, a friendly reminder from {agency}: {amount} is still outstanding on your account. Thank you!": "مرحباً {name}، تذكير ودّي من {agency}: ما زال في حسابكم مبلغ {amount} غير مسدَّد. شكراً لكم!",
+  "Hello {name}, a friendly reminder from {agency}: {amount} is still due for booking {ref} ({service}). Thank you!": "مرحباً {name}، تذكير ودّي من {agency}: ما زال مبلغ {amount} مستحقاً عن الحجز {ref} ({service}). شكراً لكم!",
+  "Send the reminder in": "أرسل التذكير باللغة",
+  "WhatsApp reminder": "تذكير بالواتساب",
+  "Remind": "تذكير",
+  "Opens WhatsApp with the message typed in": "يفتح واتساب والرسالة مكتوبة جاهزة",
 };

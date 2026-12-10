@@ -24,6 +24,26 @@ final class AppModel {
     var phase: Phase = .starting
     /// Moves when the books change; screens use it as their `.task(id:)`.
     var dataVersion = 0
+
+    /// A short confirmation shown over the app after a save ("Booking saved"),
+    /// with a success tap. Goes by itself after a moment.
+    struct Toast: Equatable {
+        let id = UUID()
+        let text: String
+    }
+    private(set) var toast: Toast?
+    /// Counts successful saves, for the success haptic.
+    private(set) var saves = 0
+
+    func saved(_ text: String) {
+        let toast = Toast(text: text)
+        self.toast = toast
+        saves += 1
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            if self.toast == toast { self.toast = nil }
+        }
+    }
     var tab: Tab = .home
     /// The Bookings tab's open screens: a notification about a booking opens it here.
     var bookingsPath: [Int] = []

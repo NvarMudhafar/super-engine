@@ -58,7 +58,8 @@ struct BookingsView: View {
 
     private func load() async {
         do {
-            data = try await model.client.bookings(search: search)
+            let fresh = try await model.client.bookings(search: search)
+            withAnimation(.smooth) { data = fresh }
             error = nil
         } catch {
             self.error = model.handle(error)
@@ -188,10 +189,15 @@ struct BookingDetailView: View {
                 if canEdit {
                     Button { sheet = .edit } label: { Label(model.t("Edit"), systemImage: "pencil") }
                 }
-                if let wa = Contact.whatsApp(d.customer.phone) {
-                    Button { openURL(wa) } label: { Label(model.t("WhatsApp"), systemImage: "message.fill") }
+                if active, d.left > 0, Phone.whatsAppNumber(d.customer.phone) != nil {
+                    // Still owing: the WhatsApp tile carries the reminder for this booking.
+                    WhatsAppReminder(phone: d.customer.phone, name: d.customer.name,
+                                     owing: [d.booking.priceCurrency.rawValue: d.left],
+                                     booking: (ref: d.booking.ref, service: Service.label(d.booking.service)), style: .tile)
+                } else if Phone.whatsAppNumber(d.customer.phone) != nil {
+                    Button { openURL.whatsApp(d.customer.phone) } label: { Label(model.t("WhatsApp"), systemImage: "message.fill") }
                 }
-                if let tel = Contact.call(d.customer.phone) {
+                if let tel = Phone.call(d.customer.phone) {
                     Button { openURL(tel) } label: { Label(model.t("Call"), systemImage: "phone.fill") }
                 }
             }
@@ -310,6 +316,7 @@ struct BookingDetailView: View {
         do {
             try await model.client.deleteBooking(id, reason: reason, idempotencyKey: APIClient.newIdempotencyKey())
             model.changedHere()
+            model.saved(model.t("{ref} deleted", ["ref": data?.value.booking.ref ?? ""]))
         } catch {
             self.error = model.handle(error)
         }

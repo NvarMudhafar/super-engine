@@ -20,6 +20,10 @@ enum Folio {
     static let actionText = Color(light: 0x0C5E57, dark: 0x86D8C6)
     /// The fold only, never text.
     static let apricot = Color(hex: 0xF0956A)
+    /// A WhatsApp green people recognise, deep enough for white text (5.4:1).
+    static let whatsApp = Color(hex: 0x0B7A43)
+    /// The same green as text: lighter on dark backgrounds.
+    static let whatsAppText = Color(light: 0x0B7A43, dark: 0x5FD38D)
 
     static let profit = Color(light: 0x0C5E57, dark: 0x6FD0BC)
     static let collect = Color(light: 0xA6532C, dark: 0xF4A982)

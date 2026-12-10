@@ -487,3 +487,14 @@ test('a starting balance can be zero: nothing is posted, but it is recorded', as
   assert.equal(((await c.ok('GET', '/api/dashboard')) as { cashStarted: boolean }).cashStarted, true);
   assertLedgerBalanced(sql);
 });
+
+test("the home screen's customers who owe come with their phone, for WhatsApp reminders", async () => {
+  const { app } = setup();
+  const c = await signup(app);
+  const s = await seed(c);
+  await c.ok('POST', '/api/bookings', flight(s.customer, s.supplier, 500, 450));
+  const d = await c.ok('GET', '/api/dashboard');
+  const debtor = d.topDebtors.find((x: { id: number }) => x.id === s.customer);
+  assert.equal(debtor.phone, '0750 000 0000');
+  assert.deepEqual(debtor.balances, { USD: m(500) });
+});

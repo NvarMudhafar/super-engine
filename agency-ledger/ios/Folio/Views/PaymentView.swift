@@ -51,6 +51,7 @@ struct PaymentView: View {
             }
             .navigationTitle(model.t(customerSide ? "Customer paid" : "Pay a supplier"))
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 if saved == nil {
                     ToolbarItem(placement: .cancellationAction) { Button(model.t("Cancel")) { dismiss() } }
@@ -241,6 +242,7 @@ struct PaymentView: View {
         do {
             let created = try await model.client.recordVoucher(input, idempotencyKey: key)
             model.changedHere()
+            model.saved(model.t("Saved"))
             saved = try? await model.client.voucher(created.id)
             if saved == nil { dismiss() }
         } catch {

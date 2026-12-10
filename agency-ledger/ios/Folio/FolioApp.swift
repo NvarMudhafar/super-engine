@@ -64,6 +64,17 @@ struct RootView: View {
         .overlay {
             if model.locked, model.me != nil { LockView() }
         }
+        // "Saved" after every save, with a success tap.
+        .overlay(alignment: .top) {
+            if let toast = model.toast {
+                ToastView(text: toast.text)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .id(toast.id)
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: model.toast)
+        .sensoryFeedback(.success, trigger: model.saves)
     }
 }
 
@@ -92,6 +103,7 @@ struct MainView: View {
                 .tabItem { Label(model.t("Settings"), systemImage: "gearshape") }
                 .tag(AppModel.Tab.settings)
         }
+        .sensoryFeedback(.selection, trigger: model.tab)
     }
 }
 

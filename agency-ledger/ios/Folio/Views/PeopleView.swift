@@ -4,6 +4,7 @@ import SwiftUI
 /// Customers, and (for owners and accountants) suppliers: who owes what.
 struct PeopleView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     @State private var kind = "customer"
     @State private var search = ""
     @State private var data: Fetched<[Party]>?
@@ -24,6 +25,29 @@ struct PeopleView: View {
                 if let error { ErrorNote(message: error).listRowSeparator(.hidden) }
                 ForEach(data?.value ?? []) { p in
                     NavigationLink(value: p.id) { PartyRow(party: p) }
+                        .swipeActions(edge: .leading) {
+                            if let tel = Phone.call(p.phone) {
+                                Button { openURL(tel) } label: { Label(model.t("Call"), systemImage: "phone.fill") }
+                                    .tint(Folio.action)
+                            }
+                        }
+                        .swipeActions(edge: .trailing) {
+                            if owes(p) {
+                                Button { remind(p) } label: { Label(model.t("Remind"), systemImage: "message.fill") }
+                                    .tint(Folio.whatsApp)
+                            }
+                        }
+                        .contextMenu {
+                            if let tel = Phone.call(p.phone) {
+                                Button { openURL(tel) } label: { Label(model.t("Call"), systemImage: "phone") }
+                            }
+                            if Phone.whatsAppNumber(p.phone) != nil {
+                                Button { openURL.whatsApp(p.phone) } label: { Label(model.t("WhatsApp"), systemImage: "message") }
+                            }
+                            if owes(p) {
+                                Button { remind(p) } label: { Label(model.t("WhatsApp reminder"), systemImage: "bell") }
+                            }
+                        }
                 }
             }
             .listStyle(.plain)
@@ -39,9 +63,22 @@ struct PeopleView: View {
         }
     }
 
+    /// A customer with a WhatsApp number who owes something.
+    private func owes(_ p: Party) -> Bool {
+        p.kind == "customer" && Phone.whatsAppNumber(p.phone) != nil && p.balances.contains { $0.value > 0 }
+    }
+
+    /// The reminder in the app's language, straight into WhatsApp.
+    private func remind(_ p: Party) {
+        let text = Reminder.text(name: p.name, agency: model.me?.company.name ?? "",
+                                 amount: Reminder.amount(p.balances, model.language), model.localizer)
+        openURL.whatsApp(p.phone, text: text)
+    }
+
     private func load() async {
         do {
-            data = try await model.client.parties(kind: kind, search: search)
+            let fresh = try await model.client.parties(kind: kind, search: search)
+            withAnimation(.smooth) { data = fresh }
             error = nil
         } catch {
             self.error = model.handle(error)
@@ -101,6 +138,7 @@ struct PartyDetailView: View {
     }
 
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
     let id: Int
     @State private var data: Fetched<PartyDetail>?
     @State private var error: String?
@@ -145,16 +183,15 @@ struct PartyDetailView: View {
                 BalanceBadge(kind: p.kind, balances: p.balances)
             }
             if let phone = p.phone, !phone.isEmpty {
-                let digits = phone.filter { $0.isNumber || $0 == "+" }
                 HStack(spacing: 16) {
                     Text(phone).font(.folio(15, .medium)).environment(\.layoutDirection, .leftToRight)
                     Spacer()
-                    if let tel = Contact.call(digits) {
+                    if let tel = Phone.call(phone) {
                         Link(destination: tel) { Image(systemName: "phone.fill") }
                             .accessibilityLabel(model.t("Call"))
                     }
-                    if let wa = Contact.whatsApp(digits) {
-                        Link(destination: wa) { Image(systemName: "message.fill") }
+                    if Phone.whatsAppNumber(phone) != nil {
+                        Button { openURL.whatsApp(phone) } label: { Image(systemName: "message.fill") }
                             .accessibilityLabel("WhatsApp")
                     }
                 }
@@ -162,6 +199,10 @@ struct PartyDetailView: View {
             DetailRow(label: model.t("Bookings"), value: String(p.bookings))
             if let last = p.lastBooking { DetailRow(label: model.t("Last booking"), value: model.date(last)) }
             if let notes = p.notes, !notes.isEmpty { DetailRow(label: model.t("Notes"), value: notes) }
+        }
+
+        if customer {
+            WhatsAppReminder(phone: p.phone, name: p.name, owing: p.balances)
         }
 
         if model.canWrite {

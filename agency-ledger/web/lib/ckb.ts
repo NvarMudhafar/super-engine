@@ -1042,4 +1042,12 @@ export const CKB: Record<string, string> = {
   "Automatic": "خۆکار",
   "Light": "ڕووناک",
   "Dark": "تاریک",
+
+  // WhatsApp reminders
+  "Hello {name}, a friendly reminder from {agency}: {amount} is still outstanding on your account. Thank you!": "سڵاو {name}، {agency} بە دۆستانە بیرتان دەخاتەوە کە بڕی {amount} هێشتا لە حسابەکەتاندا ماوە. سوپاس!",
+  "Hello {name}, a friendly reminder from {agency}: {amount} is still due for booking {ref} ({service}). Thank you!": "سڵاو {name}، {agency} بە دۆستانە بیرتان دەخاتەوە کە بڕی {amount} هێشتا بۆ حجزی {ref} ({service}) ماوە. سوپاس!",
+  "Send the reminder in": "بیرخستنەوەکە بنێرە بە زمانی",
+  "WhatsApp reminder": "بیرخستنەوە بە واتسئاپ",
+  "Remind": "بیرخستنەوە",
+  "Opens WhatsApp with the message typed in": "واتسئاپ دەکاتەوە و نامەکەی تێدا نووسراوە",
 };

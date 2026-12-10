@@ -112,6 +112,16 @@ public struct Dashboard: Decodable, Sendable {
         public let balance: Int
     }
 
+    /// A customer who owes, with their phone for a WhatsApp reminder.
+    public struct Debtor: Decodable, Sendable, Identifiable {
+        public let id: Int
+        public let name: String
+        public let phone: String?
+        public let balances: Balances
+        /// What they owe, in the base currency at today's rates (for ordering).
+        public let value: Int
+    }
+
     public let today: String
     public let baseCurrency: Currency
     public let myBookingsToday: Int
@@ -124,6 +134,8 @@ public struct Dashboard: Decodable, Sendable {
     public let payablesBase: Int?
     public let cashBase: Int?
     public let moneyAccounts: [MoneyAccount]?
+    /// The customers who owe the most (owners and accountants; older servers: nil).
+    public let topDebtors: [Debtor]?
 }
 
 // MARK: - Bookings

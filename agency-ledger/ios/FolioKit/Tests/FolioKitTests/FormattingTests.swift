@@ -87,3 +87,32 @@ import Testing
         #expect(Exchange.usdRate(.IQD, 1460, language: .ar) == "1 دولار = 1,460 دينار")
     }
 }
+
+@Suite struct ReminderTests {
+    @Test func whatsAppLinksFromNumbersAsPeopleTypeThem() {
+        #expect(Phone.whatsApp("0750 123 4567")?.absoluteString == "https://wa.me/9647501234567")
+        #expect(Phone.whatsApp("+964 750 123 4567")?.absoluteString == "https://wa.me/9647501234567")
+        #expect(Phone.whatsApp("00964 750 123 4567")?.absoluteString == "https://wa.me/9647501234567")
+        #expect(Phone.whatsApp("") == nil)
+        #expect(Phone.call("0750 123 4567")?.absoluteString == "tel:07501234567")
+        let url = Phone.whatsApp("0750 123 4567", text: "Hello Hawre, $120.00 & thanks")
+        #expect(url?.absoluteString.hasPrefix("https://wa.me/9647501234567?text=Hello%20Hawre,%20$120.00%20%26%20thanks") == true)
+    }
+
+    @Test func straightIntoTheWhatsAppApp() {
+        #expect(Phone.whatsAppApp("0750 123 4567")?.absoluteString == "whatsapp://send?phone=9647501234567")
+        let url = Phone.whatsAppApp("0750 123 4567", text: "Hi & 1+1")
+        #expect(url?.absoluteString == "whatsapp://send?phone=9647501234567&text=Hi%20%26%201%2B1")
+        #expect(Phone.whatsAppApp("12") == nil)
+    }
+
+    @Test func theMessageInEachLanguage() {
+        let en = Reminder.text(name: "Hawre", agency: "Zagros Travel", amount: "$120.00", .load(.en))
+        #expect(en == "Hello Hawre, a friendly reminder from Zagros Travel: $120.00 is still outstanding on your account. Thank you!")
+        let booking = Reminder.text(name: "Hawre", agency: "Zagros Travel", amount: "$50.00", booking: ("B-12", "Flight"), .load(.en))
+        #expect(booking.contains("booking B-12 (Flight)"))
+        #expect(Reminder.text(name: "هاوری", agency: "زاگرۆس", amount: "$1", .load(.ckb)).hasPrefix("سڵاو"))
+        #expect(Reminder.text(name: "هاوري", agency: "زاكروس", amount: "$1", .load(.ar)).hasPrefix("مرحباً"))
+        #expect(Reminder.amount(["USD": 12_000, "IQD": 15_000_000, "EUR": -100], .en) == "150,000 IQD · $120.00")
+    }
+}
