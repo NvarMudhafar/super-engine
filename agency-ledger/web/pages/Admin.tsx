@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PLAN_LABELS, PLANS, ROLE_LABELS, SUBSCRIPTION_METHODS, type Plan, type Role } from '../../shared/domain.ts';
-import { post, useQuery } from '../lib/api.ts';
+import { api, post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { Subscription } from '../lib/types.ts';
@@ -44,7 +44,7 @@ export function AdminPage() {
   const toast = useToast();
   const q = useQuery<AdminData>(me.user.isPlatformAdmin ? '/admin/companies' : null);
   const [filter, setFilter] = useState('');
-  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend' | 'password'; company: AdminCompany } | null>(null);
+  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend' | 'password' | 'delete'; company: AdminCompany } | null>(null);
   if (!me.user.isPlatformAdmin) return <ErrorNote error={t("Not found.")} />;
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
@@ -147,7 +147,12 @@ export function AdminPage() {
                         onClick={() => (c.subscription.state === 'suspended' ? setSuspended(c, false) : setModal({ kind: 'suspend', company: c }))}
                       >
                         {c.subscription.state === 'suspended' ? t("Restore") : t("Suspend")}
-                      </button>
+                      </button>{' '}
+                      {c.id !== me.company.id && (
+                        <button className="btn sm ghost danger" onClick={() => setModal({ kind: 'delete', company: c })}>
+                          {t("Delete")}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -185,6 +190,17 @@ export function AdminPage() {
         </FormModal>
       )}
       {modal?.kind === 'password' && <PasswordReset company={modal.company} onClose={() => setModal(null)} />}
+      {modal?.kind === 'delete' && (
+        <DeleteAgency
+          company={modal.company}
+          onClose={() => setModal(null)}
+          onDeleted={() => {
+            setModal(null);
+            toast(t('{name} deleted', { name: modal.company.name }));
+            q.reload();
+          }}
+        />
+      )}
       {modal?.kind === 'trial' && (
         <TrialForm
           company={modal.company}
@@ -402,6 +418,31 @@ function TrialForm({ company, onClose, onSaved }: { company: AdminCompany; onClo
     >
       <Field label={t("Extra days")} htmlFor="trial-days" hint={t('Trial currently ends {date}.', { date: date(company.subscription.trialEndsAt) })}>
         <input id="trial-days" className="input" type="number" min={1} max={365} value={days} onChange={(e) => setDays(Number(e.target.value))} />
+      </Field>
+    </FormModal>
+  );
+}
+
+/** Closing an agency for good, its name typed out so it can't happen by a slip. */
+function DeleteAgency({ company, onClose, onDeleted }: { company: AdminCompany; onClose: () => void; onDeleted: () => void }) {
+  const [typed, setTyped] = useState('');
+  return (
+    <FormModal
+      title={t('Delete {name} for good?', { name: company.name })}
+      submitLabel={t("Delete for good")}
+      danger
+      onClose={onClose}
+      onSubmit={async () => {
+        await api('DELETE', `/admin/companies/${company.id}`, { confirm: typed });
+        onDeleted();
+      }}
+    >
+      <p className="muted">
+        {t("This deletes the agency and everything in it: bookings, customers, suppliers, money, reports, its activity log and every staff account. Their emails can then sign up again. It can't be undone; only backups made before today still hold it.")}
+      </p>
+      <p className="muted">{t("If they want a copy, the owner can download everything first from Settings → Export to Excel.")}</p>
+      <Field label={t('Type {name} to confirm', { name: company.name })} htmlFor="del-confirm">
+        <input id="del-confirm" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" required autoFocus />
       </Field>
     </FormModal>
   );

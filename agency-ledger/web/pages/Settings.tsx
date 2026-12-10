@@ -585,6 +585,7 @@ function UsersSettings() {
   const toast = useToast();
   const q = useQuery<{ users: UserRow[] }>('/users');
   const [modal, setModal] = useState<'new' | UserRow | null>(null);
+  const [removing, setRemoving] = useState<UserRow | null>(null);
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
   return (
@@ -621,10 +622,18 @@ function UsersSettings() {
                     {t(ROLE_LABELS[u.role])} {!u.active && <Badge>{t("Switched off")}</Badge>}
                   </td>
                   <td className="nowrap">{u.lastLoginAt ? dateTime(u.lastLoginAt) : t("Never")}</td>
-                  <td className="right">
+                  <td className="right nowrap">
                     <button className="btn sm ghost" onClick={() => setModal(u)}>
                       {t("Edit")}
                     </button>
+                    {u.id !== me.user.id && (
+                      <>
+                        {' '}
+                        <button className="btn sm ghost danger" onClick={() => setRemoving(u)}>
+                          {t("Remove")}
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -642,6 +651,25 @@ function UsersSettings() {
           ))}
         </dl>
       </Card>
+      {removing && (
+        <FormModal
+          title={t('Remove {name} from the team?', { name: removing.name })}
+          submitLabel={t("Remove")}
+          danger
+          onClose={() => setRemoving(null)}
+          onSubmit={async () => {
+            await del(`/users/${removing.id}`);
+            setRemoving(null);
+            toast(t('{name} removed', { name: removing.name }));
+            q.reload();
+          }}
+        >
+          <p className="muted">
+            {t("They are signed out everywhere and can't sign in again. Their email is freed, so it can be used for a new account. Their name stays on the bookings and payments they recorded. This can't be undone.")}
+          </p>
+          <p className="muted">{t("To stop someone signing in for a while instead, edit them and untick “Can sign in”.")}</p>
+        </FormModal>
+      )}
       {modal && (
         <UserForm
           user={modal === 'new' ? undefined : modal}

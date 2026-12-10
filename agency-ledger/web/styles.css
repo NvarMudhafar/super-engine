@@ -1817,14 +1817,18 @@ label.btn.disabled {
   display: flex;
   margin-bottom: 10px;
 }
-/* Language and light/dark side by side at the foot of the menu. */
+/* Language across the foot of the menu, light/dark under it: the menu is
+   too narrow for both on one line (the language switch would wrap). */
 .foot-switches {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  align-items: flex-start;
+  margin-bottom: 10px;
 }
 .foot-switches .lang-switch {
-  flex: 1;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  margin-bottom: 0;
 }
 .theme-switch {
   flex: none;

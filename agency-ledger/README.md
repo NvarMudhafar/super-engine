@@ -189,6 +189,17 @@ you record it:
    (call back on the agency's number), then send it to them. Their sessions
    end, the old password stops working, and they choose their own the next
    time they sign in.
+5. **Delete** closes an agency for good when its owner asks (the privacy
+   policy promises it within 30 days): its bookings, customers, suppliers,
+   money, reports, activity log and every staff account. You type the agency's
+   name to confirm. Their emails can then sign up again. It can't be undone;
+   backups made before still hold it until they're replaced. Your own agency
+   can't be deleted this way.
+
+Owners free a single email themselves: **Settings → Staff → Remove** signs that
+person out everywhere and frees their email for a new account, while their
+name stays on the bookings and payments they recorded. (Unticking **Can sign
+in** instead stops them for a while and keeps the email theirs.)
 
 When a subscription lapses the agency's account becomes **read-only**: they can
 still see, print and export everything (Settings → Export to Excel), but can't

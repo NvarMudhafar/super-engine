@@ -65,6 +65,7 @@ import {
 import { companyRates, getAccount, getParty, type Ctx } from './ledger.ts';
 import { LOGO_MAX_BODY, checkLogo, getLogo, setLogo } from './logo.ts';
 import { EXPORTS, exportRows, type ExportName } from './export.ts';
+import { deleteCompany, removeUser } from './erase.ts';
 import { Apns, createNotifier, pushConfigFromEnv, type PushConfig } from './push.ts';
 
 export interface Config {
@@ -767,7 +768,7 @@ export function createApp(sql: Sql, config: Config) {
       active: number;
       created_at: string;
       last_login_at: string | null;
-    }>(`SELECT * FROM users WHERE company_id = ? ORDER BY active DESC, name`, c.get('user').company_id);
+    }>(`SELECT * FROM users WHERE company_id = ? AND removed_at IS NULL ORDER BY active DESC, name`, c.get('user').company_id);
     return c.json({
       users: rows.map((u) =>
         full
@@ -812,7 +813,7 @@ export function createApp(sql: Sql, config: Config) {
     const me = c.get('user');
     const id = idParam(c);
     const target = sql.get<{ id: number; role: string; active: number; name: string }>(
-      `SELECT id, role, active, name FROM users WHERE id = ? AND company_id = ?`,
+      `SELECT id, role, active, name FROM users WHERE id = ? AND company_id = ? AND removed_at IS NULL`,
       id,
       me.company_id,
     );
@@ -846,6 +847,34 @@ export function createApp(sql: Sql, config: Config) {
       const what = Object.keys(input).filter((k) => k !== 'password');
       if (hash) what.push('password');
       audit(sql, me.company_id, me.id, 'user.updated', `${target.name}: ${what.join(', ')}`);
+    });
+    return c.json({ ok: true });
+  });
+
+  // Someone leaves the team for good: they can't sign in, their email is free
+  // for a new account, and their name stays on what they recorded.
+  app.delete('/api/users/:id', (c) => {
+    need(c, 'users.manage');
+    const me = c.get('user');
+    const id = idParam(c);
+    const target = sql.get<{ id: number; role: string; active: number; name: string; email: string; is_platform_admin: number }>(
+      `SELECT id, role, active, name, email, is_platform_admin FROM users WHERE id = ? AND company_id = ? AND removed_at IS NULL`,
+      id,
+      me.company_id,
+    );
+    if (!target) throw notFound('User not found.');
+    if (target.id === me.id) throw badRequest('You cannot remove yourself.');
+    if (target.is_platform_admin) throw badRequest('This account runs the platform and cannot be removed.');
+    sql.tx(() => {
+      if (target.role === 'owner' && target.active) {
+        const owners = sql.get<{ n: number }>(
+          `SELECT COUNT(*) AS n FROM users WHERE company_id = ? AND role = 'owner' AND active = 1`,
+          me.company_id,
+        )!;
+        if (owners.n <= 1) throw badRequest('A company needs at least one active owner.');
+      }
+      removeUser(sql, target.id);
+      audit(sql, me.company_id, me.id, 'user.removed', `${target.name} <${target.email}>`);
     });
     return c.json({ ok: true });
   });
@@ -1233,8 +1262,8 @@ export function createApp(sql: Sql, config: Config) {
               (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id AND u.active = 1) AS users,
               (SELECT COUNT(*) FROM bookings b WHERE b.company_id = c.id) AS bookings,
               (SELECT MAX(created_at) FROM journal_entries e WHERE e.company_id = c.id) AS last_activity,
-              (SELECT name FROM users u WHERE u.company_id = c.id AND u.role = 'owner' ORDER BY id LIMIT 1) AS owner_name,
-              (SELECT email FROM users u WHERE u.company_id = c.id AND u.role = 'owner' ORDER BY id LIMIT 1) AS owner_email,
+              (SELECT name FROM users u WHERE u.company_id = c.id AND u.role = 'owner' AND u.removed_at IS NULL ORDER BY id LIMIT 1) AS owner_name,
+              (SELECT email FROM users u WHERE u.company_id = c.id AND u.role = 'owner' AND u.removed_at IS NULL ORDER BY id LIMIT 1) AS owner_email,
               (SELECT MAX(last_login_at) FROM users u WHERE u.company_id = c.id) AS owner_login
          FROM companies c ORDER BY c.id DESC`,
     );
@@ -1389,6 +1418,31 @@ export function createApp(sql: Sql, config: Config) {
     sql.run(`UPDATE companies SET trial_ends_at = ? WHERE id = ?`, trialEnds, id);
     audit(sql, id, null, 'subscription.trial_extended', `until ${trialEnds}`);
     return c.json({ trialEndsAt: trialEnds });
+  });
+
+  // An agency closed for good: everything in it, and its people's accounts,
+  // so their emails can sign up again. Its name must be typed to confirm.
+  app.delete('/api/admin/companies/:id', async (c) => {
+    requireAdmin(c);
+    const { confirm } = S.parse(S.deleteCompanyInput, await body(c));
+    const id = idParam(c);
+    const me = c.get('user');
+    const co = sql.get<{ id: number; name: string }>(`SELECT id, name FROM companies WHERE id = ?`, id);
+    if (!co) throw notFound('Company not found.');
+    const runsPlatform = co.id === me.company_id || sql.get(`SELECT 1 FROM users WHERE company_id = ? AND is_platform_admin = 1`, id);
+    if (runsPlatform) throw badRequest('This agency runs the platform and cannot be deleted.');
+    if (confirm.trim() !== co.name.trim()) throw badRequest('Type the agency name exactly as shown to delete it.');
+    const counts = sql.get<{ users: number; bookings: number }>(
+      `SELECT (SELECT COUNT(*) FROM users WHERE company_id = ?) AS users, (SELECT COUNT(*) FROM bookings WHERE company_id = ?) AS bookings`,
+      id,
+      id,
+    )!;
+    sql.tx(() => {
+      deleteCompany(sql, id);
+      // Noted in the platform operator's own log: the agency's log is gone with it.
+      audit(sql, me.company_id, me.id, 'company.deleted', `${co.name} (#${id}): ${counts.users} people, ${counts.bookings} bookings`);
+    });
+    return c.json({ ok: true });
   });
 
   app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));

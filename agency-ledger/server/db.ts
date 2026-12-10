@@ -373,6 +373,9 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE companies ADD COLUMN doc_accent TEXT;                  -- #RRGGBB; null: Folio's apricot
   ALTER TABLE companies ADD COLUMN doc_fold INTEGER NOT NULL DEFAULT 1;
   `,
+  /* 10 — staff removed from a team (server/erase.ts): never listed, email freed */ `
+  ALTER TABLE users ADD COLUMN removed_at TEXT;
+  `,
 ];
 
 function migrate(sql: Sql) {

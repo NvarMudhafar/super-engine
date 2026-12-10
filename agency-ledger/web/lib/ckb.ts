@@ -1064,4 +1064,20 @@ export const CKB: Record<string, string> = {
   "See who owes what at a glance, and send a polite WhatsApp reminder in one tap.": "بە یەک سەیرکردن ببینە کێ چەندی قەرزارتە، و بە یەک لێدان بیرخستنەوەیەکی ڕێزدارانە بە واتسئاپ بنێرە.",
   "Invoices and receipts, ready to send": "فاتورە و وەسڵ، ئامادەی ناردن",
   "A4 PDFs with your logo, in Kurdish, Arabic or English, to share on WhatsApp in seconds.": "فایلی PDF بە قەبارەی A4 و لۆگۆکەتەوە، بە کوردی، عەرەبی یان ئینگلیزی، بۆ ناردن بە واتسئاپ لە چەند چرکەیەکدا.",
+
+  // Removing staff and deleting an agency
+  "Remove {name} from the team?": "{name} لە تیمەکە لاببرێت؟",
+  "{name} removed": "{name} لابرا",
+  "They are signed out everywhere and can't sign in again. Their email is freed, so it can be used for a new account. Their name stays on the bookings and payments they recorded. This can't be undone.": "لە هەموو شوێنێک دەردەکرێت و ناتوانێت جارێکی تر بچێتە ژوورەوە. ئیمەیڵەکەی ئازاد دەکرێت، بۆیە دەکرێت بۆ ئەکاونتێکی نوێ بەکاربهێنرێت. ناوەکەی لەسەر ئەو حجز و پارەدانانەی تۆماری کردوون دەمێنێت. ئەمە ناگەڕێتەوە.",
+  "To stop someone signing in for a while instead, edit them and untick “Can sign in”.": "ئەگەر تەنها بۆ ماوەیەک ڕێگری لە چوونەژوورەوەی بکەیت، دەستکاریی بکە و نیشانەی «دەتوانێت بچێتە ژوورەوە» لابە.",
+  "You cannot remove yourself.": "ناتوانیت خۆت لاببەیت.",
+  "This account runs the platform and cannot be removed.": "ئەم ئەکاونتە پلاتفۆرمەکە بەڕێوە دەبات و لاناچێت.",
+  "Delete {name} for good?": "{name} بە یەکجاری بسڕدرێتەوە؟",
+  "Delete for good": "بە یەکجاری بسڕەوە",
+  "{name} deleted": "{name} سڕایەوە",
+  "This deletes the agency and everything in it: bookings, customers, suppliers, money, reports, its activity log and every staff account. Their emails can then sign up again. It can't be undone; only backups made before today still hold it.": "ئەمە نووسینگەکە و هەموو شتێکی ناوی دەسڕێتەوە: حجزەکان، کڕیاران، دابینکەران، پارە، ڕاپۆرتەکان، تۆماری چالاکییەکان و ئەکاونتی هەموو کارمەندێک. دواتر ئیمەیڵەکانیان دەتوانن دووبارە خۆیان تۆمار بکەن. ناگەڕێتەوە؛ تەنها ئەو باکئەپانەی پێش ئەمڕۆ کراون هێشتا هەیانە.",
+  "If they want a copy, the owner can download everything first from Settings → Export to Excel.": "ئەگەر کۆپییەکیان دەوێت، خاوەنەکە دەتوانێت سەرەتا هەموو شتێک لە ڕێکخستنەکان ← ناردن بۆ Excel دابگرێت.",
+  "Type {name} to confirm": "بۆ دڵنیابوونەوە {name} بنووسە",
+  "Type the agency name exactly as shown to delete it.": "بۆ سڕینەوە ناوی نووسینگەکە وەک خۆی بنووسە.",
+  "This agency runs the platform and cannot be deleted.": "ئەم نووسینگەیە پلاتفۆرمەکە بەڕێوە دەبات و ناسڕدرێتەوە.",
 };

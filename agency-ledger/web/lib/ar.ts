@@ -1069,4 +1069,20 @@ export const AR: Record<string, string> = {
   "See who owes what at a glance, and send a polite WhatsApp reminder in one tap.": "اعرف مَن عليه دين وكم بنظرة واحدة، وأرسل تذكيراً لطيفاً بالواتساب بلمسة واحدة.",
   "Invoices and receipts, ready to send": "فواتير ووصولات جاهزة للإرسال",
   "A4 PDFs with your logo, in Kurdish, Arabic or English, to share on WhatsApp in seconds.": "ملفات PDF بحجم A4 مع شعارك، بالعربية أو الكوردية أو الإنجليزية، تشاركها بالواتساب خلال ثوانٍ.",
+
+  // Removing staff and deleting an agency
+  "Remove {name} from the team?": "إزالة {name} من الفريق؟",
+  "{name} removed": "تمت إزالة {name}",
+  "They are signed out everywhere and can't sign in again. Their email is freed, so it can be used for a new account. Their name stays on the bookings and payments they recorded. This can't be undone.": "سيُسجَّل خروجه من كل مكان ولن يستطيع الدخول مرة أخرى. يصبح بريده الإلكتروني متاحاً لحساب جديد. يبقى اسمه على الحجوزات والدفعات التي سجّلها. لا يمكن التراجع عن ذلك.",
+  "To stop someone signing in for a while instead, edit them and untick “Can sign in”.": "لإيقاف دخوله لفترة فقط، عدّل بياناته وأزل العلامة من «يمكنه تسجيل الدخول».",
+  "You cannot remove yourself.": "لا يمكنك إزالة نفسك.",
+  "This account runs the platform and cannot be removed.": "هذا الحساب يدير المنصة ولا يمكن إزالته.",
+  "Delete {name} for good?": "حذف {name} نهائياً؟",
+  "Delete for good": "حذف نهائي",
+  "{name} deleted": "تم حذف {name}",
+  "This deletes the agency and everything in it: bookings, customers, suppliers, money, reports, its activity log and every staff account. Their emails can then sign up again. It can't be undone; only backups made before today still hold it.": "سيُحذف المكتب وكل ما فيه: الحجوزات والزبائن والمجهّزون والأموال والتقارير وسجل النشاط وحسابات كل الموظفين. بعدها يمكن استخدام بريدهم الإلكتروني للتسجيل من جديد. لا يمكن التراجع عن ذلك؛ فقط النسخ الاحتياطية المأخوذة قبل اليوم تبقى محتفظة به.",
+  "If they want a copy, the owner can download everything first from Settings → Export to Excel.": "إذا أرادوا نسخة، يستطيع المالك أولاً تنزيل كل شيء من الإعدادات ← تصدير إلى Excel.",
+  "Type {name} to confirm": "اكتب {name} للتأكيد",
+  "Type the agency name exactly as shown to delete it.": "اكتب اسم المكتب كما يظهر تماماً لحذفه.",
+  "This agency runs the platform and cannot be deleted.": "هذا المكتب يدير المنصة ولا يمكن حذفه.",
 };

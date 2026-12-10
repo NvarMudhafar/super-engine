@@ -242,6 +242,9 @@ export const suspendInput = z.object({ suspended: z.boolean() });
 
 export const extendTrialInput = z.object({ days: z.number().int().min(1).max(365) });
 
+/** Deleting an agency: its name typed out, so it can't happen by a slip. */
+export const deleteCompanyInput = z.object({ confirm: z.string().max(200) });
+
 export const subscriptionPaymentInput = z.object({
   plan: z.enum(PLANS).optional(),
   months: z.number().int().min(1).max(36),

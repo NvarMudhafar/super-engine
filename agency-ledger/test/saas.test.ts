@@ -589,3 +589,111 @@ test('payment instructions written on one line in the settings file keep their l
   assert.equal(configFromEnv({ PAYMENT_INSTRUCTIONS: 'FIB 0750 000 0000\\nSend the reference on WhatsApp' }).paymentInstructions, 'FIB 0750 000 0000\nSend the reference on WhatsApp');
   assert.match(configFromEnv({}).paymentInstructions, /^Pay by FIB/);
 });
+
+test('an owner removes someone from the team: signed out, email free, name kept on their work', async () => {
+  const { app, sql } = setup();
+  const owner = await signup(app);
+  const ownerMe = await owner.ok('GET', '/api/me');
+  const { id: agentId } = await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', role: 'agent', password: 'temporary pw1' });
+  const agent = await staffSignIn(app, 'shilan@example.com', 'temporary pw1');
+  const customer = (await agent.ok('POST', '/api/parties', { kind: 'customer', name: 'Hawre' })).id;
+  const booking = (
+    await agent.ok('POST', '/api/bookings', {
+      date: today(), service: 'flight', customerId: customer, price: m(300), priceCurrency: 'USD', cost: 0, costCurrency: 'USD',
+    })
+  ).id;
+
+  // Not yourself, and not someone in another agency.
+  assert.equal((await owner.req('DELETE', `/api/users/${ownerMe.user.id}`)).status, 400);
+  const other = await signup(app);
+  assert.equal((await other.req('DELETE', `/api/users/${agentId}`)).status, 404);
+  // Only those who manage users.
+  assert.equal((await agent.req('DELETE', `/api/users/${ownerMe.user.id}`)).status, 403);
+
+  await owner.ok('DELETE', `/api/users/${agentId}`);
+  assert.equal((await agent.get('/api/me')).status, 401);
+  assert.equal((await agent.post('/api/auth/login', { email: 'shilan@example.com', password: 'temporary pw1 mine' })).status, 401);
+  // Gone from the team list and the admin's counts, but their name stays on the booking.
+  const { users } = await owner.ok('GET', '/api/users');
+  assert.deepEqual(users.map((u: any) => u.name), ['Owner']);
+  assert.equal((await owner.req('PATCH', `/api/users/${agentId}`, { name: 'Back' })).status, 404);
+  const detail = await owner.ok('GET', `/api/bookings/${booking}`);
+  assert.equal(detail.agent?.name, 'Shilan');
+  assert.equal(sql.get<{ name: string }>(`SELECT name FROM users WHERE id = ?`, agentId)?.name, 'Shilan');
+  // The email can be used again, here or for a new agency.
+  await owner.ok('POST', '/api/users', { name: 'Shilan again', email: 'shilan@example.com', role: 'agent', password: 'temporary pw2' });
+  assert.equal((await owner.req('DELETE', `/api/users/${agentId}`)).status, 404);
+  assert.equal(sql.get<{ action: string }>(`SELECT action FROM audit_log WHERE action = 'user.removed'`)?.action, 'user.removed');
+
+  // A company keeps at least one active owner.
+  const { id: second } = await owner.ok('POST', '/api/users', { name: 'Partner', email: 'partner@example.com', role: 'owner', password: 'temporary pw3' });
+  const partner = await staffSignIn(app, 'partner@example.com', 'temporary pw3');
+  await partner.ok('DELETE', `/api/users/${ownerMe.user.id}`);
+  assert.equal((await owner.get('/api/me')).status, 401);
+  assert.equal((await partner.req('DELETE', `/api/users/${second}`)).status, 400);
+});
+
+test('the platform admin deletes an agency for good, and its emails can sign up again', async () => {
+  const { app, sql } = setup();
+  const admin = await signup(app, { company: 'Platform operator' });
+  sql.run(`UPDATE users SET is_platform_admin = 1 WHERE email = ?`, admin.email);
+  const adminMe = await admin.ok('GET', '/api/me');
+
+  // An agency with a bit of everything: bookings, a refund, a reversed payment, staff, a logo, a payment to us.
+  const owner = await signup(app, { company: 'Zagros Travel' });
+  const me = await owner.ok('GET', '/api/me');
+  const co = me.company.id;
+  const d = await companyWithData(owner);
+  await owner.ok('POST', `/api/bookings/${d.booking}/refunds`, { date: today(), customerAmount: m(20), supplierAmount: m(10), note: 'Changed plans' });
+  await owner.ok('POST', `/api/vouchers/${d.voucher}/void`, { reason: 'Typed twice' });
+  await owner.ok('PUT', '/api/company/logo', {
+    logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  });
+  await owner.ok('POST', '/api/users', { name: 'Shilan', email: 'shilan@example.com', role: 'agent', password: 'temporary pw1' });
+  await admin.ok('POST', `/api/admin/companies/${co}/payments`, { months: 1, amount: m(15), method: 'FIB' });
+  // Another agency, untouched by all this.
+  const neighbour = await signup(app, { company: 'Erbil Tours' });
+  const kept = await companyWithData(neighbour);
+
+  // Only the platform admin, never the platform's own agency, and only with the name typed out.
+  assert.equal((await owner.req('DELETE', `/api/admin/companies/${co}`, { confirm: 'Zagros Travel' })).status, 404);
+  assert.equal((await admin.req('DELETE', `/api/admin/companies/${adminMe.company.id}`, { confirm: 'Platform operator' })).status, 400);
+  assert.equal((await admin.req('DELETE', `/api/admin/companies/${co}`, { confirm: 'Zagros' })).status, 400);
+  assert.equal((await owner.get('/api/me')).status, 200);
+
+  await admin.ok('DELETE', `/api/admin/companies/${co}`, { confirm: ' Zagros Travel ' });
+
+  // Nothing of it is left, in any table.
+  const tables = sql.all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table'`);
+  for (const { name } of tables) {
+    const columns = sql.all<{ name: string }>(`SELECT name FROM pragma_table_info(?)`, name).map((c) => c.name);
+    if (columns.includes('company_id')) {
+      assert.equal(sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${name} WHERE company_id = ?`, co)!.n, 0, `${name} still has rows`);
+    }
+  }
+  assert.equal(sql.get(`SELECT 1 FROM companies WHERE id = ?`, co), undefined);
+  assert.equal((await owner.get('/api/me')).status, 401);
+  assertLedgerBalanced(sql);
+  // The neighbour still has everything.
+  assert.equal((await neighbour.ok('GET', `/api/bookings/${kept.booking}`)).booking.id, kept.booking);
+  // Its emails sign up again.
+  const again = new Client(app);
+  await again.ok('POST', '/api/auth/signup', {
+    companyName: 'Zagros Travel', name: 'Owner', email: owner.email, password: 'a fresh start please', baseCurrency: 'USD', currencies: ['USD'],
+  });
+  assert.equal((await again.ok('GET', '/api/me')).company.name, 'Zagros Travel');
+  // Noted in the operator's own log.
+  const log = sql.get<{ detail: string }>(`SELECT detail FROM audit_log WHERE company_id = ? AND action = 'company.deleted'`, adminMe.company.id);
+  assert.match(log!.detail, /^Zagros Travel \(#\d+\): 2 people, 1 bookings$/);
+});
+
+test('every table with agency rows is cleared when an agency is deleted', async () => {
+  const { sql } = setup();
+  const { COMPANY_TABLES } = await import('../server/erase.ts');
+  const tables = sql
+    .all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table'`)
+    .filter(({ name }) => sql.all<{ name: string }>(`SELECT name FROM pragma_table_info(?)`, name).some((c) => c.name === 'company_id'))
+    .map(({ name }) => name)
+    .filter((name) => name !== 'users');
+  assert.deepEqual([...tables].sort(), [...COMPANY_TABLES].sort());
+});
