@@ -1,7 +1,9 @@
 /* Folio colour, type and shape tokens. Light mode uses the brand kit's
    tokens unchanged (brand-kit/tokens/tokens.css).
 
-   Dark mode follows the kit's dark theme with three changes:
+   Dark mode follows the kit's dark theme with four changes:
+   - The page background is pure black; cards and panels stay a lifted,
+     teal-tinged dark, so they still stand out.
    - Surfaces, lines and muted text keep the brand's teal undertone at about
      half the kit's saturation, so the app reads as Folio ink, not green.
    - Buttons are a solid Folio Teal (teal-600, teal-500 on hover) with white
@@ -15,7 +17,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --folio-surface: #0E1312;
+    --folio-surface: #000000;
     --folio-surface-raised: #151B1A;
     --folio-surface-tint: #1C2523;
     --folio-ink: #E6F0ED;
@@ -38,7 +40,7 @@
   }
 }
 :root[data-theme='dark'] {
-  --folio-surface: #0E1312;
+  --folio-surface: #000000;
   --folio-surface-raised: #151B1A;
   --folio-surface-tint: #1C2523;
   --folio-ink: #E6F0ED;

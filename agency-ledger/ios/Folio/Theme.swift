@@ -6,7 +6,8 @@ import UIKit
 /// and the website's dark theme (web/brand/theme.css). Money states always
 /// carry a word or a sign as well as a colour.
 enum Folio {
-    static let page = Color(light: 0xF5F7F6, dark: 0x0E1312)
+    /// Pure black in dark mode; cards (surface) stay a lifted dark so they stand out.
+    static let page = Color(light: 0xF5F7F6, dark: 0x000000)
     static let surface = Color(light: 0xFFFFFF, dark: 0x151B1A)
     static let tint = Color(light: 0xEEF7F5, dark: 0x1C2523)
     static let ink = Color(light: 0x0B2A27, dark: 0xE6F0ED)
