@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: 10 December 2026
+Last updated: 11 December 2026
 
 ## 1. Who we are and what these terms cover
 
@@ -24,7 +24,7 @@ We improve Folio over time and may change how features work. We will not remove 
 ## 4. Plans, the free trial and paying
 
 - A new agency gets a 14-day free trial. No payment details are needed to start.
-- After the trial, Folio costs $15 a month (Basic) or $35 a month (Pro, which adds the accountant's tools). Prices are in US dollars.
+- After the trial, Folio costs $20 a month (Basic) or $40 a month (Pro, which adds the accountant's tools). You can also pay for a year ahead at the price of ten months: $200 (Basic) or $400 (Pro). Prices are in US dollars; you can pay the same amount in Iraqi dinars at the exchange rate on the day you pay.
 - You pay us directly by FIB, FastPay, ZainCash, bank transfer or cash, as shown on the Subscription page. We never take card details and never charge you automatically. We extend your subscription when your payment reaches us, normally the same day.
 - We may change prices by telling owners at least 30 days ahead. A new price applies from your next payment, never to a period already paid.
 - A period that has started is not refunded, except where the law requires it or we end the service ourselves (section 12).

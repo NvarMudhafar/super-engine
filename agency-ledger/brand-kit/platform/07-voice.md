@@ -30,7 +30,7 @@ moment. Folio is never cute about money, never alarmed, never in a hurry to impr
 | **Onboarding** | Warm, step by step | warm · full | "Three things to start: your company name, today's dollar rate, your first booking." |
 | **Selling (site, ads)** | Confident, concrete | warm · brief | "Know the profit before the customer leaves." |
 | **WhatsApp support** | Personal, fast, polite | warm · brief | «سڵاو خاتوو ئاوان، ئێستا سەیری دەکەم و لە ماوەی 10 خولەکدا وەڵامت دەدەمەوە.» |
-| **Billing** | Transparent, unpushy | calm · full | "Your trial ends on 25 Dec. Basic is $15 a month. Pay by FIB, FastPay, ZainCash, bank or cash." |
+| **Billing** | Transparent, unpushy | calm · full | "Your trial ends on 25 Dec. Basic is $20 a month. Pay by FIB, FastPay, ZainCash, bank or cash." |
 | **Documents and reminders to the agency's customers** | The agency's voice, formal-warm; Folio is silent | calm · brief | "Hello Karwan, a friendly reminder from [AGENCY]: $412.00 is still outstanding on your account. Thank you." |
 | **Social (seasonal)** | Human, respectful | warm · brief | "Newroz piroz be. May your books balance as well as your spring trips sell." |
 

@@ -73,6 +73,13 @@ strengths and gaps describe the category, not a test of each product.
   call in Kurdish).
 - **How Folio is different:** made in and for Iraq. Kurdistan Region first, Iraqi
   office Arabic, IQD and USD side by side, local wallets, a person you can message.
+- **Travel-specific systems that name Iraq:** Travix (an Iraqi accounting system for
+  travel agencies, Arabic and English) and Mirhal (a regional travel-agency platform
+  that lists Iraq among its markets). Neither publishes prices. Watch them closely:
+  they are the nearest thing to Folio's own category.
+- **Prices seen (December 2026):** Daftra about $30–70 a month billed monthly; Qoyod
+  Basic about 138 SAR a month for one user; generic Iraqi tools from about 7,500 IQD
+  a month. Folio: $20 Basic, $40 Pro, per agency with unlimited staff (chapter 11).
 
 ### 4 · Global small-business accounting
 
@@ -165,5 +172,10 @@ daftar is bottom-middle (free, local, blind); local ERP projects are top-right
 - Daftra, travel and tourism companies — https://www.daftra.com/%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC-%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9-%D8%B4%D8%B1%D9%83%D8%A7%D8%AA-%D8%A7%D9%84%D8%B3%D9%81%D8%B1-%D9%88%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D8%A9
 - Qoyod, accounting software for travel agencies — https://www.qoyod.com/fields/accounting-software-for-travel-agencies/
 - Xero, travel agency accounting — https://www.xero.com/ae/small-businesses/travel-agency/
+- Daftra plans — https://www.daftra.com/en/plans
+- Qoyod plans and pricing — https://www.qoyod.com/en/knowledge-base/qoyod-plans-and-pricing-subscription-tiers-features-add-ons/
+- RA8M, accounting software for small business in Iraq — https://www.ra8m.com/en/blog/accounting-software-small-business-iraq
+- Travix — https://www.travix-iq.com/
+- Mirhal — https://www.mirhal.online/
 
 Re-check these before using any figure in public material; refresh yearly.

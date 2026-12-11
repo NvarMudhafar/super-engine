@@ -72,8 +72,8 @@ on purpose.
 | # | Where | Sorani | Meaning | Source | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 6.1 | Next to the big 14 | ڕۆژ خۆڕایی | free days | Owner review | Changed in review: «خۆڕایی» for «بەخۆڕایی». |
-| 6.2 | Price line | بێ کارتی بانکی. پاشان مانگانە $15 بۆ هەموو نووسینگەکە، کارمەندی بێسنوور. | No bank card. Then $15 a month for the whole office, unlimited staff. | Website and app |  |
+| 6.2 | Price line | بێ کارتی بانکی. پاشان مانگانە $20 بۆ هەموو نووسینگەکە، کارمەندی بێسنوور. | No bank card. Then $20 a month for the whole office, unlimited staff. | Website and app |  |
 | 6.3 | Promise | خۆمان دێینە نووسینگەکەت و لەگەڵت ڕێکی دەخەین. | We come to your office ourselves and set it up with you. | New | Is «ڕێکی دەخەین» right for “set up (the software)”, or «دایدەمەزرێنین»? |
 | 6.4 | Button | داوای نمایشێکی خۆڕایی بکە | Ask for a free demo | Owner review | Changed in review: «خۆڕایی» for «بەخۆڕایی». |
 | 6.5 | Label | واتسئاپ | WhatsApp | App |  |
-| 6.6 | Caption | 14 ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان پلانی بنەڕەتی مانگانە $15 دەبێت بۆ هەموو نووسینگەکە. لە واتسئاپ نامەمان بۆ بنێرە و فۆلیۆ دەهێنینە نووسینگەکەت: +964 771 771 9191 | Try everything free for 14 days, no bank card. Then the Basic plan is $15 a month for the whole office. Send us a message on WhatsApp and we’ll bring Folio to your agency. | New | Changed in review: «نووسینگەکەت» for «سەر پێشخانەکەت». |
+| 6.6 | Caption | 14 ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان پلانی بنەڕەتی مانگانە $20 دەبێت بۆ هەموو نووسینگەکە. لە واتسئاپ نامەمان بۆ بنێرە و فۆلیۆ دەهێنینە نووسینگەکەت: +964 771 771 9191 | Try everything free for 14 days, no bank card. Then the Basic plan is $20 a month for the whole office. Send us a message on WhatsApp and we’ll bring Folio to your agency. | New | Changed in review: «نووسینگەکەت» for «سەر پێشخانەکەت». |

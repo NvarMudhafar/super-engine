@@ -15,6 +15,30 @@ are proposals; set them with the team.
 | Main channels | WhatsApp, visits, Facebook / Instagram, partner accountants, consolidators |
 | What we don't do | Discount wars, fake urgency, invented testimonials |
 
+## Pricing
+
+Decided December 2026. Prices are per agency with unlimited staff, in US dollars;
+an agency can pay the same amount in dinars at the day's rate.
+
+| Plan | Monthly | A year ahead (ten months' price) | Founding agencies (first 20, locked 24 months) |
+| --- | --- | --- | --- |
+| Basic | $20 | $200 | $15 a month |
+| Pro | $40 | $400 | $35 a month |
+
+- **Per agency, not per user.** The owner decides on one number without counting
+  staff; most alternatives charge per user.
+- **Below the alternatives.** Daftra is about $30–70 a month and Qoyod's Basic about
+  138 SAR (about $37) for one user (chapter 02). The real competitor is the free
+  daftar, where $15 or $20 hardly changes the decision.
+- **Pro is small next to the accountant.** Agencies that need Pro already pay an
+  accountant, typically $500–1,000 a month in Erbil.
+- **A year ahead.** Every payment is collected by hand; a year cuts twelve
+  collections to one and brings the money in early.
+- **The founding price is the launch price,** not a discount campaign. Any agency
+  that paid before the change keeps it too.
+- **Before the Erbil launch,** ask Travix and Mirhal (chapter 02) for a quote; they
+  don't publish prices.
+
 ## Phases
 
 ### Phase 0 · Ready (4–6 weeks)
@@ -33,7 +57,8 @@ are proposals; set them with the team.
 ### Phase 1 · Founding agencies, Erbil (8–10 weeks)
 
 - **Founding agencies programme:** the first 20 agencies get set-up at their
-  counter, a direct WhatsApp line to the team, their price locked for 24 months,
+  counter, a direct WhatsApp line to the team, the launch price ($15 Basic, $35 Pro
+  a month) locked for 24 months,
   and a voice in what gets built next. In return: honest feedback, and permission
   (only if they want) to be named once they're happy.
 - Field visits: map agency clusters in Erbil, visit mornings (quiet hours), never

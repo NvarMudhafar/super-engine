@@ -63,7 +63,7 @@ today.
 | Every change on record | "Who did what" history; deleted entries stay crossed out |
 | Your data stays yours | Export to Excel any time; nightly encrypted off-site backups |
 | Easy to start | 14 days free, no card, nothing to install; a free 20-minute demo |
-| Fair price | $15 a month per agency with unlimited staff; Pro $35 |
+| Fair price | $20 a month per agency with unlimited staff; Pro $40; a year for the price of ten months |
 
 ## What Folio refuses to be
 

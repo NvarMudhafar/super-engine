@@ -94,8 +94,8 @@ export const API_VERSION = 1;
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     appName: env.APP_NAME || 'Folio',
-    priceUsd: Number(env.PRICE_USD || 15),
-    proPriceUsd: Number(env.PRO_PRICE_USD || 35),
+    priceUsd: Number(env.PRICE_USD || 20),
+    proPriceUsd: Number(env.PRO_PRICE_USD || 40),
     trialDays: Number(env.TRIAL_DAYS || 14),
     // One line in an environment file: write \n where a new line should start.
     paymentInstructions:

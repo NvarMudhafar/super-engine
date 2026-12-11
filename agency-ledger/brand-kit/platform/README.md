@@ -53,7 +53,7 @@ New assets made with this platform:
 These are proposals in the platform that only the business can confirm:
 
 1. **12-month goals and targets** (chapters 01, 12).
-2. **Founding agencies terms:** 20 agencies, price locked 24 months (chapter 11).
+2. **Founding agencies terms:** decided December 2026: 20 agencies at $15 Basic or $35 Pro a month, locked 24 months (chapter 11).
 3. **Referral reward:** one free month for both agencies (chapter 11).
 4. **Partner accountant terms:** free practice account, reward per referred agency.
 5. **Offline behaviour:** what to promise when the internet cuts (chapter 06).

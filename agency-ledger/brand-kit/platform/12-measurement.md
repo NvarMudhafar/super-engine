@@ -61,7 +61,7 @@ Track: share of answers containing the target words; NPS; top objection.
 
 - **Cost per paying agency** by source (visit, WhatsApp from ads, referral,
   accountant).
-- **Payback months** = cost per paying agency ÷ monthly price (Basic $15, Pro $35).
+- **Payback months** = cost per paying agency ÷ the monthly price it pays (Basic $20, Pro $40; founding agencies $15, $35).
 - **Referral multiplier** = new agencies from referral ÷ paying agencies.
 
 ## Calendar

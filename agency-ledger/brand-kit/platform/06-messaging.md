@@ -101,7 +101,7 @@ what they earned weeks later. With Folio, the agent records the booking once —
 the customer pays, what it costs you — and you see the profit right away, plus who
 owes you, what you owe each supplier and the cash in every drawer and wallet, with
 dollars and dinars kept apart. It works in Kurdish, Arabic and English, prints
-invoices with your name, and costs $15 a month for the whole agency.
+invoices with your name, and costs $20 a month for the whole agency.
 
 **2 minutes (demo opening).** Ask: "What did you earn yesterday?" Then enter one of
 yesterday's real tickets with them, let the profit appear, take a dinar payment on
@@ -116,7 +116,7 @@ Record each booking once; see profit, debts and cash in dollars and dinars.
 **50 words.** Folio is the account book built for travel agencies in Kurdistan and
 Iraq. Agents record each booking once; Folio keeps the profit, customer and supplier
 balances and cash in dollars and dinars, kept apart. It works in Kurdish, Arabic and
-English, on the web and iPhone, from $15 a month.
+English, on the web and iPhone, from $20 a month.
 
 **100 words.** Folio (فۆلیۆ · فوليو) is the account book built for travel agencies in
 the Kurdistan Region and Iraq. Instead of a paper daftar or Excel, agents record each
@@ -125,7 +125,7 @@ pays and what it costs. Folio shows the profit at once and keeps every customer'
 and supplier's balance, plus cash, bank and FIB, FastPay or ZainCash wallets, in
 dollars and dinars kept apart. It prints invoices with the agency's own name in
 Kurdish, Arabic or English, and keeps proper double-entry books for the accountant.
-Basic is $15 a month per agency; Pro, with accountant tools, is $35.
+Basic is $20 a month per agency; Pro, with accountant tools, is $35.
 
 ## Objections and answers
 
@@ -136,7 +136,7 @@ Basic is $15 a month per agency; Pro, with accountant tools, is $35.
 | "My staff will see my profit." | "They can't. Sales agents never see cost, profit or supplier balances — the server doesn't send it to them." |
 | "What if the internet cuts?" | "Your books are on our server with nightly encrypted backups, not on one computer. [Confirm the offline story before promising more.]" |
 | "What if I want to leave?" | "Export everything to Excel, any time, from Settings. Your data is yours." |
-| "It's expensive." | "Basic is $15 a month for the whole agency, unlimited staff. If one ticket makes you more than that, it pays for itself with one booking." |
+| "It's expensive." | "Basic is $20 a month for the whole agency, unlimited staff. If one ticket makes you more than that, it pays for itself with one booking." |
 | "I'm not good with computers." | "If you can send a WhatsApp, you can read Folio. And we'll sit with you for the first day." |
 | "Is it in Kurdish / proper Arabic?" | "Every screen, invoice and statement, with Western digits and Iraqi month names. Have a look on your phone." |
 | "Who are you? Who else uses it?" | Never inflate. "We're a small team in [city]. Folio is new — that's why we come to your office and set it up ourselves." |

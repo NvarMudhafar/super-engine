@@ -42,7 +42,7 @@ Where the brand meets people, ordered by how often each is seen. Files live in
 | Hours | Sat–Thu 9:00–18:00 (set to the real hours) |
 | Greeting (auto) | سڵاو، سوپاس بۆ پەیوەندیکردن بە فۆلیۆ. ناوت و ناوی نووسینگەکەت بنووسە و لە ماوەیەکی کورتدا وەڵامت دەدەینەوە. · Hello, thanks for contacting Folio. Send your name and your agency's name and we'll reply shortly. |
 | Away (auto) | We're closed now and will reply from 9:00. · ئێستا داخراوین، لە کاتژمێر 9:00 وەڵامت دەدەینەوە. |
-| Quick replies | /demo (book a 20-minute demo), /price (Basic $15, Pro $35, 14 days free), /pay (FIB, FastPay, ZainCash, bank, cash), /start (sign-up link) |
+| Quick replies | /demo (book a 20-minute demo), /price (Basic $20, Pro $40 a month; a year for the price of ten months; 14 days free), /pay (FIB, FastPay, ZainCash, bank, cash), /start (sign-up link) |
 | Catalogue | Two items: Basic, Pro, each with a screenshot from `../../marketing/screenshots/` |
 
 ## Social templates

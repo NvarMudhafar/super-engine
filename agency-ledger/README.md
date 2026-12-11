@@ -13,8 +13,8 @@ accountant's tools.
 
 | Plan | Default price | For |
 |---|---|---|
-| **Basic** | $15 / month | Any travel agency: bookings, payments, balances, cash, a plain profit report, invoices and statements. |
-| **Pro** | $35 / month | Agencies with an accountant: adds the detailed per-currency profit & loss, sales analysis, journal with manual entries, trial balance, and the accounting entries behind every transaction. |
+| **Basic** | $20 / month | Any travel agency: bookings, payments, balances, cash, a plain profit report, invoices and statements. |
+| **Pro** | $40 / month | Agencies with an accountant: adds the detailed per-currency profit & loss, sales analysis, journal with manual entries, trial balance, and the accounting entries behind every transaction. |
 
 Prices are settings (`PRICE_USD`, `PRO_PRICE_USD`). Pro is enforced by the
 API, not just hidden in the menus.
@@ -157,8 +157,8 @@ ledger.example.com {
 | `PORT` | `3000` | |
 | `DATABASE_FILE` | `data/ledger.db` | One SQLite file holds every agency. |
 | `APP_NAME` | `Folio` | Product name. Leave it as Folio to get the Folio logo; any other name is shown as plain text instead (white label). |
-| `PRICE_USD` | `15` | Monthly price of the Basic plan. |
-| `PRO_PRICE_USD` | `35` | Monthly price of the Pro plan. |
+| `PRICE_USD` | `20` | Monthly price of the Basic plan. |
+| `PRO_PRICE_USD` | `40` | Monthly price of the Pro plan. |
 | `TRIAL_DAYS` | `14` | |
 | `PAYMENT_INSTRUCTIONS` | generic text | Shown on the Subscription page: your FIB / FastPay number, bank details, office address. Newlines are kept; on one line, write `\n`. |
 | `SUPPORT_CONTACT` | — | e.g. a WhatsApp number. |
