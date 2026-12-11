@@ -102,5 +102,5 @@ Dark theme values are in `tokens.css`. Printed documents always use the light va
 - Trademark and `.iq` domain checks for Folio; nothing is registered yet.
 - Native-speaker review of every Sorani and Arabic line in `platform/` and `applications/`.
 - Sorani and Arabic words for "Overdue" and "To collect" (not in the app yet).
-- Vocabulary drift: the design-system artifact's voice page says "Sale / فرۆشتن / پسوولە"; the app says "Booking / حجز / فاتورە". Follow the app.
+- Vocabulary drift: the design-system artifact's voice page says "Sale / فرۆشتن"; the app says "Booking / حجز". Follow the app. "Invoice" in Sorani is «پسووڵە» everywhere since the owner's review in December 2026.
 - Arabic descriptor: the site says «حسابات مكاتب السفر والسياحة», this file «محاسبة لشركات السفر والسياحة». Pick one.

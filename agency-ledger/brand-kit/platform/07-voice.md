@@ -62,7 +62,7 @@ moment. Folio is never cute about money, never alarmed, never in a hurry to impr
 - Write Sorani as Sorani: ۆ ێ ڵ ڕ ە, not Arabic substitutes. Never Latin-script
   Kurdish in Sorani material.
 - Use the trade words agencies already use, even when they are Arabic loans:
-  **حجز**, **فاتورە**, **کەشف حساب**, **قاسە**.
+  **حجز**, **پسووڵە**, **کەشف حساب**, **قاسە**.
 - Dates: `4/12/2026` in tables and documents; month names (کانوونی یەکەم) in running
   text; digits stay Western.
 
@@ -93,7 +93,7 @@ The product's own strings are the source of truth. These are the words to use.
 | New booking | حجزی نوێ | حجز جديد | Add transaction |
 | Customer | کڕیار | الزبون | Client account, debtor |
 | Supplier | دابینکەر | المجهّز | Vendor, creditor |
-| Invoice | فاتورە | فاتورة | Bill (for customers) |
+| Invoice | پسووڵە | فاتورة | Bill (for customers) |
 | Receipt | وەسڵ | وصل قبض | |
 | Statement | کەشف حساب | كشف حساب | Ledger extract |
 | Cash & bank | قاسە و بانک | النقد والمصارف | Treasury |
@@ -108,9 +108,10 @@ The product's own strings are the source of truth. These are the words to use.
 | Who did what | کێ چی کرد | سجل النشاطات | Audit log (outside Pro) |
 
 *Every word above matches the app's own strings (`web/lib/ckb.ts`, `web/lib/ar.ts`);
-a native reviewer should still read them before print.* The older design-system voice page
-uses "Sale / فرۆشتن / پسوولە"; the shipped product says "Booking / حجز / فاتورە".
-Follow the product.
+a native reviewer should still read them before print.* "Invoice" in Sorani is
+**پسووڵە**, chosen in the owner's review of the pilot posts (December 2026); the app,
+website and kit were changed to match. The older design-system voice page uses
+"Sale / فرۆشتن"; the shipped product says "Booking / حجز". Follow the product.
 
 ## Before and after
 

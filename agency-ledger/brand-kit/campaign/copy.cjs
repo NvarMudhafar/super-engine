@@ -32,7 +32,7 @@ const posts = [
     },
     review: [
       ['head', 'Headline', 'A dollar is still a dollar, a dinar is still a dinar.', 'Owner review',
-        'Changed in review: the alternative line was chosen. Platform chapter 06 still has «دۆلار دۆلار دەمێنێتەوە. دینار دینار.»'],
+        'Changed in review: the alternative line was chosen, and carried into platform chapter 06 and the brand book.'],
       ['sub', 'Line under the amounts', 'Two balances side by side. They are never mixed.', 'New', '«لە تەنیشت یەک» is the website’s phrase.'],
       ['caption', 'Caption', 'A payment in dinars for a dollar ticket, exact to the last dinar. Folio keeps each currency’s balance separate, at the rate you actually agreed on. Try it free for 14 days: folioiraq.com', 'New', 'Changed in review: «دۆلار» for «دۆلاری».'],
     ],
@@ -71,7 +71,7 @@ const posts = [
       head: 'Who owes you?', remind: 'Remind', total: 'Customers owe you',
       names: ['Karwan Omar', 'Shilan Ahmad', 'Aso Karim'],
       sub: 'Every customer in one list. A WhatsApp reminder in one tap.',
-      caption: 'Open Folio and the list is ready: who owes you, how much, in which currency. Tap Remind and WhatsApp opens with a polite message already written, in Kurdish, Arabic or English.',
+      caption: 'Open Folio and the list is ready: who owes you, how much, in which currency. Tap Remind and WhatsApp opens with a message already written, in Kurdish, Arabic or English.',
     },
     ckb: {
       head: 'کێ قەرزارتە؟', remind: 'بیرخستنەوە', total: 'کڕیاران قەرزارتن',
@@ -129,7 +129,7 @@ const posts = [
       ['when', 'Line under the headline', 'He said it in March.', 'New', 'Uses the Iraqi month name ئازار, as the voice rules ask.'],
       ['name', 'Customer on the statement', 'Karwan Omar', 'Made up', ''],
       ['rows', 'Statement lines', 'Price · 4/4/2026 · 219,000 IQD at a rate of 1,460 · 9/5/2026 · cash · 12/6/2026 · 236,520 IQD at a rate of 1,460', 'App (نرخ, نەقد, بە نرخی)', 'Dates in figures, as the voice rules ask for tables.'],
-      ['total', 'Statement total', 'Debt remaining', 'Owner review', 'Changed in review: «قەرزی ماوە» for «ماوەی قەرز». The app says «ماوەی قەرز لەسەر …».'],
+      ['total', 'Statement total', 'Debt remaining', 'Owner review', 'Changed in review: «قەرزی ماوە» for «ماوەی قەرز», also in the app («قەرزی ماوە لەسەر …»).'],
       ['claim', 'Closing line', 'Folio kept the account. Each reminder was only one click.', 'New', 'Changed in review: «هەژمار» for «حساب», «کلیک» for «لێدان».'],
       ['stamp', 'Stamp', 'Received in full (Sorani) · Paid (Arabic)', 'Owner review', 'Changed in review: «واصل» for «دراوە». The app’s status word is still «دراوە».'],
       ['caption', 'Caption', 'Three payments, two currencies, three months. Folio counted each dinar payment at the rate you agreed on, until the balance reached $0.00.', 'New', 'Changed in review: «لەسەر بلیتە دۆلارییەکە» removed.'],
@@ -164,7 +164,7 @@ const posts = [
       caption: 'اطبعها أو أرسلها ملف PDF عبر الواتساب، واسم مكتبك في أعلاها. زبونك يرى السعر، ولا يرى كلفتك أبداً.',
     },
     review: [
-      ['head', 'Headline', 'An invoice your customers trust.', 'Owner review', 'Changed in review: «پسووڵە» for «فاتورە». The app and platform chapter 07 still say «فاتورە».'],
+      ['head', 'Headline', 'An invoice your customers trust.', 'Owner review', 'Changed in review: «پسووڵە» for «فاتورە», now also in the app, the website and the brand platform.'],
       ['sub', 'Line under the headline', 'With your own logo, in Kurdish, Arabic or English. Cost and profit never appear on it.', 'Website', ''],
       ['logo', 'Placeholder on the invoice', 'Your logo', 'New', ''],
       ['invoice', 'Invoice title', 'Invoice B-1042', 'Owner review', 'Changed in review: «پسووڵەی» for «فاتورەی».'],
@@ -183,10 +183,10 @@ const posts = [
       sub: 'No card. Then $15 a month for the whole agency, unlimited staff.',
       visit: 'We come to your office and set it up with you.',
       cta: 'Book a free demo', wa: 'WhatsApp',
-      caption: `Try everything free for 14 days, no card needed. Then Basic is $15 a month for the whole agency. Message us on WhatsApp and we’ll bring Folio to your counter: ${WA}`,
+      caption: `Try everything free for 14 days, no card needed. Then Basic is $15 a month for the whole agency. Message us on WhatsApp and we’ll bring Folio to your agency: ${WA}`,
     },
     ckb: {
-      days: 'ڕۆژ\nبەخۆڕایی',
+      days: 'ڕۆژ\nخۆڕایی',
       sub: 'بێ کارتی بانکی. پاشان مانگانە $15 بۆ هەموو نووسینگەکە، کارمەندی بێسنوور.',
       visit: 'خۆمان دێینە نووسینگەکەت و لەگەڵت ڕێکی دەخەین.',
       cta: 'داوای نمایشێکی خۆڕایی بکە', wa: 'واتسئاپ',
@@ -200,7 +200,7 @@ const posts = [
       caption: `جرّب كل شيء مجاناً لمدة 14 يوماً، دون بطاقة. بعدها الباقة الأساسية بـ $15 شهرياً للمكتب كله. راسلنا على الواتساب ونأتيك بفوليو إلى مكتبك: ${WA}`,
     },
     review: [
-      ['days', 'Next to the big 14', 'days free', 'Website («14 ڕۆژ بەخۆڕایی»)', ''],
+      ['days', 'Next to the big 14', 'free days', 'Owner review', 'Changed in review: «خۆڕایی» for «بەخۆڕایی».'],
       ['sub', 'Price line', 'No bank card. Then $15 a month for the whole office, unlimited staff.', 'Website and app', ''],
       ['visit', 'Promise', 'We come to your office ourselves and set it up with you.', 'New', 'Is «ڕێکی دەخەین» right for “set up (the software)”, or «دایدەمەزرێنین»?'],
       ['cta', 'Button', 'Ask for a free demo', 'Owner review', 'Changed in review: «خۆڕایی» for «بەخۆڕایی».'],

@@ -4,7 +4,7 @@ Each line: number, where it appears, the Sorani, then what it should mean.
 — 01 · Dollars stay dollars —
 1.1 Headline:
 دۆلار هەر دۆلارە، دینار هەر دینارە.
-= A dollar is still a dollar, a dinar is still a dinar.  (Note: Changed in review: the alternative line was chosen. Platform chapter 06 still has «دۆلار دۆلار دەمێنێتەوە. دینار دینار.»)
+= A dollar is still a dollar, a dinar is still a dinar.  (Note: Changed in review: the alternative line was chosen, and carried into platform chapter 06 and the brand book.)
 
 1.2 Line under the amounts:
 دوو باڵانس لە تەنیشت یەک. هەرگیز تێکەڵ ناکرێن.
@@ -84,7 +84,7 @@ $412.00 لە کڕیارەوە، $368.00 بۆ دابینکەر. فۆلیۆ قاز
 
 4.5 Statement total:
 قەرزی ماوە
-= Debt remaining  (Note: Changed in review: «قەرزی ماوە» for «ماوەی قەرز». The app says «ماوەی قەرز لەسەر …».)
+= Debt remaining  (Note: Changed in review: «قەرزی ماوە» for «ماوەی قەرز», also in the app («قەرزی ماوە لەسەر …»).)
 
 4.6 Closing line:
 فۆلیۆ هەژمارەکەی ڕاگرت. هەر بیرخستنەوەیەک تەنها یەک کلیک بوو.
@@ -101,7 +101,7 @@ $412.00 لە کڕیارەوە، $368.00 بۆ دابینکەر. فۆلیۆ قاز
 — 05 · Your name on the paper —
 5.1 Headline:
 پسووڵەیەک کە کڕیارەکانت متمانەی پێدەکەن.
-= An invoice your customers trust.  (Note: Changed in review: «پسووڵە» for «فاتورە». The app and platform chapter 07 still say «فاتورە».)
+= An invoice your customers trust.  (Note: Changed in review: «پسووڵە» for «فاتورە», now also in the app, the website and the brand platform.)
 
 5.2 Line under the headline:
 بە لۆگۆی خۆت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەری دەرناکەون.
@@ -139,8 +139,8 @@ $412.00 لە کڕیارەوە، $368.00 بۆ دابینکەر. فۆلیۆ قاز
 
 — 06 · 14 days free —
 6.1 Next to the big 14:
-ڕۆژ بەخۆڕایی
-= days free
+ڕۆژ خۆڕایی
+= free days  (Note: Changed in review: «خۆڕایی» for «بەخۆڕایی».)
 
 6.2 Price line:
 بێ کارتی بانکی. پاشان مانگانە $15 بۆ هەموو نووسینگەکە، کارمەندی بێسنوور.

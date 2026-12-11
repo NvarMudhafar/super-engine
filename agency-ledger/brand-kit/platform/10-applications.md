@@ -97,5 +97,5 @@ WhatsApp chat, the phone number, "Book a free demo". Fold 72 mm top-right.
 
 ## Window sticker for customer agencies (optional, opt-in)
 
-A small cling for the agency's door: «فاتورەکانمان بە فۆلیۆ ڕێکخراون» / "Our books
+A small cling for the agency's door: «پسووڵەکانمان بە فۆلیۆ ڕێکخراون» / "Our books
 are kept in Folio". Only for agencies who ask for it; it is their door.

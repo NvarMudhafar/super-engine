@@ -15,7 +15,7 @@ on purpose.
 
 | # | Where | Sorani | Meaning | Source | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Headline | دۆلار هەر دۆلارە، دینار هەر دینارە. | A dollar is still a dollar, a dinar is still a dinar. | Owner review | Changed in review: the alternative line was chosen. Platform chapter 06 still has «دۆلار دۆلار دەمێنێتەوە. دینار دینار.» |
+| 1.1 | Headline | دۆلار هەر دۆلارە، دینار هەر دینارە. | A dollar is still a dollar, a dinar is still a dinar. | Owner review | Changed in review: the alternative line was chosen, and carried into platform chapter 06 and the brand book. |
 | 1.2 | Line under the amounts | دوو باڵانس لە تەنیشت یەک. هەرگیز تێکەڵ ناکرێن. | Two balances side by side. They are never mixed. | New | «لە تەنیشت یەک» is the website’s phrase. |
 | 1.3 | Caption | پارەدانێک بە دینار بۆ بلیتێکی دۆلار، تا دوا دینار ورد. فۆلیۆ باڵانسی هەر دراوێک جیا ڕادەگرێت، بەو نرخەی بەڕاستی لەسەری ڕێککەوتوون. 14 ڕۆژ بەخۆڕایی تاقیی بکەرەوە: folioiraq.com | A payment in dinars for a dollar ticket, exact to the last dinar. Folio keeps each currency’s balance separate, at the rate you actually agreed on. Try it free for 14 days: folioiraq.com | New | Changed in review: «دۆلار» for «دۆلاری». |
 
@@ -48,7 +48,7 @@ on purpose.
 | 4.2 | Line under the headline | لە مانگی ئازاردا وتی. | He said it in March. | New | Uses the Iraqi month name ئازار, as the voice rules ask. |
 | 4.3 | Customer on the statement | کاروان عومەر | Karwan Omar | Made up |  |
 | 4.4 | Statement lines | نرخ<br>4/4/2026 · 219,000 IQD بە نرخی 1,460<br>9/5/2026 · نەقد<br>12/6/2026 · 236,520 IQD بە نرخی 1,460 | Price · 4/4/2026 · 219,000 IQD at a rate of 1,460 · 9/5/2026 · cash · 12/6/2026 · 236,520 IQD at a rate of 1,460 | App (نرخ, نەقد, بە نرخی) | Dates in figures, as the voice rules ask for tables. |
-| 4.5 | Statement total | قەرزی ماوە | Debt remaining | Owner review | Changed in review: «قەرزی ماوە» for «ماوەی قەرز». The app says «ماوەی قەرز لەسەر …». |
+| 4.5 | Statement total | قەرزی ماوە | Debt remaining | Owner review | Changed in review: «قەرزی ماوە» for «ماوەی قەرز», also in the app («قەرزی ماوە لەسەر …»). |
 | 4.6 | Closing line | فۆلیۆ هەژمارەکەی ڕاگرت. هەر بیرخستنەوەیەک تەنها یەک کلیک بوو. | Folio kept the account. Each reminder was only one click. | New | Changed in review: «هەژمار» for «حساب», «کلیک» for «لێدان». |
 | 4.7 | Stamp | واصل · مدفوع | Received in full (Sorani) · Paid (Arabic) | Owner review | Changed in review: «واصل» for «دراوە». The app’s status word is still «دراوە». |
 | 4.8 | Caption | سێ پارەدان، دوو دراو، سێ مانگ. فۆلیۆ هەر پارەدانێکی دینار بەو نرخەی لەسەری ڕێککەوتن حساب کرد، تا باڵانسەکە گەیشتە $0.00. | Three payments, two currencies, three months. Folio counted each dinar payment at the rate you agreed on, until the balance reached $0.00. | New | Changed in review: «لەسەر بلیتە دۆلارییەکە» removed. |
@@ -57,7 +57,7 @@ on purpose.
 
 | # | Where | Sorani | Meaning | Source | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 5.1 | Headline | پسووڵەیەک کە کڕیارەکانت متمانەی پێدەکەن. | An invoice your customers trust. | Owner review | Changed in review: «پسووڵە» for «فاتورە». The app and platform chapter 07 still say «فاتورە». |
+| 5.1 | Headline | پسووڵەیەک کە کڕیارەکانت متمانەی پێدەکەن. | An invoice your customers trust. | Owner review | Changed in review: «پسووڵە» for «فاتورە», now also in the app, the website and the brand platform. |
 | 5.2 | Line under the headline | بە لۆگۆی خۆت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەری دەرناکەون. | With your own logo, in Kurdish, Arabic or English. Cost and profit never appear on it. | Website |  |
 | 5.3 | Placeholder on the invoice | لۆگۆکەت | Your logo | New |  |
 | 5.4 | Invoice title | پسووڵەی B-1042 | Invoice B-1042 | Owner review | Changed in review: «پسووڵەی» for «فاتورەی». |
@@ -71,7 +71,7 @@ on purpose.
 
 | # | Where | Sorani | Meaning | Source | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 6.1 | Next to the big 14 | ڕۆژ بەخۆڕایی | days free | Website («14 ڕۆژ بەخۆڕایی») |  |
+| 6.1 | Next to the big 14 | ڕۆژ خۆڕایی | free days | Owner review | Changed in review: «خۆڕایی» for «بەخۆڕایی». |
 | 6.2 | Price line | بێ کارتی بانکی. پاشان مانگانە $15 بۆ هەموو نووسینگەکە، کارمەندی بێسنوور. | No bank card. Then $15 a month for the whole office, unlimited staff. | Website and app |  |
 | 6.3 | Promise | خۆمان دێینە نووسینگەکەت و لەگەڵت ڕێکی دەخەین. | We come to your office ourselves and set it up with you. | New | Is «ڕێکی دەخەین» right for “set up (the software)”, or «دایدەمەزرێنین»? |
 | 6.4 | Button | داوای نمایشێکی خۆڕایی بکە | Ask for a free demo | Owner review | Changed in review: «خۆڕایی» for «بەخۆڕایی». |
