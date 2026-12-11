@@ -20,11 +20,15 @@ export function demoExists(sql: Sql): boolean {
   return !!sql.get(`SELECT id FROM users WHERE email = ?`, DEMO_OWNER);
 }
 
+/** `domain` and `password` let another copy live beside the public demo, such
+ *  as the App Review account (server/review-account.ts): demo@, accountant@
+ *  and agent@ that domain, all with that password. */
 export async function seedDemo(
   sql: Sql,
   hashPassword: (password: string) => Promise<string>,
+  opts: { domain?: string; password?: string } = {},
 ): Promise<{ companyId: number; ownerId: number; bookings: number; vouchers: number }> {
-  const DOMAIN = DEMO_DOMAIN;
+  const DOMAIN = opts.domain ?? DEMO_DOMAIN;
   // Deterministic randomness, so every seed produces the same books.
   let seed = 20261130;
   const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
@@ -32,7 +36,7 @@ export async function seedDemo(
   const between = (a: number, b: number) => a + Math.floor(rand() * (b - a + 1));
   const $ = (x: number) => Math.round(x * 100);
 
-  const hash = await hashPassword(DEMO_PASSWORD);
+  const hash = await hashPassword(opts.password ?? DEMO_PASSWORD);
   const t = today();
 
   const { companyId, ownerId, agentId } = sql.tx(() => {

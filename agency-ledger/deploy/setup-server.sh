@@ -91,7 +91,7 @@ ALLOW_SIGNUP=true
 # APNS_KEY_FILE=/etc/folio/apns.p8
 # APNS_KEY_ID=
 # APNS_TEAM_ID=
-# APNS_BUNDLE_ID=iq.folio.app
+# APNS_BUNDLE_ID=com.folioiraq.app
 
 # Backups. Turn on off-site copies with: sudo folio offsite …
 BACKUP_REMOTE=

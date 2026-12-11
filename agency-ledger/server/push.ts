@@ -6,7 +6,7 @@
  * Notifications service gives a .p8 file and a key ID. Then set:
  *
  *   APNS_KEY_FILE=/etc/folio/apns.p8   APNS_KEY_ID=…   APNS_TEAM_ID=…
- *   APNS_BUNDLE_ID=iq.folio.app        (the app's bundle ID)
+ *   APNS_BUNDLE_ID=com.folioiraq.app   (the app's bundle ID)
  *
  * Each app sign-in sends its device token (PUT /api/me/push), and signing out
  * drops it with the session. Sending never holds up the request that caused
@@ -38,7 +38,7 @@ export function pushConfigFromEnv(env: NodeJS.ProcessEnv): PushConfig | undefine
     keyPem: readFileSync(env.APNS_KEY_FILE, 'utf8'),
     keyId: env.APNS_KEY_ID,
     teamId: env.APNS_TEAM_ID,
-    topic: env.APNS_BUNDLE_ID || 'iq.folio.app',
+    topic: env.APNS_BUNDLE_ID || 'com.folioiraq.app',
   };
 }
 

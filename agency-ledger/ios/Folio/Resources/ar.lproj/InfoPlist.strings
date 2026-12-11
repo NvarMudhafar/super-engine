@@ -1,0 +1,4 @@
+/* The name under the icon: the Latin name, as on the Arabic website. */
+"CFBundleDisplayName" = "Folio";
+/* Asked the first time "Lock with Face ID" is turned on. */
+"NSFaceIDUsageDescription" = "يستخدم فوليو بصمة الوجه (Face ID) حتى لا يفتح حسابات مكتبك على هذا الهاتف أحدٌ غيرك.";

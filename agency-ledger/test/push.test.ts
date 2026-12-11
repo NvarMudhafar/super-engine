@@ -53,7 +53,7 @@ test('a customer payment is pushed to owners and accountants, each in their lang
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const keyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
   const { app, sql } = setup({
-    push: { keyPem, keyId: 'KEY1234567', teamId: 'TEAM123456', topic: 'iq.folio.app', hosts: { production: apple.origin, sandbox: apple.origin } },
+    push: { keyPem, keyId: 'KEY1234567', teamId: 'TEAM123456', topic: 'com.folioiraq.app', hosts: { production: apple.origin, sandbox: apple.origin } },
   });
   t.after(() => app.notifier.close());
 
@@ -110,7 +110,7 @@ test('a customer payment is pushed to owners and accountants, each in their lang
   assert.match(toAccountant.body.aps.alert.body, /[؀-ۿ]/, 'in Kurdish');
 
   // Signed the way Apple asks: ES256 with the key ID, the team as issuer.
-  assert.equal(toOwner.headers['apns-topic'], 'iq.folio.app');
+  assert.equal(toOwner.headers['apns-topic'], 'com.folioiraq.app');
   assert.equal(toOwner.headers['apns-push-type'], 'alert');
   const jwt = toOwner.headers.authorization.replace(/^bearer /, '');
   const [head, claims, sig] = jwt.split('.');

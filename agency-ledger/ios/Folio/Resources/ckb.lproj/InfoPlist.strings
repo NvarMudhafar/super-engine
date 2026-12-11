@@ -1,0 +1,4 @@
+/* The name under the icon. */
+"CFBundleDisplayName" = "Folio";
+/* Asked the first time "Lock with Face ID" is turned on. */
+"NSFaceIDUsageDescription" = "فۆلیۆ Face ID بەکاردەهێنێت تا تەنها خۆت بتوانیت حساباتی نووسینگەکەت لەم مۆبایلەدا بکەیتەوە.";

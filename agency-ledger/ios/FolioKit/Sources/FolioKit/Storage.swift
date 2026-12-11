@@ -36,7 +36,7 @@ public final class KeychainTokenStore: TokenStore {
     let service: String
     let account: String
 
-    public init(service: String = "iq.folio.app", account: String = "session-token") {
+    public init(service: String = "com.folioiraq.app", account: String = "session-token") {
         self.service = service
         self.account = account
     }

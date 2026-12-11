@@ -697,3 +697,45 @@ test('every table with agency rows is cleared when an agency is deleted', async 
     .filter((name) => name !== 'users');
   assert.deepEqual([...tables].sort(), [...COMPANY_TABLES].sort());
 });
+
+test('the App Review account: realistic books, open a year, a new password each time', async () => {
+  const { app, sql } = setup();
+  const { reviewAccount, REVIEW_OWNER } = await import('../server/review-account.ts');
+  const { hashPassword } = await import('../server/auth.ts');
+  const neighbour = await signup(app);
+
+  const first = await reviewAccount(sql, hashPassword);
+  assert.equal(first.created, true);
+  assert.equal(first.email, REVIEW_OWNER);
+  assert.match(first.password, /^[a-hj-km-np-z2-9]{4}(-[a-hj-km-np-z2-9]{4}){3}$/);
+  const reviewer = new Client(app);
+  await reviewer.ok('POST', '/api/auth/login', { email: REVIEW_OWNER, password: first.password });
+  const me = await reviewer.ok('GET', '/api/me');
+  // Writable, nothing to change first, and plenty to look at.
+  assert.equal(me.user.mustChangePassword, false);
+  assert.equal(me.subscription.writable, true);
+  assert.equal(me.subscription.state, 'trial');
+  assert.equal(me.company.plan, 'pro');
+  assert.ok(sql.get<{ t: string }>(`SELECT trial_ends_at AS t FROM companies WHERE id = ?`, first.companyId)!.t >= addDays(today(), 364));
+  assert.ok((await reviewer.ok('GET', '/api/bookings')).count > 20);
+
+  // Again: the same books, a new password, the old one and its sessions gone.
+  const second = await reviewAccount(sql, hashPassword);
+  assert.equal(second.created, false);
+  assert.equal(second.companyId, first.companyId);
+  assert.notEqual(second.password, first.password);
+  assert.equal((await reviewer.get('/api/me')).status, 401);
+  assert.equal((await new Client(app).post('/api/auth/login', { email: REVIEW_OWNER, password: first.password })).status, 401);
+  await new Client(app).ok('POST', '/api/auth/login', { email: REVIEW_OWNER, password: second.password });
+
+  // --fresh: the books made again from scratch; the neighbour untouched.
+  const before = sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM bookings`)!.n;
+  const third = await reviewAccount(sql, hashPassword, { fresh: true });
+  assert.equal(third.created, true);
+  assert.equal(sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM companies WHERE name = 'Demo Travel & Tourism'`)!.n, 1);
+  assert.equal(sql.get<{ n: number }>(`SELECT COUNT(*) AS n FROM bookings`)!.n, before);
+  assert.equal((await new Client(app).post('/api/auth/login', { email: REVIEW_OWNER, password: second.password })).status, 401);
+  await new Client(app).ok('POST', '/api/auth/login', { email: REVIEW_OWNER, password: third.password });
+  assert.equal((await neighbour.get('/api/me')).status, 200);
+  assertLedgerBalanced(sql);
+});

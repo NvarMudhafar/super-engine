@@ -92,8 +92,9 @@ notifications.
 2. Plug the iPhone in with a cable, unlock it and tap **Trust**.
 3. Click **Folio** at the top of the file list, then the **Folio** target →
    **Signing & Capabilities** → **Team**: your name (Personal Team). If Xcode
-   says the bundle identifier isn't available, change `iq.folio.app` to
-   something of your own, such as `iq.folio.app.yourname`.
+   says the bundle identifier isn't available, change `com.folioiraq.app` to
+   something of your own for now, such as `com.folioiraq.app.yourname` (the
+   App Store build needs `com.folioiraq.app` itself, under the paid account).
 4. In the bar at the top of the window, pick your iPhone as the destination and
    press **Run** (▶ or ⌘R). The first time, the iPhone asks you to turn on
    **Developer Mode** (Settings → Privacy & Security → Developer Mode, then it
@@ -223,7 +224,7 @@ Apple developer account for that (a paid account):
    APNS_KEY_FILE=/etc/folio/apns.p8
    APNS_KEY_ID=ABC123DEFG
    APNS_TEAM_ID=XYZ987TEAM
-   APNS_BUNDLE_ID=iq.folio.app
+   APNS_BUNDLE_ID=com.folioiraq.app
    ```
 
 Until then the app hides the notifications switch, and everything else works
@@ -237,8 +238,8 @@ the same. Notifications are worded on the server in each phone's language.
    take one to two weeks.
 2. **A Mac with Xcode**, to build, test on a real iPhone, and upload.
 3. **Your team ID**: put it in `DEVELOPMENT_TEAM` in `project.yml`.
-4. **The bundle ID**: `iq.folio.app` for now. Change it to match the domain you
-   register. It can't be changed after the first upload.
+4. **The bundle ID**: `com.folioiraq.app`, from the domain. It can't be
+   changed after the first upload.
 5. **The server address**: `FolioServerURL` in `project.yml` is the live
    address, `https://app.folioiraq.com`. Change it there if the address changes.
 6. **The push key** on the server (above), and **Push Notifications** turned on

@@ -1,6 +1,10 @@
 #!/bin/bash
-# Marketing screenshots of the iPhone app, taken in the iOS Simulator from the
-# demo agency, in English and Kurdish, light and dark.
+# Screenshots of the iPhone app, taken in the iOS Simulator from the demo
+# agency. Two sets:
+#   - marketing (the default): English and Kurdish, light and dark, iPhone 16 Pro;
+#   - SET=appstore: what App Store Connect needs, 1320 × 2868 (the 6.9-inch
+#     size it requires), in English and Arabic, the store's listings for Iraq
+#     (it has no Kurdish), into ../marketing/screenshots/appstore/<lang>/.
 #
 # Needs a Mac with Xcode, a Debug build of the app for the Simulator ($APP),
 # and a Folio server running the marketing demo (scripts/marketing-demo.ts),
@@ -15,10 +19,15 @@ APP=${APP:?the Debug build of Folio.app for the Simulator}
 BOOKING=${BOOKING:?a booking to show, e.g. one half paid}
 UNPAID=${UNPAID:?a dollar booking not paid yet, to pay in dinars}
 SERVER=${SERVER:-http://localhost:3000}
+SET=${SET:-marketing}
+if [ "$SET" = appstore ]; then
+  OUT=${OUT:-../marketing/screenshots/appstore}
+  DEVICE_TYPE=${DEVICE_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max}
+fi
 OUT=${OUT:-../marketing/screenshots/iphone}
 DEVICE_TYPE=${DEVICE_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro}
 WAIT=${WAIT:-8}
-BUNDLE=iq.folio.app
+BUNDLE=com.folioiraq.app
 
 udid=$(xcrun simctl create "Folio screenshots" "$DEVICE_TYPE")
 trap 'xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true; xcrun simctl delete "$udid" >/dev/null 2>&1 || true' EXIT
@@ -47,6 +56,20 @@ shot() {
   xcrun simctl io "$udid" screenshot --type=png "$dir/$name.png" >/dev/null
   echo "$dir/$name.png"
 }
+
+if [ "$SET" = appstore ]; then
+  # In the order the store shows them: what Folio is, then the screens that sell it.
+  for lang in en ar; do
+    shot "$lang" light onboarding 01-welcome
+    shot "$lang" light home       02-home
+    shot "$lang" light booking    03-booking-part-paid "$BOOKING"
+    shot "$lang" light pay        04-customer-paid-in-dinars "$UNPAID"
+    shot "$lang" light people     05-customers
+    shot "$lang" light report     06-profit-report
+    shot "$lang" light newbooking 07-new-booking
+  done
+  exit 0
+fi
 
 for lang in en ckb; do
   shot "$lang" light onboarding 00-welcome

@@ -1,7 +1,8 @@
-# Marketing screenshots of the Folio iPhone app: builds the app, runs the
-# marketing demo server, takes the pictures in the iOS Simulator
+# Screenshots of the Folio iPhone app: builds the app, runs the marketing demo
+# server, takes the pictures in the iOS Simulator
 # (agency-ledger/ios/screenshots.sh) and commits them to the branch under
-# agency-ledger/marketing/screenshots/iphone/.
+# agency-ledger/marketing/screenshots/: iphone/ for marketing, appstore/ for
+# App Store Connect (1320 × 2868, English and Arabic).
 #
 # Runs by hand (Actions → Folio iPhone screenshots → Run workflow), or when
 # the screenshot script, the demo data or this file changes.
@@ -63,6 +64,21 @@ jobs:
           UNPAID=$(jq -r .unpaid "$RUNNER_TEMP/ids.json") \
           ./screenshots.sh
 
+      - name: Take the App Store screenshots
+        working-directory: agency-ledger/ios
+        run: |
+          SET=appstore \
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Folio.app" \
+          BOOKING=$(jq -r .partPaid "$RUNNER_TEMP/ids.json") \
+          UNPAID=$(jq -r .unpaid "$RUNNER_TEMP/ids.json") \
+          ./screenshots.sh
+          # App Store Connect takes 1320 × 2868 (6.9-inch) and nothing near it.
+          for f in ../marketing/screenshots/appstore/*/*.png; do
+            size=$(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/ {print $2}' | paste -sd x -)
+            echo "$size $f"
+            [ "$size" = 1320x2868 ] || { echo "::error::$f is $size, not 1320x2868"; exit 1; }
+          done
+
       - name: Server log
         if: always()
         run: tail -40 "$RUNNER_TEMP/server.log" || true
@@ -71,6 +87,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add agency-ledger/marketing/screenshots/iphone
-          git commit -m "iPhone app screenshots for marketing" || exit 0
-          git push
+          git add agency-ledger/marketing/screenshots/iphone agency-ledger/marketing/screenshots/appstore
+          git commit -m "iPhone app screenshots for marketing and the App Store" || exit 0
+          # The branch may have moved on while the pictures were taken.
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin "$GITHUB_REF_NAME" && git push && exit 0
+            sleep 5
+          done
+          exit 1

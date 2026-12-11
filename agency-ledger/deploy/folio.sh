@@ -511,6 +511,7 @@ folio restore daily/<name>    put back a particular off-site backup (names: foli
 folio update                  fetch the latest code, back up, switch; rolls back by itself if it won't start
 folio rollback                go back to the version before
 folio make-admin EMAIL        give an account the Platform admin page
+folio review-account [--fresh] the sign-in for Apple's App Review: a demo agency, a new password
 folio offsite b2|s3 …         set up encrypted off-site backups (run it alone for details)
 folio env                     change settings (prices, payment details, sign-up…) and restart
 folio site DOMAIN             put the home page (site/) at DOMAIN and www.DOMAIN
@@ -531,6 +532,7 @@ case ${1:-help} in
   update) shift; cmd_update "$@" ;;
   rollback) cmd_rollback ;;
   make-admin) need_root make-admin; shift; as_app "${NODE[@]}" scripts/make-platform-admin.ts "$@" ;;
+  review-account) need_root review-account; shift; as_app "${NODE[@]}" scripts/review-account.ts "$@" ;;
   offsite) shift; cmd_offsite "$@" ;;
   env) cmd_env ;;
   site) shift; cmd_site "$@" ;;
