@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio pilot posts</title>
+<meta name="claude:search" content="Six pilot social posts for Folio in the apricot-led campaign style, each in English, Sorani and Arabic at 1080 x 1350, with captions and a Sorani review sheet for a native writer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;700&display=swap">
+<style>
+/* VOICE a working page for the founders and one Sorani reviewer: plain, exact, ready to post
+   IDEA the feed itself, then each post in its three languages with the caption to copy
+   COLOUR white and cloud bands, deep ink, teal for actions; apricot only as the fold and in the posts
+   TYPE Manrope for Latin and figures, Noto Kufi Arabic for Sorani and Arabic */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#0E1715);--paper:light-dark(#F5F7F6,#15211F);--ink:light-dark(#0B2A27,#E6F0ED);--muted:light-dark(#4E6461,#9FB5AF);
+--line:light-dark(#E6ECEA,#22322E);--border:light-dark(#D5DEDB,#2E413C);--action:light-dark(#0C5E57,#5CC7B1);--on-action:light-dark(#FFFFFF,#0B2A27);--tint:light-dark(#EEF7F5,#13302B);
+--collect:light-dark(#A6532C,#F4A982);--collect-soft:light-dark(#FDECE3,#3A2317);
+--apricot:#F0956A;--kufi:"Noto Kufi Arabic","Noto Sans Arabic",Tahoma,sans-serif;--sans:Manrope,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+:lang(ckb),:lang(ar){font-family:var(--kufi);font-weight:400;line-height:1.9}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,64px);font-weight:800;letter-spacing:-.035em}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;margin-bottom:14px}
+h3{font-size:clamp(22px,2.4vw,28px);font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--action)}
+img{max-width:100%;height:auto;display:block}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.paper{background:var(--paper)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.code{font:700 .92em var(--sans);letter-spacing:.05em;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.lead{font-size:clamp(17px,1.6vw,20px);line-height:1.5;max-width:62ch}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.eyebrow b{color:var(--action);margin-inline-end:10px}
+
+.cover{position:relative;background:var(--paper);clip-path:polygon(0 0,calc(100% - 72px) 0,100% 72px,100% 100%,0 100%)}
+.cover::after{content:"";position:absolute;top:0;right:0;width:72px;height:72px;background:var(--apricot);clip-path:polygon(0 0,100% 100%,0 100%)}
+.cover .lead{margin-top:18px}
+.facts{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:1040px}
+.facts div{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.facts b{display:block;font-size:15px}
+.facts span{font-size:14px;color:var(--muted)}
+
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px;margin:6px 0 18px;background:var(--bg)}
+.seg button{border:0;background:transparent;color:var(--ink);font:700 14px var(--sans);padding:8px 16px;border-radius:999px;cursor:pointer}
+.seg button[lang]{font-family:var(--kufi);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--action);color:var(--on-action)}
+.feed{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:760px}
+.feed figure{margin:0;position:relative}
+.feed img{width:100%;aspect-ratio:4/5;background:var(--line)}
+.order{margin-top:16px;font-size:15px;color:var(--muted);max-width:760px}
+
+.post{padding-top:40px;margin-top:40px;border-top:1px solid var(--border)}
+.post:first-of-type{border-top:0;margin-top:8px;padding-top:0}
+.ph{margin-bottom:18px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+.trio figure{margin:0;display:flex;flex-direction:column}
+.trio img{width:100%;aspect-ratio:4/5;border-radius:6px;box-shadow:0 0 0 1px var(--border);background:var(--line);cursor:zoom-in}
+.trio figcaption{display:flex;flex-direction:column;gap:8px;margin-top:12px;flex:1}
+.lg{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cap{margin:0;font-size:15px;line-height:1.6}
+.cap:lang(ckb),.cap:lang(ar){font-size:15.5px;line-height:1.95}
+.copy{align-self:flex-start;margin-top:auto;border:1px solid var(--border);background:var(--bg);color:var(--action);font:700 13px var(--sans);padding:6px 12px;border-radius:999px;cursor:pointer}
+.copy:hover{border-color:var(--action)}
+.copy.done{background:var(--tint)}
+
+.rv-head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:8px}
+.rv-act{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:700}
+.rv-head .copy{margin-top:0;align-self:auto;font-size:14px;padding:8px 16px;background:var(--action);color:var(--on-action);border-color:var(--action)}
+.tblwrap{overflow-x:auto;margin-top:16px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+th,td{text-align:start;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink);background:var(--paper)}
+tr.grp th{background:var(--tint);font-size:15px;font-weight:800}
+tr.grp .num{color:var(--action);margin-inline-end:8px}
+td.num{color:var(--muted);width:48px}
+td.ck{font-size:19px;line-height:1.9;color:var(--ink);width:34%;text-align:right}
+td.src{color:var(--muted);font-size:14px;width:16%}
+.note{display:block;margin-top:6px;font-size:14px;color:var(--collect)}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;background:var(--collect-soft);color:var(--collect);vertical-align:2px;margin-inline-end:6px}
+
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:20px;padding:0;list-style:none}
+.notes li{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.notes b{display:block;margin-bottom:4px}
+.notes span{font-size:15px;color:var(--muted)}
+footer.foot{font-size:14px;color:var(--muted)}
+footer.foot code{font-size:13px;background:var(--paper);padding:1px 6px;border-radius:4px}
+
+dialog{padding:0;border:0;background:transparent;max-width:min(92vw,620px)}
+dialog::backdrop{background:rgb(11 42 39 / .82)}
+dialog img{width:100%;height:auto;border-radius:6px}
+dialog button{position:absolute;top:8px;right:8px;border:0;border-radius:999px;background:#fff;color:#0B2A27;font:700 14px var(--sans);padding:6px 12px;cursor:pointer}
+
+@media (max-width:860px){
+  .trio{grid-template-columns:1fr;max-width:460px}
+  .cover{clip-path:polygon(0 0,calc(100% - 44px) 0,100% 44px,100% 100%,0 100%)}
+  .cover::after{width:44px;height:44px}
+  .cover .eyebrow{padding-inline-end:40px}
+}
+</style>
+</head>
+<body>
+
+<header class="band cover">
+<div class="wrap">
+<p class="eyebrow"><b>Pilot</b>Campaign style · social</p>
+<h1>Six pilot posts, three languages.</h1>
+<p class="lead">The campaign style, led by apricot: three apricot posts, never two in a row. Each post comes in English, Sorani and Arabic, with its caption in the same language, ready to copy.</p>
+<div class="facts">
+<div><b>Format</b><span>1080 × 1350 (4:5), the standard portrait size for Instagram and Facebook feeds.</span></div>
+<div><b>Order</b><span>Post them 01 to 06. The calm and loud posts alternate, so the apricot keeps its punch.</span></div>
+<div><b>Before posting</b><span><a href="#review">37 Sorani lines</a> for a native writer to check, 14 of them new.</span></div>
+</div>
+</div>
+</header>
+
+<section class="band">
+<div class="wrap">
+<p class="eyebrow"><b>01</b>The feed</p>
+<h2>How the six sit together</h2>
+<div class="seg" role="group" aria-label="Feed language">
+<button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="ckb" aria-pressed="false" lang="ckb">کوردی</button><button type="button" data-lang="ar" aria-pressed="false" lang="ar">عربي</button>
+</div>
+<div class="feed" id="feed">
+<figure><img loading="lazy" width="1080" height="1350" src="png/p1-dollars-en.png" alt="Post 01, English: Dollars stay dollars"></figure>
+<figure><img loading="lazy" width="1080" height="1350" src="png/p2-profit-en.png" alt="Post 02, English: Profit at the counter"></figure>
+<figure><img loading="lazy" width="1080" height="1350" src="png/p3-owes-en.png" alt="Post 03, English: Who owes you?"></figure>
+<figure><img loading="lazy" width="1080" height="1350" src="png/p4-paid-en.png" alt="Post 04, English: “I’ll pay next week.”"></figure>
+<figure><img loading="lazy" width="1080" height="1350" src="png/p5-invoice-en.png" alt="Post 05, English: Your name on the paper"></figure>
+<figure><img loading="lazy" width="1080" height="1350" src="png/p6-trial-en.png" alt="Post 06, English: 14 days free"></figure>
+</div>
+<p class="order">Apricot, white, apricot, cloud, deep green, apricot. Each post leads with one figure or one question an agency owner recognises from their own day.</p>
+</div>
+</section>
+
+<section class="band paper">
+<div class="wrap">
+<p class="eyebrow"><b>02</b>The posts</p>
+<h2>Each post, with its captions</h2>
+<p class="lead">Tap a post to see it full size. Figures use Western digits in all three languages, and dollars and dinars are never added together.</p>
+
+<article class="post" id="p1-dollars">
+<header class="ph">
+<p class="eyebrow"><b>01</b>Apricot · Pillar 2 · Dollars and dinars, kept apart</p>
+<h3>Dollars stay dollars</h3>
+</header>
+<div class="trio">
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p1-dollars-en.png" alt="Post 01, English: Dollars stay dollars">
+<figcaption>
+<span class="lg">English</span>
+<p class="cap" lang="en" dir="ltr">A dinar payment on a dollar ticket, exact to the last dinar. Folio keeps each currency’s balance apart, at the rate you actually agreed. Try it free for <span class="num">14</span> days: <span class="num">folioiraq.com</span></p>
+<button type="button" class="copy" data-copy="A dinar payment on a dollar ticket, exact to the last dinar. Folio keeps each currency’s balance apart, at the rate you actually agreed. Try it free for 14 days: folioiraq.com">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p1-dollars-ckb.png" alt="Post 01, Sorani: Dollars stay dollars">
+<figcaption>
+<span class="lg">Sorani</span>
+<p class="cap" lang="ckb" dir="rtl">پارەدانێک بە دینار بۆ بلیتێکی دۆلاری، تا دوا دینار ورد. فۆلیۆ باڵانسی هەر دراوێک جیا ڕادەگرێت، بەو نرخەی بەڕاستی لەسەری ڕێککەوتوون. <span class="num">14</span> ڕۆژ بەخۆڕایی تاقیی بکەرەوە: <span class="num">folioiraq.com</span></p>
+<button type="button" class="copy" data-copy="پارەدانێک بە دینار بۆ بلیتێکی دۆلاری، تا دوا دینار ورد. فۆلیۆ باڵانسی هەر دراوێک جیا ڕادەگرێت، بەو نرخەی بەڕاستی لەسەری ڕێککەوتوون. 14 ڕۆژ بەخۆڕایی تاقیی بکەرەوە: folioiraq.com">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p1-dollars-ar.png" alt="Post 01, Arabic: Dollars stay dollars">
+<figcaption>
+<span class="lg">Arabic</span>
+<p class="cap" lang="ar" dir="rtl">دفعة بالدينار عن تذكرة بالدولار، دقيقة حتى آخر دينار. فوليو يُبقي رصيد كل عملة منفصلاً، بالسعر الذي اتفقتم عليه فعلاً. جرّبه مجاناً لمدة <span class="num">14</span> يوماً: <span class="num">folioiraq.com</span></p>
+<button type="button" class="copy" data-copy="دفعة بالدينار عن تذكرة بالدولار، دقيقة حتى آخر دينار. فوليو يُبقي رصيد كل عملة منفصلاً، بالسعر الذي اتفقتم عليه فعلاً. جرّبه مجاناً لمدة 14 يوماً: folioiraq.com">Copy caption</button>
+</figcaption>
+</figure>
+</div>
+</article>
+
+<article class="post" id="p2-profit">
+<header class="ph">
+<p class="eyebrow"><b>02</b>White · Pillar 1 · Profit at the counter</p>
+<h3>Profit at the counter</h3>
+</header>
+<div class="trio">
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p2-profit-en.png" alt="Post 02, English: Profit at the counter">
+<figcaption>
+<span class="lg">English</span>
+<p class="cap" lang="en" dir="ltr"><span class="num">$412.00</span> from the customer, <span class="num">$368.00</span> to the supplier. Folio shows the <span class="num">+$44.00</span> as you record the booking, not at the end of the month. <span class="num">14</span> days free: <span class="num">folioiraq.com</span></p>
+<button type="button" class="copy" data-copy="$412.00 from the customer, $368.00 to the supplier. Folio shows the +$44.00 as you record the booking, not at the end of the month. 14 days free: folioiraq.com">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p2-profit-ckb.png" alt="Post 02, Sorani: Profit at the counter">
+<figcaption>
+<span class="lg">Sorani</span>
+<p class="cap" lang="ckb" dir="rtl"><span class="num">$412.00</span> لە کڕیارەوە، <span class="num">$368.00</span> بۆ دابینکەر. فۆلیۆ قازانجی <span class="num">+$44.00</span> هەر لە کاتی تۆمارکردنی حجزەکەدا نیشان دەدات، نەک لە کۆتایی مانگدا. <span class="num">14</span> ڕۆژ بەخۆڕایی: <span class="num">folioiraq.com</span></p>
+<button type="button" class="copy" data-copy="$412.00 لە کڕیارەوە، $368.00 بۆ دابینکەر. فۆلیۆ قازانجی +$44.00 هەر لە کاتی تۆمارکردنی حجزەکەدا نیشان دەدات، نەک لە کۆتایی مانگدا. 14 ڕۆژ بەخۆڕایی: folioiraq.com">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p2-profit-ar.png" alt="Post 02, Arabic: Profit at the counter">
+<figcaption>
+<span class="lg">Arabic</span>
+<p class="cap" lang="ar" dir="rtl"><span class="num">$412.00</span> من الزبون، و <span class="num">$368.00</span> للمجهّز. فوليو يُظهر ربح <span class="num">+$44.00</span> لحظة تسجيل الحجز، لا في آخر الشهر. <span class="num">14</span> يوماً مجاناً: <span class="num">folioiraq.com</span></p>
+<button type="button" class="copy" data-copy="$412.00 من الزبون، و $368.00 للمجهّز. فوليو يُظهر ربح +$44.00 لحظة تسجيل الحجز، لا في آخر الشهر. 14 يوماً مجاناً: folioiraq.com">Copy caption</button>
+</figcaption>
+</figure>
+</div>
+</article>
+
+<article class="post" id="p3-owes">
+<header class="ph">
+<p class="eyebrow"><b>03</b>Apricot · Pillar 3 · Who owes you, who you owe</p>
+<h3>Who owes you?</h3>
+</header>
+<div class="trio">
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p3-owes-en.png" alt="Post 03, English: Who owes you?">
+<figcaption>
+<span class="lg">English</span>
+<p class="cap" lang="en" dir="ltr">Open Folio and the list is ready: who owes you, how much, in which currency. Tap Remind and WhatsApp opens with a polite message already written, in Kurdish, Arabic or English.</p>
+<button type="button" class="copy" data-copy="Open Folio and the list is ready: who owes you, how much, in which currency. Tap Remind and WhatsApp opens with a polite message already written, in Kurdish, Arabic or English.">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p3-owes-ckb.png" alt="Post 03, Sorani: Who owes you?">
+<figcaption>
+<span class="lg">Sorani</span>
+<p class="cap" lang="ckb" dir="rtl">فۆلیۆ بکەرەوە و لیستەکە ئامادەیە: کێ قەرزارتە، چەند، و بە چ دراوێک. لە دوگمەی «بیرخستنەوە» بدە، واتسئاپ بە نامەیەکی ڕێزدارانەی ئامادەوە دەکرێتەوە، بە کوردی، عەرەبی یان ئینگلیزی.</p>
+<button type="button" class="copy" data-copy="فۆلیۆ بکەرەوە و لیستەکە ئامادەیە: کێ قەرزارتە، چەند، و بە چ دراوێک. لە دوگمەی «بیرخستنەوە» بدە، واتسئاپ بە نامەیەکی ڕێزدارانەی ئامادەوە دەکرێتەوە، بە کوردی، عەرەبی یان ئینگلیزی.">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p3-owes-ar.png" alt="Post 03, Arabic: Who owes you?">
+<figcaption>
+<span class="lg">Arabic</span>
+<p class="cap" lang="ar" dir="rtl">افتح فوليو تجد القائمة جاهزة: مَن عليه لك، وكم، وبأي عملة. اضغط «تذكير» فيُفتح واتساب ورسالة مهذّبة مكتوبة، بالعربية أو الكوردية أو الإنجليزية.</p>
+<button type="button" class="copy" data-copy="افتح فوليو تجد القائمة جاهزة: مَن عليه لك، وكم، وبأي عملة. اضغط «تذكير» فيُفتح واتساب ورسالة مهذّبة مكتوبة، بالعربية أو الكوردية أو الإنجليزية.">Copy caption</button>
+</figcaption>
+</figure>
+</div>
+</article>
+
+<article class="post" id="p4-paid">
+<header class="ph">
+<p class="eyebrow"><b>04</b>Cloud · Story · a debt, settled in three payments</p>
+<h3>“I’ll pay next week.”</h3>
+</header>
+<div class="trio">
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p4-paid-en.png" alt="Post 04, English: “I’ll pay next week.”">
+<figcaption>
+<span class="lg">English</span>
+<p class="cap" lang="en" dir="ltr">Three payments, two currencies, three months. Folio counted each dinar payment against the dollar ticket at the agreed rate, until the balance read <span class="num">$0.00</span>.</p>
+<button type="button" class="copy" data-copy="Three payments, two currencies, three months. Folio counted each dinar payment against the dollar ticket at the agreed rate, until the balance read $0.00.">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p4-paid-ckb.png" alt="Post 04, Sorani: “I’ll pay next week.”">
+<figcaption>
+<span class="lg">Sorani</span>
+<p class="cap" lang="ckb" dir="rtl">سێ پارەدان، دوو دراو، سێ مانگ. فۆلیۆ هەر پارەدانێکی دینار بەو نرخەی لەسەری ڕێککەوتن لەسەر بلیتە دۆلارییەکە حساب کرد، تا باڵانسەکە گەیشتە <span class="num">$0.00</span>.</p>
+<button type="button" class="copy" data-copy="سێ پارەدان، دوو دراو، سێ مانگ. فۆلیۆ هەر پارەدانێکی دینار بەو نرخەی لەسەری ڕێککەوتن لەسەر بلیتە دۆلارییەکە حساب کرد، تا باڵانسەکە گەیشتە $0.00.">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p4-paid-ar.png" alt="Post 04, Arabic: “I’ll pay next week.”">
+<figcaption>
+<span class="lg">Arabic</span>
+<p class="cap" lang="ar" dir="rtl">ثلاث دفعات، بعملتين، خلال ثلاثة أشهر. احتسب فوليو كل دفعة بالدينار على التذكرة الدولارية بالسعر المتفق عليه، حتى صار الرصيد <span class="num">$0.00</span>.</p>
+<button type="button" class="copy" data-copy="ثلاث دفعات، بعملتين، خلال ثلاثة أشهر. احتسب فوليو كل دفعة بالدينار على التذكرة الدولارية بالسعر المتفق عليه، حتى صار الرصيد $0.00.">Copy caption</button>
+</figcaption>
+</figure>
+</div>
+</article>
+
+<article class="post" id="p5-invoice">
+<header class="ph">
+<p class="eyebrow"><b>05</b>Deep green · Pillar 4 · Your name on the paper</p>
+<h3>Your name on the paper</h3>
+</header>
+<div class="trio">
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p5-invoice-en.png" alt="Post 05, English: Your name on the paper">
+<figcaption>
+<span class="lg">English</span>
+<p class="cap" lang="en" dir="ltr">Print it, or send it as a PDF on WhatsApp, with your agency’s name at the top. Your customer sees the price. Never your cost.</p>
+<button type="button" class="copy" data-copy="Print it, or send it as a PDF on WhatsApp, with your agency’s name at the top. Your customer sees the price. Never your cost.">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p5-invoice-ckb.png" alt="Post 05, Sorani: Your name on the paper">
+<figcaption>
+<span class="lg">Sorani</span>
+<p class="cap" lang="ckb" dir="rtl">چاپی بکە یان وەک PDF بە واتسئاپ بینێرە، بە ناوی نووسینگەکەت لە سەرەوە. کڕیارەکەت نرخەکە دەبینێت، هەرگیز تێچووەکەت نابینێت.</p>
+<button type="button" class="copy" data-copy="چاپی بکە یان وەک PDF بە واتسئاپ بینێرە، بە ناوی نووسینگەکەت لە سەرەوە. کڕیارەکەت نرخەکە دەبینێت، هەرگیز تێچووەکەت نابینێت.">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p5-invoice-ar.png" alt="Post 05, Arabic: Your name on the paper">
+<figcaption>
+<span class="lg">Arabic</span>
+<p class="cap" lang="ar" dir="rtl">اطبعها أو أرسلها ملف PDF عبر الواتساب، واسم مكتبك في أعلاها. زبونك يرى السعر، ولا يرى كلفتك أبداً.</p>
+<button type="button" class="copy" data-copy="اطبعها أو أرسلها ملف PDF عبر الواتساب، واسم مكتبك في أعلاها. زبونك يرى السعر، ولا يرى كلفتك أبداً.">Copy caption</button>
+</figcaption>
+</figure>
+</div>
+</article>
+
+<article class="post" id="p6-trial">
+<header class="ph">
+<p class="eyebrow"><b>06</b>Apricot · Offer · trial and demo</p>
+<h3>14 days free</h3>
+</header>
+<div class="trio">
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p6-trial-en.png" alt="Post 06, English: 14 days free">
+<figcaption>
+<span class="lg">English</span>
+<p class="cap" lang="en" dir="ltr">Try everything free for <span class="num">14</span> days, no card needed. Then Basic is <span class="num">$15</span> a month for the whole agency. Message us on WhatsApp and we’ll bring Folio to your counter: <span class="num">+964 771 771 9191</span></p>
+<button type="button" class="copy" data-copy="Try everything free for 14 days, no card needed. Then Basic is $15 a month for the whole agency. Message us on WhatsApp and we’ll bring Folio to your counter: +964 771 771 9191">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p6-trial-ckb.png" alt="Post 06, Sorani: 14 days free">
+<figcaption>
+<span class="lg">Sorani</span>
+<p class="cap" lang="ckb" dir="rtl"><span class="num">14</span> ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان پلانی بنەڕەتی مانگانە <span class="num">$15</span> دەبێت بۆ هەموو نووسینگەکە. لە واتسئاپ نامەمان بۆ بنێرە و فۆلیۆ دەهێنینە سەر پێشخانەکەت: <span class="num">+964 771 771 9191</span></p>
+<button type="button" class="copy" data-copy="14 ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان پلانی بنەڕەتی مانگانە $15 دەبێت بۆ هەموو نووسینگەکە. لە واتسئاپ نامەمان بۆ بنێرە و فۆلیۆ دەهێنینە سەر پێشخانەکەت: +964 771 771 9191">Copy caption</button>
+</figcaption>
+</figure>
+<figure>
+<img loading="lazy" width="1080" height="1350" src="png/p6-trial-ar.png" alt="Post 06, Arabic: 14 days free">
+<figcaption>
+<span class="lg">Arabic</span>
+<p class="cap" lang="ar" dir="rtl">جرّب كل شيء مجاناً لمدة <span class="num">14</span> يوماً، دون بطاقة. بعدها الباقة الأساسية بـ <span class="num">$15</span> شهرياً للمكتب كله. راسلنا على الواتساب ونأتيك بفوليو إلى مكتبك: <span class="num">+964 771 771 9191</span></p>
+<button type="button" class="copy" data-copy="جرّب كل شيء مجاناً لمدة 14 يوماً، دون بطاقة. بعدها الباقة الأساسية بـ $15 شهرياً للمكتب كله. راسلنا على الواتساب ونأتيك بفوليو إلى مكتبك: +964 771 771 9191">Copy caption</button>
+</figcaption>
+</figure>
+</div>
+</article>
+</div>
+</section>
+
+<section class="band" id="review">
+<div class="wrap">
+<p class="eyebrow"><b>03</b>Sorani review</p>
+<div class="rv-head">
+<div>
+<h2>Every Sorani line, for a native writer</h2>
+<p class="lead">The Sorani on the posts and in the captions, with what each line should mean. <span class="pill">New</span>lines were written for these posts and need the closest read; the rest come from the app, the website or the brand platform.</p>
+</div>
+<span class="rv-act"><button type="button" class="copy" id="copy-review">Copy all for the reviewer</button><a href="review-ckb.txt">Plain text</a></span>
+</div>
+<div class="tblwrap">
+<table>
+<thead><tr><th scope="col">#</th><th scope="col">Where</th><th scope="col">Sorani</th><th scope="col">Meaning and notes</th><th scope="col">Source</th></tr></thead>
+
+<tbody>
+<tr class="grp"><th colspan="5" scope="rowgroup"><span class="num">01</span> Dollars stay dollars</th></tr>
+<tr>
+<td class="num">1.1</td>
+<td>Headline</td>
+<td class="ck" lang="ckb" dir="rtl">دۆلار دۆلار دەمێنێتەوە. دینار دینار دەمێنێتەوە.</td>
+<td>A dollar stays a dollar. A dinar stays a dinar.<span class="note">The platform has the shorter «<span lang="ckb" dir="rtl">… دینار دینار.</span>»; here the verb is repeated for the headline. Alternative: «<span lang="ckb" dir="rtl">دۆلار هەر دۆلارە، دینار هەر دینارە.</span>»</span></td>
+<td class="src">Platform (06, pillar 2)</td>
+</tr>
+<tr>
+<td class="num">1.2</td>
+<td>Line under the amounts</td>
+<td class="ck" lang="ckb" dir="rtl">دوو باڵانس لە تەنیشت یەک. هەرگیز تێکەڵ ناکرێن.</td>
+<td>Two balances side by side. They are never mixed.<span class="note">«<span lang="ckb" dir="rtl">لە تەنیشت یەک</span>» is the website’s phrase.</span></td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">1.3</td>
+<td>Caption</td>
+<td class="ck" lang="ckb" dir="rtl">پارەدانێک بە دینار بۆ بلیتێکی دۆلاری، تا دوا دینار ورد. فۆلیۆ باڵانسی هەر دراوێک جیا ڕادەگرێت، بەو نرخەی بەڕاستی لەسەری ڕێککەوتوون. <span class="num">14</span> ڕۆژ بەخۆڕایی تاقیی بکەرەوە: <span class="num">folioiraq.com</span></td>
+<td>A payment in dinars for a dollar ticket, exact to the last dinar. Folio keeps each currency’s balance separate, at the rate you actually agreed on. Try it free for 14 days: folioiraq.com</td>
+<td class="src">New</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="grp"><th colspan="5" scope="rowgroup"><span class="num">02</span> Profit at the counter</th></tr>
+<tr>
+<td class="num">2.1</td>
+<td>Label above the figure</td>
+<td class="ck" lang="ckb" dir="rtl">قازانجی یەک بلیت</td>
+<td>Profit on one ticket</td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">2.2</td>
+<td>Small label</td>
+<td class="ck" lang="ckb" dir="rtl">نرخ</td>
+<td>Price</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">2.3</td>
+<td>Small label</td>
+<td class="ck" lang="ckb" dir="rtl">تێچوو</td>
+<td>Cost</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">2.4</td>
+<td>Headline</td>
+<td class="ck" lang="ckb" dir="rtl">پێش ئەوەی کڕیار بڕوات، قازانجەکە بزانە.</td>
+<td>Before the customer leaves, know the profit.</td>
+<td class="src">Platform (06, pillar 1)</td>
+</tr>
+<tr>
+<td class="num">2.5</td>
+<td>Caption</td>
+<td class="ck" lang="ckb" dir="rtl"><span class="num">$412.00</span> لە کڕیارەوە، <span class="num">$368.00</span> بۆ دابینکەر. فۆلیۆ قازانجی <span class="num">+$44.00</span> هەر لە کاتی تۆمارکردنی حجزەکەدا نیشان دەدات، نەک لە کۆتایی مانگدا. <span class="num">14</span> ڕۆژ بەخۆڕایی: <span class="num">folioiraq.com</span></td>
+<td>$412.00 from the customer, $368.00 to the supplier. Folio shows the +$44.00 profit right as you record the booking, not at the end of the month. 14 days free: folioiraq.com</td>
+<td class="src">New</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="grp"><th colspan="5" scope="rowgroup"><span class="num">03</span> Who owes you?</th></tr>
+<tr>
+<td class="num">3.1</td>
+<td>Headline</td>
+<td class="ck" lang="ckb" dir="rtl">کێ قەرزارتە؟</td>
+<td>Who owes you?<span class="note">The biggest words in the set. It should read as a helpful question, not an accusation. If it feels blunt, an alternative is «<span lang="ckb" dir="rtl">کێ چەندی قەرزارتە؟</span>» (who owes you how much?).</span></td>
+<td class="src">App (“Owes you” = قەرزارتە)</td>
+</tr>
+<tr>
+<td class="num">3.2</td>
+<td>Card heading, above the two totals</td>
+<td class="ck" lang="ckb" dir="rtl">کڕیاران قەرزارتن</td>
+<td>Customers owe you</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">3.3</td>
+<td>Customer names</td>
+<td class="ck" lang="ckb" dir="rtl">کاروان عومەر<br>شیلان ئەحمەد<br>ئاسۆ کەریم</td>
+<td>Karwan Omar · Shilan Ahmad · Aso Karim<span class="note">Spelling check only.</span></td>
+<td class="src">Made up</td>
+</tr>
+<tr>
+<td class="num">3.4</td>
+<td>Button</td>
+<td class="ck" lang="ckb" dir="rtl">بیرخستنەوە</td>
+<td>Remind</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">3.5</td>
+<td>Line under the list</td>
+<td class="ck" lang="ckb" dir="rtl">هەموو کڕیارێک لە یەک لیستدا. بیرخستنەوە بە واتسئاپ بە یەک لێدان.</td>
+<td>Every customer in one list. A WhatsApp reminder in one tap.</td>
+<td class="src">New, from app strings</td>
+</tr>
+<tr>
+<td class="num">3.6</td>
+<td>Caption</td>
+<td class="ck" lang="ckb" dir="rtl">فۆلیۆ بکەرەوە و لیستەکە ئامادەیە: کێ قەرزارتە، چەند، و بە چ دراوێک. لە دوگمەی «بیرخستنەوە» بدە، واتسئاپ بە نامەیەکی ڕێزدارانەی ئامادەوە دەکرێتەوە، بە کوردی، عەرەبی یان ئینگلیزی.</td>
+<td>Open Folio and the list is ready: who owes you, how much, and in which currency. Press the “Remind” button and WhatsApp opens with a polite message ready, in Kurdish, Arabic or English.<span class="note">Is «<span lang="ckb" dir="rtl">لە دوگمەی … بدە</span>» the natural way to say “tap the button”, or «<span lang="ckb" dir="rtl">کرتە لە … بکە</span>»?</span></td>
+<td class="src">New</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="grp"><th colspan="5" scope="rowgroup"><span class="num">04</span> “I’ll pay next week.”</th></tr>
+<tr>
+<td class="num">4.1</td>
+<td>Headline (the customer speaking)</td>
+<td class="ck" lang="ckb" dir="rtl">«هەفتەی داهاتوو دەیدەم.»</td>
+<td>“I’ll pay it next week.”<span class="note">Should sound like a real customer at the counter. For a debt, «<span lang="ckb" dir="rtl">هەفتەی داهاتوو دەیدەمەوە</span>» (I’ll pay it back) may be more natural.</span></td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">4.2</td>
+<td>Line under the headline</td>
+<td class="ck" lang="ckb" dir="rtl">لە مانگی ئازاردا وتی.</td>
+<td>He said it in March.<span class="note">Uses the Iraqi month name ئازار, as the voice rules ask.</span></td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">4.3</td>
+<td>Customer on the statement</td>
+<td class="ck" lang="ckb" dir="rtl">کاروان عومەر</td>
+<td>Karwan Omar</td>
+<td class="src">Made up</td>
+</tr>
+<tr>
+<td class="num">4.4</td>
+<td>Statement lines</td>
+<td class="ck" lang="ckb" dir="rtl">نرخ<br><span class="num">4/4/2026</span> · <span class="num">219,000 IQD</span> بە نرخی <span class="num">1,460</span><br><span class="num">9/5/2026</span> · نەقد<br><span class="num">12/6/2026</span> · <span class="num">236,520 IQD</span> بە نرخی <span class="num">1,460</span></td>
+<td>Price · 4/4/2026 · 219,000 IQD at a rate of 1,460 · 9/5/2026 · cash · 12/6/2026 · 236,520 IQD at a rate of 1,460<span class="note">Dates in figures, as the voice rules ask for tables.</span></td>
+<td class="src">App (نرخ, نەقد, بە نرخی)</td>
+</tr>
+<tr>
+<td class="num">4.5</td>
+<td>Statement total</td>
+<td class="ck" lang="ckb" dir="rtl">ماوەی قەرز</td>
+<td>Remaining debt</td>
+<td class="src">App («<span lang="ckb" dir="rtl">ماوەی قەرز لەسەر …</span>»)</td>
+</tr>
+<tr>
+<td class="num">4.6</td>
+<td>Closing line</td>
+<td class="ck" lang="ckb" dir="rtl">فۆلیۆ حسابەکەی ڕاگرت. هەر بیرخستنەوەیەک تەنها یەک لێدان بوو.</td>
+<td>Folio kept the account. Each reminder was only one tap.</td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">4.7</td>
+<td>Stamp</td>
+<td class="ck" lang="ckb" dir="rtl">دراوە · مدفوع</td>
+<td>Paid (Sorani) · Paid (Arabic)<span class="note">The stamp reads PAID · دراوە · مدفوع.</span></td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">4.8</td>
+<td>Caption</td>
+<td class="ck" lang="ckb" dir="rtl">سێ پارەدان، دوو دراو، سێ مانگ. فۆلیۆ هەر پارەدانێکی دینار بەو نرخەی لەسەری ڕێککەوتن لەسەر بلیتە دۆلارییەکە حساب کرد، تا باڵانسەکە گەیشتە <span class="num">$0.00</span>.</td>
+<td>Three payments, two currencies, three months. Folio counted each dinar payment against the dollar ticket at the rate you agreed on, until the balance reached $0.00.</td>
+<td class="src">New</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="grp"><th colspan="5" scope="rowgroup"><span class="num">05</span> Your name on the paper</th></tr>
+<tr>
+<td class="num">5.1</td>
+<td>Headline</td>
+<td class="ck" lang="ckb" dir="rtl">فاتورەیەک کە کڕیارەکانت متمانەی پێدەکەن.</td>
+<td>An invoice your customers trust.</td>
+<td class="src">Platform (06, pillar 4)</td>
+</tr>
+<tr>
+<td class="num">5.2</td>
+<td>Line under the headline</td>
+<td class="ck" lang="ckb" dir="rtl">بە لۆگۆی خۆت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەری دەرناکەون.</td>
+<td>With your own logo, in Kurdish, Arabic or English. Cost and profit never appear on it.</td>
+<td class="src">Website</td>
+</tr>
+<tr>
+<td class="num">5.3</td>
+<td>Placeholder on the invoice</td>
+<td class="ck" lang="ckb" dir="rtl">لۆگۆکەت</td>
+<td>Your logo</td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">5.4</td>
+<td>Invoice title</td>
+<td class="ck" lang="ckb" dir="rtl">فاتورەی <span class="code">B-1042</span></td>
+<td>Invoice B-1042</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">5.5</td>
+<td>Invoice label</td>
+<td class="ck" lang="ckb" dir="rtl">بە ناوی</td>
+<td>In the name of (bill to)</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">5.6</td>
+<td>Invoice lines</td>
+<td class="ck" lang="ckb" dir="rtl">بلیت<br>ڤیزا · تورکیا</td>
+<td>Ticket · Visa · Turkey</td>
+<td class="src">App and website</td>
+</tr>
+<tr>
+<td class="num">5.7</td>
+<td>Invoice totals</td>
+<td class="ck" lang="ckb" dir="rtl">کۆی گشتی USD<br>کۆی گشتی IQD</td>
+<td>Total USD · Total IQD<span class="note">Two totals, never added together.</span></td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">5.8</td>
+<td>Small credit on the invoice</td>
+<td class="ck" lang="ckb" dir="rtl">بە <span class="num">folioiraq.com</span> دروستکراوە</td>
+<td>Made with folioiraq.com</td>
+<td class="src">Platform (06)</td>
+</tr>
+<tr>
+<td class="num">5.9</td>
+<td>Caption</td>
+<td class="ck" lang="ckb" dir="rtl">چاپی بکە یان وەک PDF بە واتسئاپ بینێرە، بە ناوی نووسینگەکەت لە سەرەوە. کڕیارەکەت نرخەکە دەبینێت، هەرگیز تێچووەکەت نابینێت.</td>
+<td>Print it or send it as a PDF on WhatsApp, with your agency’s name at the top. Your customer sees the price, never your cost.</td>
+<td class="src">New</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="grp"><th colspan="5" scope="rowgroup"><span class="num">06</span> 14 days free</th></tr>
+<tr>
+<td class="num">6.1</td>
+<td>Next to the big 14</td>
+<td class="ck" lang="ckb" dir="rtl">ڕۆژ بەخۆڕایی</td>
+<td>days free</td>
+<td class="src">Website («<span lang="ckb" dir="rtl">14 ڕۆژ بەخۆڕایی</span>»)</td>
+</tr>
+<tr>
+<td class="num">6.2</td>
+<td>Price line</td>
+<td class="ck" lang="ckb" dir="rtl">بێ کارتی بانکی. پاشان مانگانە <span class="num">$15</span> بۆ هەموو نووسینگەکە، کارمەندی بێسنوور.</td>
+<td>No bank card. Then $15 a month for the whole office, unlimited staff.</td>
+<td class="src">Website and app</td>
+</tr>
+<tr>
+<td class="num">6.3</td>
+<td>Promise</td>
+<td class="ck" lang="ckb" dir="rtl">خۆمان دێینە نووسینگەکەت و لەگەڵت ڕێکی دەخەین.</td>
+<td>We come to your office ourselves and set it up with you.<span class="note">Is «<span lang="ckb" dir="rtl">ڕێکی دەخەین</span>» right for “set up (the software)”, or «<span lang="ckb" dir="rtl">دایدەمەزرێنین</span>»?</span></td>
+<td class="src">New</td>
+</tr>
+<tr>
+<td class="num">6.4</td>
+<td>Button</td>
+<td class="ck" lang="ckb" dir="rtl">داوای نمایشێکی بەخۆڕایی بکە</td>
+<td>Ask for a free demo</td>
+<td class="src">Website</td>
+</tr>
+<tr>
+<td class="num">6.5</td>
+<td>Label</td>
+<td class="ck" lang="ckb" dir="rtl">واتسئاپ</td>
+<td>WhatsApp</td>
+<td class="src">App</td>
+</tr>
+<tr>
+<td class="num">6.6</td>
+<td>Caption</td>
+<td class="ck" lang="ckb" dir="rtl"><span class="num">14</span> ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان پلانی بنەڕەتی مانگانە <span class="num">$15</span> دەبێت بۆ هەموو نووسینگەکە. لە واتسئاپ نامەمان بۆ بنێرە و فۆلیۆ دەهێنینە سەر پێشخانەکەت: <span class="num">+964 771 771 9191</span></td>
+<td>Try everything free for 14 days, no bank card. Then the Basic plan is $15 a month for the whole office. Send us a message on WhatsApp and we’ll bring Folio to your counter.</td>
+<td class="src">New</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:14px" class="lead">The Arabic lines need the same check by an Iraqi Arabic writer before those posts go out.</p>
+</div>
+</section>
+
+<section class="band paper">
+<div class="wrap">
+<p class="eyebrow"><b>04</b>Posting notes</p>
+<h2>Running the pilot</h2>
+<ul class="notes">
+<li><b>Two a week, three weeks</b><span>Post 06, the offer, goes last. Pin it to the top of the profile once it is up.</span></li>
+<li><b>Language</b><span>Post the Sorani version on Kurdish-language pages and the Arabic one on Arabic pages. Use English for LinkedIn and partners.</span></li>
+<li><b>Watch</b><span>Saves, shares and WhatsApp messages, not likes. A WhatsApp message is the start of a demo.</span></li>
+<li><b>Keep</b><span>The apricot posts stay for marketing. The app, invoices and statements do not change.</span></li>
+</ul>
+</div>
+</section>
+
+<footer class="band foot">
+<div class="wrap">
+<p>Posts are rendered from HTML with the brand fonts. All wording lives in <code>brand-kit/campaign/copy.cjs</code>; rebuild with <code>node brand-kit/campaign/render.cjs</code> and <code>node brand-kit/campaign/page.cjs</code> from <code>agency-ledger</code>. Names, bookings and amounts are made up for illustration.</p>
+</div>
+</footer>
+
+<dialog id="zoom"><button type="button" aria-label="Close">Close</button><img alt=""></dialog>
+<script type="application/json" id="review-text">"Folio pilot posts · Sorani text for review\nEach line: number, where it appears, the Sorani, then what it should mean.\n\n— 01 · Dollars stay dollars —\n1.1 Headline:\nدۆلار دۆلار دەمێنێتەوە. دینار دینار دەمێنێتەوە.\n= A dollar stays a dollar. A dinar stays a dinar.  (Note: The platform has the shorter «… دینار دینار.»; here the verb is repeated for the headline. Alternative: «دۆلار هەر دۆلارە، دینار هەر دینارە.»)\n\n1.2 Line under the amounts:\nدوو باڵانس لە تەنیشت یەک. هەرگیز تێکەڵ ناکرێن.\n= Two balances side by side. They are never mixed.  (Note: «لە تەنیشت یەک» is the website’s phrase.)\n\n1.3 Caption:\nپارەدانێک بە دینار بۆ بلیتێکی دۆلاری، تا دوا دینار ورد. فۆلیۆ باڵانسی هەر دراوێک جیا ڕادەگرێت، بەو نرخەی بەڕاستی لەسەری ڕێککەوتوون. 14 ڕۆژ بەخۆڕایی تاقیی بکەرەوە: folioiraq.com\n= A payment in dinars for a dollar ticket, exact to the last dinar. Folio keeps each currency’s balance separate, at the rate you actually agreed on. Try it free for 14 days: folioiraq.com\n\n— 02 · Profit at the counter —\n2.1 Label above the figure:\nقازانجی یەک بلیت\n= Profit on one ticket\n\n2.2 Small label:\nنرخ\n= Price\n\n2.3 Small label:\nتێچوو\n= Cost\n\n2.4 Headline:\nپێش ئەوەی کڕیار بڕوات، قازانجەکە بزانە.\n= Before the customer leaves, know the profit.\n\n2.5 Caption:\n$412.00 لە کڕیارەوە، $368.00 بۆ دابینکەر. فۆلیۆ قازانجی +$44.00 هەر لە کاتی تۆمارکردنی حجزەکەدا نیشان دەدات، نەک لە کۆتایی مانگدا. 14 ڕۆژ بەخۆڕایی: folioiraq.com\n= $412.00 from the customer, $368.00 to the supplier. Folio shows the +$44.00 profit right as you record the booking, not at the end of the month. 14 days free: folioiraq.com\n\n— 03 · Who owes you? —\n3.1 Headline:\nکێ قەرزارتە؟\n= Who owes you?  (Note: The biggest words in the set. It should read as a helpful question, not an accusation. If it feels blunt, an alternative is «کێ چەندی قەرزارتە؟» (who owes you how much?).)\n\n3.2 Card heading, above the two totals:\nکڕیاران قەرزارتن\n= Customers owe you\n\n3.3 Customer names:\nکاروان عومەر\nشیلان ئەحمەد\nئاسۆ کەریم\n= Karwan Omar · Shilan Ahmad · Aso Karim  (Note: Spelling check only.)\n\n3.4 Button:\nبیرخستنەوە\n= Remind\n\n3.5 Line under the list:\nهەموو کڕیارێک لە یەک لیستدا. بیرخستنەوە بە واتسئاپ بە یەک لێدان.\n= Every customer in one list. A WhatsApp reminder in one tap.\n\n3.6 Caption:\nفۆلیۆ بکەرەوە و لیستەکە ئامادەیە: کێ قەرزارتە، چەند، و بە چ دراوێک. لە دوگمەی «بیرخستنەوە» بدە، واتسئاپ بە نامەیەکی ڕێزدارانەی ئامادەوە دەکرێتەوە، بە کوردی، عەرەبی یان ئینگلیزی.\n= Open Folio and the list is ready: who owes you, how much, and in which currency. Press the “Remind” button and WhatsApp opens with a polite message ready, in Kurdish, Arabic or English.  (Note: Is «لە دوگمەی … بدە» the natural way to say “tap the button”, or «کرتە لە … بکە»?)\n\n— 04 · “I’ll pay next week.” —\n4.1 Headline (the customer speaking):\n«هەفتەی داهاتوو دەیدەم.»\n= “I’ll pay it next week.”  (Note: Should sound like a real customer at the counter. For a debt, «هەفتەی داهاتوو دەیدەمەوە» (I’ll pay it back) may be more natural.)\n\n4.2 Line under the headline:\nلە مانگی ئازاردا وتی.\n= He said it in March.  (Note: Uses the Iraqi month name ئازار, as the voice rules ask.)\n\n4.3 Customer on the statement:\nکاروان عومەر\n= Karwan Omar\n\n4.4 Statement lines:\nنرخ\n4/4/2026 · 219,000 IQD بە نرخی 1,460\n9/5/2026 · نەقد\n12/6/2026 · 236,520 IQD بە نرخی 1,460\n= Price · 4/4/2026 · 219,000 IQD at a rate of 1,460 · 9/5/2026 · cash · 12/6/2026 · 236,520 IQD at a rate of 1,460  (Note: Dates in figures, as the voice rules ask for tables.)\n\n4.5 Statement total:\nماوەی قەرز\n= Remaining debt\n\n4.6 Closing line:\nفۆلیۆ حسابەکەی ڕاگرت. هەر بیرخستنەوەیەک تەنها یەک لێدان بوو.\n= Folio kept the account. Each reminder was only one tap.\n\n4.7 Stamp:\nدراوە · مدفوع\n= Paid (Sorani) · Paid (Arabic)  (Note: The stamp reads PAID · دراوە · مدفوع.)\n\n4.8 Caption:\nسێ پارەدان، دوو دراو، سێ مانگ. فۆلیۆ هەر پارەدانێکی دینار بەو نرخەی لەسەری ڕێککەوتن لەسەر بلیتە دۆلارییەکە حساب کرد، تا باڵانسەکە گەیشتە $0.00.\n= Three payments, two currencies, three months. Folio counted each dinar payment against the dollar ticket at the rate you agreed on, until the balance reached $0.00.\n\n— 05 · Your name on the paper —\n5.1 Headline:\nفاتورەیەک کە کڕیارەکانت متمانەی پێدەکەن.\n= An invoice your customers trust.\n\n5.2 Line under the headline:\nبە لۆگۆی خۆت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەری دەرناکەون.\n= With your own logo, in Kurdish, Arabic or English. Cost and profit never appear on it.\n\n5.3 Placeholder on the invoice:\nلۆگۆکەت\n= Your logo\n\n5.4 Invoice title:\nفاتورەی B-1042\n= Invoice B-1042\n\n5.5 Invoice label:\nبە ناوی\n= In the name of (bill to)\n\n5.6 Invoice lines:\nبلیت\nڤیزا · تورکیا\n= Ticket · Visa · Turkey\n\n5.7 Invoice totals:\nکۆی گشتی USD\nکۆی گشتی IQD\n= Total USD · Total IQD  (Note: Two totals, never added together.)\n\n5.8 Small credit on the invoice:\nبە folioiraq.com دروستکراوە\n= Made with folioiraq.com\n\n5.9 Caption:\nچاپی بکە یان وەک PDF بە واتسئاپ بینێرە، بە ناوی نووسینگەکەت لە سەرەوە. کڕیارەکەت نرخەکە دەبینێت، هەرگیز تێچووەکەت نابینێت.\n= Print it or send it as a PDF on WhatsApp, with your agency’s name at the top. Your customer sees the price, never your cost.\n\n— 06 · 14 days free —\n6.1 Next to the big 14:\nڕۆژ بەخۆڕایی\n= days free\n\n6.2 Price line:\nبێ کارتی بانکی. پاشان مانگانە $15 بۆ هەموو نووسینگەکە، کارمەندی بێسنوور.\n= No bank card. Then $15 a month for the whole office, unlimited staff.\n\n6.3 Promise:\nخۆمان دێینە نووسینگەکەت و لەگەڵت ڕێکی دەخەین.\n= We come to your office ourselves and set it up with you.  (Note: Is «ڕێکی دەخەین» right for “set up (the software)”, or «دایدەمەزرێنین»?)\n\n6.4 Button:\nداوای نمایشێکی بەخۆڕایی بکە\n= Ask for a free demo\n\n6.5 Label:\nواتسئاپ\n= WhatsApp\n\n6.6 Caption:\n14 ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان پلانی بنەڕەتی مانگانە $15 دەبێت بۆ هەموو نووسینگەکە. لە واتسئاپ نامەمان بۆ بنێرە و فۆلیۆ دەهێنینە سەر پێشخانەکەت: +964 771 771 9191\n= Try everything free for 14 days, no bank card. Then the Basic plan is $15 a month for the whole office. Send us a message on WhatsApp and we’ll bring Folio to your counter.\n"</script>
+<script>
+const ids=[["p1-dollars","01","Dollars stay dollars"],["p2-profit","02","Profit at the counter"],["p3-owes","03","Who owes you?"],["p4-paid","04","“I’ll pay next week.”"],["p5-invoice","05","Your name on the paper"],["p6-trial","06","14 days free"]];
+const names={en:'English',ckb:'Sorani',ar:'Arabic'};
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const l=b.dataset.lang;
+  document.querySelectorAll('#feed img').forEach((im,i)=>{im.src='png/'+ids[i][0]+'-'+l+'.png';im.alt='Post '+ids[i][1]+', '+names[l]+': '+ids[i][2]});
+}));
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t)}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy')}catch(_){}
+    ta.remove();
+  }
+  const old=btn.textContent;btn.textContent='Copied';btn.classList.add('done');setTimeout(()=>{btn.textContent=old;btn.classList.remove('done')},1600);
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('button.copy');
+  if(c){copyText(c.id==='copy-review'?JSON.parse(document.getElementById('review-text').textContent):c.dataset.copy,c);return}
+  const dlg=document.getElementById('zoom'),big=dlg.querySelector('img');
+  const im=e.target.closest('.trio img, .feed img');
+  if(im){big.src=im.currentSrc||im.src;big.alt=im.alt;dlg.showModal();return}
+  if(dlg.open&&(e.target===dlg||e.target.closest('dialog button')))dlg.close();
+});
+</script>
+</body>
+</html>
