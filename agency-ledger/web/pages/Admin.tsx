@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAN_LABELS, PLANS, ROLE_LABELS, SUBSCRIPTION_METHODS, type Plan, type Role } from '../../shared/domain.ts';
+import { PLAN_LABELS, PLANS, ROLE_LABELS, SUBSCRIPTION_METHODS, YEAR_MONTHS, isFoundingPrice, periodPrice, type Plan, type PriceLock, type Role } from '../../shared/domain.ts';
 import { api, post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
 import { useSession, useToast } from '../lib/session.tsx';
@@ -22,6 +22,9 @@ interface AdminCompany {
   ownerEmail: string | null;
   subscription: Subscription;
   plan: Plan;
+  /** Its own monthly prices today, and the lock behind them if it has one. */
+  prices: Record<Plan, number>;
+  priceLock: PriceLock | null;
 }
 
 interface AdminData {
@@ -35,8 +38,11 @@ interface AdminData {
     mrrUsd: number;
     collectedThisMonth: number;
     collectedTotal: number;
+    founding: number;
   };
+  /** The list prices. */
   prices: Record<Plan, number>;
+  founding: { basic: number; pro: number; months: number; places: number };
 }
 
 export function AdminPage() {
@@ -44,7 +50,7 @@ export function AdminPage() {
   const toast = useToast();
   const q = useQuery<AdminData>(me.user.isPlatformAdmin ? '/admin/companies' : null);
   const [filter, setFilter] = useState('');
-  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend' | 'password' | 'delete'; company: AdminCompany } | null>(null);
+  const [modal, setModal] = useState<{ kind: 'pay' | 'trial' | 'suspend' | 'password' | 'delete' | 'price'; company: AdminCompany } | null>(null);
   if (!me.user.isPlatformAdmin) return <ErrorNote error={t("Not found.")} />;
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
@@ -69,9 +75,13 @@ export function AdminPage() {
   return (
     <Page title={t("Platform admin")} sub={t("Every agency on the platform and their subscriptions.")}>
       <div className="kpis">
-        <Tile label={t("Agencies")} value={String(s.companies)} sub={t('{trial} in trial · {expired} expired', { trial: s.trial, expired: s.expired })} />
+        <Tile
+          label={t("Agencies")}
+          value={String(s.companies)}
+          sub={t('{trial} in trial · {expired} expired · founding {founding} of {places}', { trial: s.trial, expired: s.expired, founding: s.founding, places: q.data.founding.places })}
+        />
         <Tile label={t("Paying")} value={String(s.paying)} sub={t('{pro} on Pro · Basic ${basic}, Pro ${proPrice}', { pro: s.pro, basic: q.data.prices.basic, proPrice: q.data.prices.pro })} />
-        <Tile label={t("Monthly recurring revenue")} value={`$${s.mrrUsd.toLocaleString('en-US')}`} sub={t("Paying agencies × their plan price")} />
+        <Tile label={t("Monthly recurring revenue")} value={`$${s.mrrUsd.toLocaleString('en-US')}`} sub={t("Each paying agency at its own price")} />
         <Tile label={t("Collected this month")} value={money(s.collectedThisMonth, 'USD')} sub={t('{amount} all time', { amount: money(s.collectedTotal, 'USD') })} />
       </div>
       <div className="filters">
@@ -124,6 +134,10 @@ export function AdminPage() {
                           </option>
                         ))}
                       </select>
+                      <div className="cell-sub">
+                        {t('${price} a month', { price: c.prices[c.plan] })}
+                        {c.priceLock && <> · {t(isFoundingPrice(c.priceLock) ? 'founding, until {date}' : 'own price, until {date}', { date: date(c.priceLock.until) })}</>}
+                      </div>
                     </td>
                     <td>
                       <Badge tone={st.tone}>{t(st.label)}</Badge>
@@ -142,6 +156,7 @@ export function AdminPage() {
                         items={[
                           { label: t("Extend trial"), onSelect: () => setModal({ kind: 'trial', company: c }) },
                           { label: t("Reset password"), onSelect: () => setModal({ kind: 'password', company: c }) },
+                          { label: t("Price…"), onSelect: () => setModal({ kind: 'price', company: c }) },
                           c.subscription.state === 'suspended'
                             ? { label: t("Restore"), onSelect: () => setSuspended(c, false) }
                             : { label: t("Suspend"), onSelect: () => setModal({ kind: 'suspend', company: c }) },
@@ -160,7 +175,6 @@ export function AdminPage() {
       {modal?.kind === 'pay' && (
         <PaymentForm
           company={modal.company}
-          prices={q.data.prices}
           onClose={() => setModal(null)}
           onSaved={(until) => {
             setModal(null);
@@ -186,6 +200,21 @@ export function AdminPage() {
         </FormModal>
       )}
       {modal?.kind === 'password' && <PasswordReset company={modal.company} onClose={() => setModal(null)} />}
+      {modal?.kind === 'price' && (
+        <PriceForm
+          company={modal.company}
+          list={q.data.prices}
+          founding={q.data.founding}
+          foundingUsed={s.founding}
+          today={me.today}
+          onClose={() => setModal(null)}
+          onSaved={(msg) => {
+            setModal(null);
+            toast(msg);
+            q.reload();
+          }}
+        />
+      )}
       {modal?.kind === 'delete' && (
         <DeleteAgency
           company={modal.company}
@@ -222,20 +251,13 @@ function Tile({ label, value, sub }: { label: string; value: string; sub: string
   );
 }
 
-function PaymentForm({
-  company,
-  prices,
-  onClose,
-  onSaved,
-}: {
-  company: AdminCompany;
-  prices: Record<Plan, number>;
-  onClose: () => void;
-  onSaved: (until: string) => void;
-}) {
+function PaymentForm({ company, onClose, onSaved }: { company: AdminCompany; onClose: () => void; onSaved: (until: string) => void }) {
+  // The agency's own prices (a founding agency's while they last); a year costs ten months.
+  const prices = company.prices;
+  const due = (p: Plan, months: number) => Math.round(periodPrice(prices[p], months) * 100);
   const [plan, setPlan] = useState<Plan>(company.plan);
   const [months, setMonths] = useState(1);
-  const [amount, setAmount] = useState<number | null>(prices[company.plan] * 100);
+  const [amount, setAmount] = useState<number | null>(due(company.plan, 1));
   const [method, setMethod] = useState<string>('FIB');
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
@@ -271,7 +293,7 @@ function PaymentForm({
             onChange={(e) => {
               const p = e.target.value as Plan;
               setPlan(p);
-              setAmount(months * prices[p] * 100);
+              setAmount(due(p, months));
             }}
           >
             {PLANS.map((p) => (
@@ -281,7 +303,7 @@ function PaymentForm({
             ))}
           </select>
         </Field>
-        <Field label={t("Months")} htmlFor="pay-months">
+        <Field label={t("Months")} htmlFor="pay-months" hint={months >= 12 ? t('A year paid ahead costs {n} months.', { n: YEAR_MONTHS }) : undefined}>
           <select
             id="pay-months"
             className="select"
@@ -289,7 +311,7 @@ function PaymentForm({
             onChange={(e) => {
               const m = Number(e.target.value);
               setMonths(m);
-              setAmount(m * prices[plan] * 100);
+              setAmount(due(plan, m));
             }}
           >
             {[1, 2, 3, 6, 12].map((m) => (
@@ -440,6 +462,105 @@ function DeleteAgency({ company, onClose, onDeleted }: { company: AdminCompany; 
       <Field label={t('Type {name} to confirm', { name: company.name })} htmlFor="del-confirm">
         <input id="del-confirm" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" required autoFocus />
       </Field>
+    </FormModal>
+  );
+}
+
+/**
+ * An agency's own monthly price, kept until a date: the founding price in one
+ * click, any two prices and a date, or back to the list price.
+ */
+function PriceForm({
+  company,
+  list,
+  founding,
+  foundingUsed,
+  today,
+  onClose,
+  onSaved,
+}: {
+  company: AdminCompany;
+  list: Record<Plan, number>;
+  founding: AdminData['founding'];
+  foundingUsed: number;
+  today: string;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const lock = company.priceLock;
+  const inMonths = (n: number) => {
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() + n);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  };
+  const [basic, setBasic] = useState(String(lock?.basic ?? list.basic));
+  const [pro, setPro] = useState(String(lock?.pro ?? list.pro));
+  const [until, setUntil] = useState(lock?.until ?? inMonths(12));
+  const [busy, setBusy] = useState(false);
+  const act = async (body: object, message: string) => {
+    setBusy(true);
+    try {
+      await post(`/admin/companies/${company.id}/price`, body);
+      onSaved(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const usd = (n: number) => '$' + n;
+  return (
+    <FormModal
+      title={t('Price for {name}', { name: company.name })}
+      submitLabel={t("Keep this price")}
+      onClose={onClose}
+      onSubmit={() => act({ basic: Number(basic), pro: Number(pro), until }, t('{name}: own price saved', { name: company.name }))}
+    >
+      <p className="muted small">
+        {lock
+          ? t('Now: {basic} Basic, {pro} Pro a month, kept until {date}.', { basic: usd(lock.basic), pro: usd(lock.pro), date: date(lock.until) })
+          : t('Now: the list price, {basic} Basic, {pro} Pro a month.', { basic: usd(list.basic), pro: usd(list.pro) })}
+      </p>
+      <div className="callout" style={{ marginBottom: 14 }}>
+        <p style={{ marginTop: 0 }}>
+          {t('Founding agencies (the first {places}) pay {basic} Basic, {pro} Pro a month for {months} months. Places used: {used} of {places}.', {
+            places: founding.places,
+            basic: usd(founding.basic),
+            pro: usd(founding.pro),
+            months: founding.months,
+            used: foundingUsed,
+          })}
+        </p>
+        <button
+          type="button"
+          className="btn sm primary"
+          disabled={busy}
+          onClick={() => act({ founding: true }, t('{name} is a founding agency', { name: company.name }))}
+        >
+          {t("Make it a founding agency")}
+        </button>
+      </div>
+      <div className="form-grid">
+        <Field label={t("Basic, a month (USD)")} htmlFor="lock-basic">
+          <input id="lock-basic" className="input" type="number" min="1" step="1" inputMode="decimal" value={basic} onChange={(e) => setBasic(e.target.value)} required />
+        </Field>
+        <Field label={t("Pro, a month (USD)")} htmlFor="lock-pro">
+          <input id="lock-pro" className="input" type="number" min="1" step="1" inputMode="decimal" value={pro} onChange={(e) => setPro(e.target.value)} required />
+        </Field>
+        <Field label={t("Kept until")} htmlFor="lock-until" className="full" hint={t("After this day the list price applies by itself.")}>
+          <input id="lock-until" className="input" type="date" min={today} value={until} onChange={(e) => setUntil(e.target.value)} required />
+        </Field>
+      </div>
+      {lock && (
+        <button
+          type="button"
+          className="btn sm ghost"
+          style={{ marginTop: 12 }}
+          disabled={busy}
+          onClick={() => act({ clear: true }, t('{name} is back on the list price', { name: company.name }))}
+        >
+          {t("Back to the list price")}
+        </button>
+      )}
     </FormModal>
   );
 }

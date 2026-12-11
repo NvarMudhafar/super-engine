@@ -7,12 +7,16 @@ import type { Sql } from './db.ts';
 import {
   CURRENCY_CODES,
   DEFAULT_RATES,
+  FOUNDING,
   ROLE_PERMISSIONS,
+  agencyPrices,
   can,
   isCurrency,
+  isFoundingPrice,
   type Currency,
   type Permission,
   type Plan,
+  type PriceLock,
   type VoucherType,
 } from '../shared/domain.ts';
 import {
@@ -129,6 +133,15 @@ interface CompanyRow {
   logo_updated_at: string | null;
   doc_accent: string | null;
   doc_fold: number;
+  price_basic_usd: number | null;
+  price_pro_usd: number | null;
+  price_locked_until: string | null;
+}
+
+/** The agency's own price, if it has one that still applies. */
+function priceLock(co: CompanyRow, day = today()): PriceLock | null {
+  if (co.price_basic_usd == null || co.price_pro_usd == null || !co.price_locked_until || day > co.price_locked_until) return null;
+  return { basic: co.price_basic_usd, pro: co.price_pro_usd, until: co.price_locked_until };
 }
 
 type AppEnv = {
@@ -255,6 +268,9 @@ function bearerToken(c: Context): string | null {
 }
 
 export function createApp(sql: Sql, config: Config) {
+  const listPrices: Record<Plan, number> = { basic: config.priceUsd, pro: config.proPriceUsd };
+  /** What this agency pays a month for each plan today: its own price while it lasts, else the list price. */
+  const pricesOf = (co: CompanyRow) => agencyPrices(listPrices, priceLock(co), today());
   const app = new Hono<AppEnv>();
   const notifier = createNotifier(sql, config.push ? new Apns(config.push) : null);
   const loginLimiter = new RateLimiter(10, 15 * 60_000);
@@ -606,7 +622,8 @@ export function createApp(sql: Sql, config: Config) {
       today: today(),
       product: {
         appName: config.appName,
-        prices: { basic: config.priceUsd, pro: config.proPriceUsd },
+        // This agency's own monthly prices (a founding agency's while they last).
+        prices: pricesOf(company),
         supportContact: config.supportContact,
       },
     });
@@ -1232,10 +1249,12 @@ export function createApp(sql: Sql, config: Config) {
          FROM subscription_payments WHERE company_id = ? ORDER BY id DESC`,
       c.get('user').company_id,
     );
+    const company = c.get('company');
     return c.json({
       subscription: c.get('sub'),
-      plan: c.get('company').plan,
-      prices: { basic: config.priceUsd, pro: config.proPriceUsd },
+      plan: company.plan,
+      prices: pricesOf(company),
+      priceLock: priceLock(company),
       paymentInstructions: config.paymentInstructions,
       supportContact: config.supportContact,
       payments,
@@ -1281,10 +1300,12 @@ export function createApp(sql: Sql, config: Config) {
       ownerEmail: r.owner_email,
       plan: r.plan,
       subscription: subscriptionOf(r),
+      // Its own monthly prices today, and the lock behind them if it has one.
+      prices: pricesOf(r),
+      priceLock: priceLock(r),
     }));
     const payingList = companies.filter((x) => x.subscription.state === 'active');
     const paying = payingList.length;
-    const price = (plan: Plan) => (plan === 'pro' ? config.proPriceUsd : config.priceUsd);
     const revenue = sql.get<{ month: number | null; total: number | null }>(
       `SELECT SUM(CASE WHEN date >= ? THEN amount END) AS month, SUM(amount) AS total FROM subscription_payments`,
       monthStart(today()),
@@ -1297,11 +1318,14 @@ export function createApp(sql: Sql, config: Config) {
         trial: companies.filter((x) => x.subscription.state === 'trial').length,
         expired: companies.filter((x) => x.subscription.state === 'expired').length,
         pro: companies.filter((x) => x.plan === 'pro').length,
-        mrrUsd: payingList.reduce((s, x) => s + price(x.plan), 0),
+        // Each paying agency at its own price for its plan.
+        mrrUsd: payingList.reduce((s, x) => s + x.prices[x.plan], 0),
+        founding: companies.filter((x) => isFoundingPrice(x.priceLock)).length,
         collectedThisMonth: revenue.month ?? 0,
         collectedTotal: revenue.total ?? 0,
       },
-      prices: { basic: config.priceUsd, pro: config.proPriceUsd },
+      prices: listPrices,
+      founding: FOUNDING,
     });
   });
 
@@ -1361,6 +1385,49 @@ export function createApp(sql: Sql, config: Config) {
     if (!changes) throw notFound('Company not found.');
     audit(sql, id, null, 'subscription.plan_changed', plan);
     return c.json({ ok: true, plan });
+  });
+
+  // An agency's own price, kept until a date: the founding price ($15 / $35 for
+  // 24 months), any two prices and a date, or back to the list price.
+  app.post('/api/admin/companies/:id/price', async (c) => {
+    requireAdmin(c);
+    const input = S.parse(S.priceLockInput, await body(c));
+    const id = idParam(c);
+    const co = sql.get<CompanyRow>(`SELECT * FROM companies WHERE id = ?`, id);
+    if (!co) throw notFound('Company not found.');
+    const t = today();
+    let lock: PriceLock | null;
+    if (input.clear) {
+      lock = null;
+    } else if (input.founding) {
+      lock = { basic: FOUNDING.basic, pro: FOUNDING.pro, until: addDays(addMonths(t, FOUNDING.months), -1) };
+    } else {
+      if (input.basic === undefined || input.pro === undefined || !input.until) {
+        throw badRequest('Give both prices and the date they are kept until.');
+      }
+      if (input.until < t) throw badRequest('The date the price is kept until must be today or later.');
+      lock = { basic: input.basic, pro: input.pro, until: input.until };
+    }
+    const usd = (n: number) => '$' + n;
+    sql.tx(() => {
+      sql.run(
+        `UPDATE companies SET price_basic_usd = ?, price_pro_usd = ?, price_locked_until = ? WHERE id = ?`,
+        lock?.basic ?? null,
+        lock?.pro ?? null,
+        lock?.until ?? null,
+        id,
+      );
+      audit(
+        sql,
+        id,
+        null,
+        lock ? 'subscription.price_kept' : 'subscription.price_released',
+        lock
+          ? `${usd(lock.basic)} Basic / ${usd(lock.pro)} Pro a month until ${lock.until}`
+          : `back to ${usd(listPrices.basic)} / ${usd(listPrices.pro)}`,
+      );
+    });
+    return c.json({ priceLock: lock, prices: agencyPrices(listPrices, lock, t) });
   });
 
   app.post('/api/admin/companies/:id/suspend', async (c) => {

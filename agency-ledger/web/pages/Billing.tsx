@@ -1,4 +1,4 @@
-import { PLAN_FEATURES, PLAN_LABELS, PLANS, type Plan } from '../../shared/domain.ts';
+import { PLAN_FEATURES, PLAN_LABELS, PLANS, isFoundingPrice, periodPrice, type Plan, type PriceLock } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
 import { useSession } from '../lib/session.tsx';
@@ -9,7 +9,9 @@ import { t, tp } from '../lib/i18n.tsx';
 interface Billing {
   subscription: Subscription;
   plan: Plan;
+  /** This agency's own monthly prices (a founding agency's while they last). */
   prices: Record<Plan, number>;
+  priceLock: PriceLock | null;
   paymentInstructions: string;
   supportContact: string;
   payments: { date: string; plan: Plan; months: number; amount: number; method: string; reference: string | null; periodFrom: string; periodTo: string }[];
@@ -28,7 +30,7 @@ export function BillingPage() {
   if (!can('company.manage')) return <ErrorNote error={t("Only the company owner can see the subscription.")} />;
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
-  const { subscription: s, plan, prices, paymentInstructions, supportContact, payments } = q.data;
+  const { subscription: s, plan, prices, priceLock, paymentInstructions, supportContact, payments } = q.data;
   const st = STATE_LABEL[s.state];
 
   return (
@@ -41,6 +43,13 @@ export function BillingPage() {
               {t('${price} a month', { price: prices[plan] })}
             </span>
           </div>
+          {priceLock && (
+            <p className="muted small" style={{ margin: '6px 0 0' }}>
+              {isFoundingPrice(priceLock)
+                ? t('Founding agency price, kept until {date}', { date: date(priceLock.until) })
+                : t('Your own price, kept until {date}', { date: date(priceLock.until) })}
+            </p>
+          )}
           <dl className="dl" style={{ marginTop: 14 }}>
             {s.state === 'trial' && (
               <>
@@ -72,6 +81,7 @@ export function BillingPage() {
       <div className="grid-2" style={{ marginTop: 16, alignItems: 'start' }}>
         {PLANS.map((p) => (
           <Card key={p} title={t('{plan} · ${price} a month', { plan: t(PLAN_LABELS[p]), price: prices[p] })} actions={p === plan ? <Badge tone="info">{t("Your plan")}</Badge> : undefined}>
+            <p className="plan-year">{yearLine(prices[p])}</p>
             <p className="muted" style={{ marginTop: 0 }}>
               {p === 'basic' ? t("Everything a travel agency needs day to day.") : t("For agencies with an accountant.")}
             </p>
@@ -123,4 +133,9 @@ export function BillingPage() {
       </div>
     </Page>
   );
+}
+
+/** "or $200 a year: two months free", the website's line, at this agency's price. */
+export function yearLine(monthly: number): string {
+  return t('or {amount} a year: two months free', { amount: '$' + periodPrice(monthly, 12) });
 }

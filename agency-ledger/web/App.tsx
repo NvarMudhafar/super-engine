@@ -260,12 +260,12 @@ function SubscriptionBanner() {
       <div className="banner info" role="status">
         <span>
           {s.daysLeft <= 0
-            ? t('Free trial: last day today. After that, ${price} a month.', { price: me.product.prices.basic })
+            ? t('Free trial: last day today. After that, ${price} a month.', { price: me.product.prices[me.company.plan] })
             : tp(
                 'Free trial: {n} day left (until {date}). After that, ${price} a month.',
                 'Free trial: {n} days left (until {date}). After that, ${price} a month.',
                 s.daysLeft,
-                { date: date(s.trialEndsAt), price: me.product.prices.basic },
+                { date: date(s.trialEndsAt), price: me.product.prices[me.company.plan] },
               )}
         </span>{' '}
         {link}

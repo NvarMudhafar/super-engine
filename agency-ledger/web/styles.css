@@ -1943,3 +1943,11 @@ label.btn.disabled {
 .row-menu button.danger {
   color: var(--bad);
 }
+
+/* Billing: "or $200 a year: two months free" under each plan's price. */
+.plan-year {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
