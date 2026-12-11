@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><title>Folio</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,"Noto Kufi Arabic",sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+html[dir=rtl] body{font-family:"Noto Kufi Arabic",Manrope,sans-serif;font-weight:400}
+[lang=en]{font-family:Manrope,sans-serif}
+.nb{white-space:nowrap}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.logo svg{display:block;width:auto}
+.folded{position:relative;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:#F0956A;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dbl{display:inline-block;background:linear-gradient(currentColor,currentColor) left bottom 10px/100% var(--r,4px) no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% var(--r,4px) no-repeat}
+html,body{width:1080px;height:1920px}
+body{background:#F5F7F6;padding:240px 80px 200px;display:flex;flex-direction:column;align-items:stretch}
+.kicker{display:flex;gap:18px;font-size:30px;color:#4E6461}.kicker .folio{color:#0C5E57;font-size:30px}
+h1{margin-top:28px;font:800 84px/1.05 Manrope;letter-spacing:-.025em}
+html[dir=rtl] h1{font:700 68px/1.6 "Noto Kufi Arabic";letter-spacing:0}
+.sub{margin-top:24px;font-size:38px;color:#4E6461;line-height:1.35}
+html[dir=rtl] .sub{font-size:34px;line-height:1.8}
+.phone{margin:56px auto 48px;width:580px;height:760px;border:14px solid #0B2A27;border-radius:64px;overflow:hidden;background:#fff}
+.phone img{width:100%;display:block}
+.pay{margin-top:64px;background:#fff;border:2px solid #D5DEDB;border-radius:28px;padding:56px}
+.ptitle{font-size:36px;font-weight:700;margin-bottom:24px}
+.prow{display:flex;justify-content:space-between;font-size:32px;padding:16px 0;border-bottom:1px solid #E6ECEA}
+.prow .num{font-weight:700}.code{font:700 30px Manrope;letter-spacing:.06em}
+.phero{margin-top:40px;font:800 104px/1 Manrope;color:#0C5E57;padding-bottom:26px;--r:4px}
+.pnote{margin-top:20px;font-size:34px;color:#4E6461}
+.cta{--f:72px;margin-top:auto;background:#0C5E57;color:#fff;border-radius:28px;padding:48px 56px;display:flex;justify-content:space-between;align-items:center}
+html[dir=rtl] .cta{padding-top:96px}
+.pay{margin-bottom:48px}
+.cta b{display:block;font-size:44px;font-weight:800}
+html[dir=rtl] .cta b{font-weight:700;font-size:38px;line-height:1.6}
+.cta span{font-size:30px;color:#DCEFE9}
+.cta .logo svg{height:96px}</style></head>
+<body><div class="kicker"><span class="folio">F·03</span><span>Agency maths</span></div>
+<h1>A dollar ticket, paid in dinars.</h1><p class="sub">Exact to the dinar, at the rate you agreed.</p>
+<div class="phone"><img src="../../../marketing/screenshots/iphone/en/05-customer-paid-in-dinars.png" alt=""></div>
+<div class="cta folded"><div class="flap"></div><div><b>Book a free demo</b><span>WhatsApp · <span class="num">+964 771 771 9191</span></span></div><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 146.25 180" width="146.25" height="180" role="img"><polygon fill="#FFFFFF" points="0,0 30,0 30,120 0,120"/><polygon fill="#FFFFFF" points="0,0 56.25,0 86.25,30 0,30"/><polygon fill="#FFFFFF" points="30,48.75 67.5,48.75 67.5,75 30,75"/><polygon fill="#F0956A" points="56.25,0 56.25,30 86.25,30"/></svg></span></div></body></html>
