@@ -23,7 +23,9 @@ const root = join(import.meta.dirname, '..');
 export const SITE = 'https://folioiraq.com';
 export const APP = 'https://app.folioiraq.com';
 /** The same as the server's defaults and the live settings (PRICE_USD, PRO_PRICE_USD, TRIAL_DAYS). */
-export const PRICES: Record<Plan, number> = { basic: 15, pro: 35 };
+export const PRICES: Record<Plan, number> = { basic: 20, pro: 40 };
+/** A year paid ahead costs this many months. */
+export const YEAR_MONTHS = 10;
 export const TRIAL_DAYS = 14;
 const WHATSAPP = '+964 771 771 9191';
 const WHATSAPP_DIGITS = '9647717719191';
@@ -89,10 +91,11 @@ const TEXT = {
       ['Collect and settle', 'Record what customers pay, pay your suppliers, and close the day with the cash that is really in the drawer.'],
     ],
     pricingH: 'Simple pricing for your agency',
-    pricingP: `Try everything free for ${TRIAL_DAYS} days, no card needed. Then pay monthly by FIB, FastPay, ZainCash, bank transfer or cash. Your data stays yours: export it to Excel any time.`,
+    pricingP: `Try everything free for ${TRIAL_DAYS} days, no card needed. Then pay monthly or yearly by FIB, FastPay, ZainCash, bank transfer or cash. Your data stays yours: export it to Excel any time.`,
     plan: { basic: 'Basic', pro: 'Pro' } as Record<Plan, string>,
     planFor: { basic: 'Everything a travel agency needs day to day.', pro: 'For agencies with an accountant.' } as Record<Plan, string>,
     perMonth: 'a month',
+    perYear: ['or', 'a year: two months free'],
     feature: (f: string) => f,
     pricingNote: 'Prices are per agency, with unlimited staff.',
     demoH: 'See your agency’s profit today.',
@@ -138,20 +141,21 @@ const TEXT = {
       ['دۆلار و دینار لە تەنیشت یەک', 'باڵانسی دۆلار و دینار جیا دەمێننەوە، بەو نرخی ئاڵوگۆڕەی بەڕاستی بەکاری دەهێنیت. کڕیار دەتوانێت بە دینار پارەی حجزێک بدات کە نرخەکەی بە دۆلارە، و هەردووکیان ورد دەمێننەوە.'],
       ['قەرزی هەموو دابینکەرێکت', 'هەر کۆمپانیایەکی فڕۆکە، هۆتێل و ڤیزا باڵانس و کەشف حسابی خۆی هەیە. لە هەر قاسە، حسابی بانکی یان جزدانێکەوە پارەیان بدە و باڵانسەکە لەگەڵیدا دەگۆڕێت.'],
       ['کێ قەرزارتە، بە یەک سەیرکردن', 'باڵانسی هەموو کڕیارێک لە یەک لیستدا، و کەشف حسابێک ئامادە بۆ چاپکردن یان پاشەکەوتکردن وەک PDF بۆ ناردن بە واتسئاپ.'],
-      ['فاتورەی ڕێک بۆ چاپ', 'فاتورە، وەسڵ و کەشف حسابی A4 بە لۆگۆ، ناو و زانیارییەکانی نووسینگەکەت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
+      ['پسووڵەی ڕێک بۆ چاپ', 'پسووڵە، وەسڵ و کەشف حسابی A4 بە لۆگۆ، ناو و زانیارییەکانی نووسینگەکەت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
       ['هەموو گۆڕانکارییەک تۆمار دەکرێت', 'چوونەژوورەوەی جیا بۆ خاوەن، ژمێریار و فرۆشیاران، هەریەکەیان تەنها ئەوە دەبینێت کە ڕۆڵەکەی ڕێگەی پێدەدات، لەگەڵ تۆمارێک لەوەی کێ چی کرد.'],
     ],
     howH: 'سێ هەنگاو لە ڕۆژێکدا',
     steps: [
       ['حجزەکە تۆمار بکە', 'کڕیارەکە، بلیت، ڤیزا یان هۆتێلەکە، ئەوەی دەیدات و ئەوەی بۆت تێدەچێت. خولەکێک لە پێشخان، لەسەر کۆمپیوتەر یان مۆبایل.'],
-      ['فاتورەکە چاپ بکە یان بینێرە', 'فاتورەیەکی A4 بە کوردی، عەرەبی یان ئینگلیزی، هەر کە پاشەکەوتت کرد ئامادەیە.'],
+      ['پسووڵەکە چاپ بکە یان بینێرە', 'پسووڵەیەکی A4 بە کوردی، عەرەبی یان ئینگلیزی، هەر کە پاشەکەوتت کرد ئامادەیە.'],
       ['پارە وەربگرە و حساب پاک بکەرەوە', 'ئەوەی کڕیاران دەیدەن تۆمار بکە، پارەی دابینکەرانت بدە، و ڕۆژەکە بەو پارەیە دابخە کە بەڕاستی لە قاسەکەدایە.'],
     ],
     pricingH: 'نرخی سادە بۆ نووسینگەکەت',
-    pricingP: `${TRIAL_DAYS} ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان مانگانە بە FIB، FastPay، ZainCash، گواستنەوەی بانکی یان کاش پارە بدە. داتاکانت هی خۆتن: هەر کاتێک بتەوێت بیانبە بۆ Excel.`,
+    pricingP: `${TRIAL_DAYS} ڕۆژ هەموو شتێک بەخۆڕایی تاقی بکەرەوە، بێ کارتی بانکی. پاشان مانگانە یان ساڵانە بە FIB، FastPay، ZainCash، گواستنەوەی بانکی یان کاش پارە بدە. داتاکانت هی خۆتن: هەر کاتێک بتەوێت بیانبە بۆ Excel.`,
     plan: { basic: ckb('Basic'), pro: ckb('Pro') } as Record<Plan, string>,
     planFor: { basic: ckb('Everything a travel agency needs day to day.'), pro: ckb('For agencies with an accountant.') } as Record<Plan, string>,
     perMonth: 'لە مانگێکدا',
+    perYear: ['یان', 'لە ساڵێکدا: دوو مانگ خۆڕایی'],
     feature: ckb,
     pricingNote: 'نرخەکان بۆ هەر نووسینگەیەکن، لەگەڵ کارمەندی بێسنوور.',
     demoH: 'هەر ئەمڕۆ قازانجی نووسینگەکەت ببینە.',
@@ -207,10 +211,11 @@ const TEXT = {
       ['اقبض وسدّد', 'سجّل ما يدفعه الزبائن، وادفع للمجهّزين، وأغلق اليوم بالمبلغ الموجود فعلاً في القاصة.'],
     ],
     pricingH: 'أسعار بسيطة لمكتبك',
-    pricingP: `جرّب كل شيء مجاناً لمدة ${TRIAL_DAYS} يوماً، دون الحاجة إلى بطاقة. بعدها ادفع شهرياً عبر FIB أو FastPay أو ZainCash أو بتحويل مصرفي أو نقداً. بياناتك ملكك: صدّرها إلى Excel متى شئت.`,
+    pricingP: `جرّب كل شيء مجاناً لمدة ${TRIAL_DAYS} يوماً، دون الحاجة إلى بطاقة. بعدها ادفع شهرياً أو سنوياً عبر FIB أو FastPay أو ZainCash أو بتحويل مصرفي أو نقداً. بياناتك ملكك: صدّرها إلى Excel متى شئت.`,
     plan: { basic: ar('Basic'), pro: ar('Pro') } as Record<Plan, string>,
     planFor: { basic: ar('Everything a travel agency needs day to day.'), pro: ar('For agencies with an accountant.') } as Record<Plan, string>,
     perMonth: 'شهرياً',
+    perYear: ['أو', 'سنوياً: شهران مجاناً'],
     feature: ar,
     pricingNote: 'الأسعار لكل مكتب، مع عدد غير محدود من الموظفين.',
     demoH: 'اعرف ربح مكتبك اليوم.',
@@ -296,6 +301,7 @@ function homePage(lang: Lang): string {
     return `<article class="plan${featured ? ' featured' : ''}">
 ${featured ? '<div class="fold small" aria-hidden="true"></div>\n' : ''}<h3>${esc(L.plan[p])}</h3>
 <p class="price">${ltr(`$${PRICES[p]}`)} <span>${esc(L.perMonth)}</span></p>
+<p class="year">${esc(L.perYear[0])} ${ltr(`$${PRICES[p] * YEAR_MONTHS}`)} ${esc(L.perYear[1])}</p>
 <p class="for">${esc(L.planFor[p])}</p>
 <ul>${PLAN_FEATURES[p].map((f) => `<li>${CHECK}<span>${esc(L.feature(f))}</span></li>`).join('')}</ul>
 <a class="btn ${featured ? 'solid' : 'outline'}" href="${signup}">${esc(L.start)}</a>
@@ -518,6 +524,7 @@ html[dir=ltr] .other{text-align:left}html[dir=rtl] .other{text-align:right}
 .plan.featured h3{color:var(--teal)}
 .price{margin:0;font-size:44px;line-height:1.1;font-weight:800}
 .price span{font-size:16px;font-weight:600;color:var(--muted)}
+.year{margin:4px 0 0;font-size:14px;color:var(--muted)}
 .for{margin:0;font-size:16px;color:var(--muted)}
 .plan ul{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
 .plan li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><title>Folio</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,"Noto Kufi Arabic",sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+html[dir=rtl] body{font-family:"Noto Kufi Arabic",Manrope,sans-serif;font-weight:400}
+[lang=en]{font-family:Manrope,sans-serif}
+.nb{white-space:nowrap}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.logo svg{display:block;width:auto}
+.folded{position:relative;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:#F0956A;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dbl{display:inline-block;background:linear-gradient(currentColor,currentColor) left bottom 10px/100% var(--r,4px) no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% var(--r,4px) no-repeat}
+html,body{width:210mm;height:297mm}
+@page{size:A4;margin:0}
+body{width:210mm;height:297mm;padding:14mm 16mm 12mm;display:flex;flex-direction:column;font-size:9.5pt;line-height:1.45;background:#fff}
+html[dir=rtl] body{font-size:8.6pt;line-height:1.7}
+html[dir=rtl] .grid{margin-top:6mm;gap:4mm}
+html[dir=rtl] .q{padding:4mm 4.5mm}
+html[dir=rtl] .mid,html[dir=rtl] .plans{margin-top:5.5mm}
+html[dir=rtl] .made li{padding:.9mm 0}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:.5pt solid #D5DEDB;padding-bottom:5mm}
+.top .logo svg{height:13mm}
+.top .d{text-align:end;color:#4E6461;font-size:8.5pt}
+.top .d b{display:block;color:#0B2A27;font-size:9pt}
+h1{margin-top:8mm;font:800 25pt/1.12 Manrope;letter-spacing:-.02em;max-width:150mm}
+html[dir=rtl] h1{font:700 19pt/1.55 "Noto Kufi Arabic";letter-spacing:0;margin-top:6mm}
+.lead{margin-top:4mm;font-size:11pt;color:#4E6461;max-width:160mm}
+html[dir=rtl] .lead{font-size:10pt}
+.grid{margin-top:8mm;display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.q{border:.75pt solid #D5DEDB;border-radius:4mm;padding:5mm}
+.q h2{font-size:12.5pt;font-weight:800;color:#0C5E57;margin-bottom:1.5mm}
+html[dir=rtl] .q h2{font-weight:700;font-size:11.5pt}
+.mid{margin-top:7mm;display:grid;grid-template-columns:1.25fr 1fr;gap:6mm;align-items:stretch}
+.today{--f:8mm;border:.75pt solid #D5DEDB;border-radius:4mm;padding:5mm}
+.today .flap{top:-.75pt;right:-.75pt}
+.th{display:flex;justify-content:space-between;align-items:center;margin-bottom:3mm;padding-right:9mm}
+.th b{font-size:11pt}.chip{background:#DCEFE9;color:#0C5E57;border-radius:99px;padding:.6mm 3mm;font-size:8pt;font-weight:700}
+.th span{color:#4E6461;font-size:8.5pt}
+table{width:100%;border-collapse:collapse;font-size:8.5pt}
+th{text-align:start;color:#4E6461;font-weight:600;font-size:7.5pt;padding:1.5mm 0;border-bottom:.5pt solid #D5DEDB}
+td{padding:2mm 0;border-bottom:.5pt solid #E6ECEA}
+td.n,th.n{text-align:end}
+td.p{color:#0C5E57;font-weight:700}
+.code{font:700 8pt Manrope;letter-spacing:.06em}
+.known{display:flex;justify-content:space-between;align-items:baseline;margin-top:3mm}
+.known span{color:#4E6461}
+.known .num{font:800 12pt Manrope;color:#0C5E57;padding-bottom:2.6mm;--r:.7pt}
+.made{background:#F5F7F6;border-radius:4mm;padding:5mm}
+.made h3{font-size:11pt;font-weight:800;margin-bottom:2mm}
+html[dir=rtl] .made h3{font-weight:700}
+.made li{list-style:none;padding:1.3mm 0;border-bottom:.5pt solid #D5DEDB;display:flex;gap:2.5mm;align-items:center}
+.made li::before{content:"";flex:none;width:2mm;height:2mm;background:#0C5E57;clip-path:polygon(0 0,0 100%,100% 100%)}
+.plans{margin-top:7mm;display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:5mm;align-items:stretch}
+.plan{border:.75pt solid #D5DEDB;border-radius:4mm;padding:4.5mm 5mm}
+.plan b{font-size:11pt}
+.plan .price{font:800 22pt/1.1 Manrope;color:#0C5E57;margin-top:1mm}
+.plan .price small{font:500 8.5pt "Noto Kufi Arabic",Manrope;color:#4E6461;margin-inline-start:1.5mm}
+.plan p{color:#4E6461;margin-top:1mm;font-size:8.5pt}
+.cta{background:#0C5E57;color:#fff;border-radius:4mm;padding:4.5mm 5mm;display:flex;gap:4mm;align-items:center}
+.cta .qr{flex:none;width:22mm;height:22mm;background:#fff;border-radius:2mm;padding:2mm}
+.cta .qr svg{width:100%;height:100%;display:block}
+.cta b{font-size:10.5pt;line-height:1.3;display:block}
+html[dir=rtl] .cta b{font-size:9.5pt;line-height:1.7}
+.cta span{display:block;color:#DCEFE9;font-size:8pt;margin-top:1mm}
+.cta .num{font-weight:700;color:#fff;font-size:10pt}
+.note{margin-top:3mm;color:#4E6461;font-size:8.5pt;text-align:center}
+.foot{margin-top:auto;padding-top:4mm;border-top:.5pt solid #D5DEDB;display:flex;justify-content:space-between;color:#4E6461;font-size:8pt;gap:4mm}
+.foot [lang=ckb],.foot [lang=ar]{font-family:"Noto Kufi Arabic"}</style></head>
+<body><div class="top"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 431.15 180" width="431.15" height="180" role="img"><polygon fill="#0C5E57" points="0,0 30,0 30,120 0,120"/><polygon fill="#0C5E57" points="0,0 56.25,0 86.25,30 0,30"/><polygon fill="#0C5E57" points="30,48.75 67.5,48.75 67.5,75 30,75"/><polygon fill="#F0956A" points="56.25,0 56.25,30 86.25,30"/><path fill="#0B2A27" d="M128.33 118.08V49.22Q128.33 46.59 128.46 43.26Q128.59 39.94 129.51 36.54Q130.44 33.15 132.94 30.4Q136.14 26.82 139.88 25.5Q143.63 24.19 147.15 24.1Q150.67 24 153.16 24H161.74V38.08H153.8Q149.71 38.08 147.72 40.16Q145.74 42.24 145.74 45.12V118.08ZM117.45 62.4V48.96H161.74V62.4ZM195.4 120Q184.97 120 177.1 115.33Q169.23 110.66 164.84 102.43Q160.46 94.21 160.46 83.52Q160.46 72.7 164.94 64.48Q169.42 56.26 177.29 51.65Q185.16 47.04 195.4 47.04Q205.83 47.04 213.74 51.71Q221.64 56.38 226.06 64.61Q230.47 72.83 230.47 83.52Q230.47 94.27 226.03 102.5Q221.58 110.72 213.67 115.36Q205.77 120 195.4 120ZM195.4 103.74Q203.79 103.74 207.91 98.08Q212.04 92.42 212.04 83.52Q212.04 74.3 207.85 68.8Q203.66 63.3 195.4 63.3Q189.71 63.3 186.06 65.86Q182.41 68.42 180.65 72.96Q178.89 77.5 178.89 83.52Q178.89 92.8 183.08 98.27Q187.27 103.74 195.4 103.74ZM240.71 118.08V24H258.12V118.08ZM273.48 39.36V24H290.89V39.36ZM273.48 118.08V48.96H290.89V118.08ZM336.07 120Q325.64 120 317.77 115.33Q309.9 110.66 305.51 102.43Q301.13 94.21 301.13 83.52Q301.13 72.7 305.61 64.48Q310.09 56.26 317.96 51.65Q325.83 47.04 336.07 47.04Q346.51 47.04 354.41 51.71Q362.31 56.38 366.73 64.61Q371.15 72.83 371.15 83.52Q371.15 94.27 366.7 102.5Q362.25 110.72 354.35 115.36Q346.44 120 336.07 120ZM336.07 103.74Q344.46 103.74 348.59 98.08Q352.71 92.42 352.71 83.52Q352.71 74.3 348.52 68.8Q344.33 63.3 336.07 63.3Q330.38 63.3 326.73 65.86Q323.08 68.42 321.32 72.96Q319.56 77.5 319.56 83.52Q319.56 92.8 323.75 98.27Q327.95 103.74 336.07 103.74Z"/></svg></span><div class="d"><b>The account book for travel agencies in Kurdistan and Iraq</b><span class="num">folioiraq.com</span></div></div>
+<h1>Know where your agency stands — today, in dollars and dinars.</h1><p class="lead">Folio is the account book built for travel agencies in Kurdistan and Iraq. Record a booking once, and Folio keeps the profit, the debts and the cash.</p>
+<div class="grid"><div class="q"><h2>Did I make money?</h2><p>Each booking holds what the customer pays and what it costs you. Profit appears as you type: per booking, per day, per month.</p></div><div class="q"><h2>Who owes me?</h2><p>Every customer’s balance in dollars and dinars, with a statement ready to send on WhatsApp.</p></div><div class="q"><h2>Who do I owe?</h2><p>Each airline, hotel and visa supplier has its own balance and statement.</p></div><div class="q"><h2>How much cash do I have?</h2><p>Cash boxes, bank accounts and FIB, FastPay and ZainCash wallets, with a daily closing.</p></div></div>
+<div class="mid"><div class="today folded"><div class="flap"></div>
+<div class="th"><div><b>Today</b> <span>Two bookings, both paid</span></div><span class="chip">Paid</span></div>
+<table><thead><tr><th>Booking</th><th class="n">Price</th><th class="n">Cost</th><th class="n">Profit</th></tr></thead><tbody><tr><td>Ticket · <bdi dir="ltr" class="code">EBL → IST</bdi></td><td class="n"><span class="num">$412.00</span></td><td class="n"><span class="num">$368.00</span></td><td class="n p"><span class="num">+$44.00</span></td></tr>
+<tr><td>Visa · Turkey</td><td class="n"><span class="num">150,000 IQD</span></td><td class="n"><span class="num">125,000 IQD</span></td><td class="n p"><span class="num">+25,000 IQD</span></td></tr></tbody></table>
+<div class="known"><span>Profit, known at once</span><span class="num dbl">+$44.00 · +25,000 IQD</span></div></div>
+<div class="made"><h3>Made for here</h3><ul><li>Kurdish, Arabic and English</li><li>Dollars and dinars kept apart</li><li>FIB, FastPay, ZainCash, bank, cash</li><li>Owner, accountant and agent sign-ins</li><li>Invoices with your own logo</li><li>Export to Excel any time</li></ul></div></div>
+<div class="plans"><div class="plan"><b>Basic</b><div class="price">$20<small>a month</small></div><p>Everything a travel agency needs day to day.</p></div><div class="plan"><b>Pro</b><div class="price">$40<small>a month</small></div><p>For agencies with an accountant: detailed P&L, journal, trial balance.</p></div>
+<div class="cta"><div class="qr"><svg role="img" aria-label="WhatsApp +964 771 771 9191" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path stroke="#0B2A27" d="M0 0.5h7m1 0h2m2 0h4m2 0h7M0 1.5h1m5 0h1m1 0h2m1 0h1m1 0h3m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m6 0h1m2 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m2 0h2m1 0h2m2 0h1m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m3 0h1m2 0h2m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m5 0h1m2 0h1m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 7.5h1m3 0h4M0 8.5h1m2 0h6m2 0h2m2 0h1m1 0h1m2 0h1m1 0h3M1 9.5h2m1 0h2m2 0h1m2 0h1m1 0h1m1 0h2m2 0h5M2 10.5h1m1 0h3m2 0h1m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1M2 11.5h2m1 0h1m3 0h4m3 0h1m1 0h2m1 0h4M1 12.5h2m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m1 0h2m5 0h1M0 13.5h6m3 0h1m2 0h1m7 0h1m2 0h1M0 14.5h2m1 0h2m1 0h1m2 0h1m3 0h3m1 0h1m2 0h5M0 15.5h1m1 0h4m3 0h2m1 0h1m1 0h2m3 0h1m1 0h2m1 0h1M0 16.5h1m2 0h1m2 0h3m1 0h3m3 0h5m1 0h2M8 17.5h2m1 0h1m4 0h1m3 0h1m1 0h2M0 18.5h7m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1M0 19.5h1m5 0h1m1 0h4m1 0h2m1 0h1m3 0h1M0 20.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h6m2 0h1M0 21.5h1m1 0h3m1 0h1m1 0h1m3 0h7m5 0h1M0 22.5h1m1 0h3m1 0h1m4 0h1m1 0h1m3 0h1m2 0h5M0 23.5h1m5 0h1m2 0h5m5 0h2m1 0h3M0 24.5h7m1 0h2m1 0h3m2 0h1m1 0h1m2 0h1m2 0h1"/></svg>
+
+</div><div><b>Book a free 20-minute demo at your agency</b><span>Scan to message us on WhatsApp</span><span class="num">+964 771 771 9191</span></div></div></div>
+<p class="note">14 days free · no card · unlimited staff · per agency</p>
+<div class="foot"><span lang="en" dir="ltr">Every ticket, every dinar, in balance.</span><span lang="ckb" dir="rtl">هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.</span><span lang="ar" dir="rtl">كل تذكرة، كل دينار، في مكانه.</span></div></body></html>

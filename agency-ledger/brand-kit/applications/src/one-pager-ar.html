@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>Folio</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,"Noto Kufi Arabic",sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+html[dir=rtl] body{font-family:"Noto Kufi Arabic",Manrope,sans-serif;font-weight:400}
+[lang=en]{font-family:Manrope,sans-serif}
+.nb{white-space:nowrap}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.logo svg{display:block;width:auto}
+.folded{position:relative;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:#F0956A;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dbl{display:inline-block;background:linear-gradient(currentColor,currentColor) left bottom 10px/100% var(--r,4px) no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% var(--r,4px) no-repeat}
+html,body{width:210mm;height:297mm}
+@page{size:A4;margin:0}
+body{width:210mm;height:297mm;padding:14mm 16mm 12mm;display:flex;flex-direction:column;font-size:9.5pt;line-height:1.45;background:#fff}
+html[dir=rtl] body{font-size:8.6pt;line-height:1.7}
+html[dir=rtl] .grid{margin-top:6mm;gap:4mm}
+html[dir=rtl] .q{padding:4mm 4.5mm}
+html[dir=rtl] .mid,html[dir=rtl] .plans{margin-top:5.5mm}
+html[dir=rtl] .made li{padding:.9mm 0}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:.5pt solid #D5DEDB;padding-bottom:5mm}
+.top .logo svg{height:13mm}
+.top .d{text-align:end;color:#4E6461;font-size:8.5pt}
+.top .d b{display:block;color:#0B2A27;font-size:9pt}
+h1{margin-top:8mm;font:800 25pt/1.12 Manrope;letter-spacing:-.02em;max-width:150mm}
+html[dir=rtl] h1{font:700 19pt/1.55 "Noto Kufi Arabic";letter-spacing:0;margin-top:6mm}
+.lead{margin-top:4mm;font-size:11pt;color:#4E6461;max-width:160mm}
+html[dir=rtl] .lead{font-size:10pt}
+.grid{margin-top:8mm;display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.q{border:.75pt solid #D5DEDB;border-radius:4mm;padding:5mm}
+.q h2{font-size:12.5pt;font-weight:800;color:#0C5E57;margin-bottom:1.5mm}
+html[dir=rtl] .q h2{font-weight:700;font-size:11.5pt}
+.mid{margin-top:7mm;display:grid;grid-template-columns:1.25fr 1fr;gap:6mm;align-items:stretch}
+.today{--f:8mm;border:.75pt solid #D5DEDB;border-radius:4mm;padding:5mm}
+.today .flap{top:-.75pt;right:-.75pt}
+.th{display:flex;justify-content:space-between;align-items:center;margin-bottom:3mm;padding-right:9mm}
+.th b{font-size:11pt}.chip{background:#DCEFE9;color:#0C5E57;border-radius:99px;padding:.6mm 3mm;font-size:8pt;font-weight:700}
+.th span{color:#4E6461;font-size:8.5pt}
+table{width:100%;border-collapse:collapse;font-size:8.5pt}
+th{text-align:start;color:#4E6461;font-weight:600;font-size:7.5pt;padding:1.5mm 0;border-bottom:.5pt solid #D5DEDB}
+td{padding:2mm 0;border-bottom:.5pt solid #E6ECEA}
+td.n,th.n{text-align:end}
+td.p{color:#0C5E57;font-weight:700}
+.code{font:700 8pt Manrope;letter-spacing:.06em}
+.known{display:flex;justify-content:space-between;align-items:baseline;margin-top:3mm}
+.known span{color:#4E6461}
+.known .num{font:800 12pt Manrope;color:#0C5E57;padding-bottom:2.6mm;--r:.7pt}
+.made{background:#F5F7F6;border-radius:4mm;padding:5mm}
+.made h3{font-size:11pt;font-weight:800;margin-bottom:2mm}
+html[dir=rtl] .made h3{font-weight:700}
+.made li{list-style:none;padding:1.3mm 0;border-bottom:.5pt solid #D5DEDB;display:flex;gap:2.5mm;align-items:center}
+.made li::before{content:"";flex:none;width:2mm;height:2mm;background:#0C5E57;clip-path:polygon(0 0,0 100%,100% 100%)}
+.plans{margin-top:7mm;display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:5mm;align-items:stretch}
+.plan{border:.75pt solid #D5DEDB;border-radius:4mm;padding:4.5mm 5mm}
+.plan b{font-size:11pt}
+.plan .price{font:800 22pt/1.1 Manrope;color:#0C5E57;margin-top:1mm}
+.plan .price small{font:500 8.5pt "Noto Kufi Arabic",Manrope;color:#4E6461;margin-inline-start:1.5mm}
+.plan p{color:#4E6461;margin-top:1mm;font-size:8.5pt}
+.cta{background:#0C5E57;color:#fff;border-radius:4mm;padding:4.5mm 5mm;display:flex;gap:4mm;align-items:center}
+.cta .qr{flex:none;width:22mm;height:22mm;background:#fff;border-radius:2mm;padding:2mm}
+.cta .qr svg{width:100%;height:100%;display:block}
+.cta b{font-size:10.5pt;line-height:1.3;display:block}
+html[dir=rtl] .cta b{font-size:9.5pt;line-height:1.7}
+.cta span{display:block;color:#DCEFE9;font-size:8pt;margin-top:1mm}
+.cta .num{font-weight:700;color:#fff;font-size:10pt}
+.note{margin-top:3mm;color:#4E6461;font-size:8.5pt;text-align:center}
+.foot{margin-top:auto;padding-top:4mm;border-top:.5pt solid #D5DEDB;display:flex;justify-content:space-between;color:#4E6461;font-size:8pt;gap:4mm}
+.foot [lang=ckb],.foot [lang=ar]{font-family:"Noto Kufi Arabic"}</style></head>
+<body><div class="top"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 461.71 205.92" width="461.71" height="205.92" role="img"><path fill="#0B2A27" d="M65.02 107.04Q65.56 107.04 65.56 107.47V119.46Q65.56 120 65.02 120H45.47Q44.93 120 44.93 119.46V107.47Q44.93 107.04 45.47 107.04ZM23 145.92Q15.66 145.92 10.31 144.79Q4.97 143.65 0 140.74L6.26 128.96Q10.69 131.23 14.58 132.15Q18.47 133.07 22.68 133.07Q28.84 133.07 32.13 129.72Q35.42 126.37 35.42 120.54V120H24.73Q13.18 120 6.97 113.47Q0.76 106.93 0.76 94.84Q0.76 85.66 5.24 79.34Q9.72 73.02 17.5 69.78Q25.27 66.54 35.1 66.54H51.52V120.32Q51.52 132.64 44.06 139.28Q36.61 145.92 23 145.92ZM35.42 107.04V79.5H31.97Q25.06 79.5 21.17 83.39Q17.28 87.28 17.28 94.4Q17.28 100.88 19.93 103.96Q22.57 107.04 27.97 107.04ZM76.79 144.19Q73.44 144.19 71.5 142.09Q69.55 139.98 69.55 136.42Q69.55 132.85 71.5 130.75Q73.44 128.64 76.79 128.64Q80.14 128.64 82.03 130.69Q83.92 132.74 83.92 136.42Q83.92 140.09 81.97 142.14Q80.03 144.19 76.79 144.19ZM95.15 144.19Q91.8 144.19 89.86 142.09Q87.91 139.98 87.91 136.42Q87.91 132.85 89.86 130.75Q91.8 128.64 95.15 128.64Q98.5 128.64 100.39 130.75Q102.28 132.85 102.28 136.42Q102.28 139.98 100.33 142.09Q98.39 144.19 95.15 144.19ZM63.94 120Q63.4 120 63.4 119.46V107.47Q63.4 107.07 63.91 107.07H80.68V66.54H96.77V107.04H112.97Q113.51 107.04 113.51 107.47V119.46Q113.51 120 112.97 120ZM111.89 120Q111.35 120 111.35 119.46V107.47Q111.35 107.04 111.89 107.04H125.39V37.92H141.48V120ZM224.32 107.04Q224.86 107.04 224.86 107.47V119.46Q224.86 120 224.32 120H204.77Q204.23 120 204.23 119.46V107.47Q204.23 107.04 204.77 107.04ZM182.3 145.92Q174.96 145.92 169.61 144.79Q164.27 143.65 159.3 140.74L165.56 128.96Q169.99 131.23 173.88 132.15Q177.77 133.07 181.98 133.07Q188.14 133.07 191.43 129.72Q194.72 126.37 194.72 120.54V120H184.03Q172.48 120 166.27 113.47Q160.06 106.93 160.06 94.84Q160.06 85.66 164.54 79.34Q169.02 73.02 176.8 69.78Q184.57 66.54 194.4 66.54H210.82V120.32Q210.82 132.64 203.36 139.28Q195.91 145.92 182.3 145.92ZM194.72 107.04V79.5H191.27Q184.36 79.5 180.47 83.39Q176.58 87.28 176.58 94.4Q176.58 100.88 179.23 103.96Q181.87 107.04 187.27 107.04ZM255.64 56.17Q252.29 56.17 250.34 54.07Q248.4 51.96 248.4 48.4Q248.4 44.72 250.29 42.67Q252.18 40.62 255.64 40.62Q258.98 40.62 260.87 42.67Q262.76 44.72 262.76 48.4Q262.76 51.96 260.82 54.07Q258.88 56.17 255.64 56.17ZM223.24 120Q222.7 120 222.7 119.46V107.47Q222.7 107.04 223.24 107.04H238.68Q236.95 104.99 235.82 102.72Q234.68 100.45 234.09 97.97Q233.5 95.48 233.5 92.78Q233.5 84.68 237.22 78.8Q240.95 72.91 248.02 69.73Q255.1 66.54 265.03 66.54H284.26V120ZM265.14 107.04H268.16V79.5H265.36Q260.5 79.5 257.04 81.12Q253.58 82.74 251.8 85.87Q250.02 89 250.02 93.65Q250.02 97.86 251.75 100.88Q253.48 103.91 256.88 105.47Q260.28 107.04 265.14 107.04Z"/><polygon fill="#0C5E57" points="315.46,0 345.46,0 345.46,120 315.46,120"/><polygon fill="#0C5E57" points="315.46,0 371.71,0 401.71,30 315.46,30"/><polygon fill="#0C5E57" points="345.46,48.75 382.96,48.75 382.96,75 345.46,75"/><polygon fill="#F0956A" points="371.71,0 371.71,30 401.71,30"/></svg></span><div class="d"><b>دفتر الحسابات لمكاتب السفر والسياحة في العراق</b><span class="num">folioiraq.com</span></div></div>
+<h1>اعرف أين يقف مكتبك — اليوم، بالدولار والدينار.</h1><p class="lead">فوليو دفتر حسابات مصمَّم لمكاتب السفر والسياحة في العراق. سجّل الحجز مرة واحدة، ويتولّى فوليو الربح والديون والنقد.</p>
+<div class="grid"><div class="q"><h2>هل ربحت؟</h2><p>كل حجز يتضمّن ما يدفعه الزبون وكلفته عليك، فيظهر ربحه قبل أن يغادر الزبون المكتب.</p></div><div class="q"><h2>من عليه لي؟</h2><p>رصيد كل زبون بالدولار والدينار في قائمة واحدة، وكشف حساب جاهز للإرسال عبر الواتساب.</p></div><div class="q"><h2>ما الذي عليّ؟</h2><p>لكل شركة طيران وفندق ومكتب فيز رصيد وكشف حساب خاص به.</p></div><div class="q"><h2>كم في القاصة؟</h2><p>القاصات والحسابات المصرفية ومحافظ FIB وFastPay وZainCash، مع إغلاق يومي.</p></div></div>
+<div class="mid"><div class="today folded"><div class="flap"></div>
+<div class="th"><div><b>اليوم</b> <span>حجزان، وكلاهما مدفوع</span></div><span class="chip">مدفوع</span></div>
+<table><thead><tr><th>الحجز</th><th class="n">السعر</th><th class="n">الكلفة</th><th class="n">الربح</th></tr></thead><tbody><tr><td>تذكرة · <bdi dir="ltr" class="code">EBL → IST</bdi></td><td class="n"><span class="num">$412.00</span></td><td class="n"><span class="num">$368.00</span></td><td class="n p"><span class="num">+$44.00</span></td></tr>
+<tr><td>فيزا · تركيا</td><td class="n"><span class="num">150,000 IQD</span></td><td class="n"><span class="num">125,000 IQD</span></td><td class="n p"><span class="num">+25,000 IQD</span></td></tr></tbody></table>
+<div class="known"><span>الربح يظهر فوراً</span><span class="num dbl">+$44.00 · +25,000 IQD</span></div></div>
+<div class="made"><h3>مصمَّم لهنا</h3><ul><li>العربية والكوردية والإنجليزية</li><li>الدولار والدينار منفصلان</li><li>FIB وFastPay وZainCash والمصرف والنقد</li><li>دخول منفصل للمالك والمحاسب والموظف</li><li>فواتير بشعار مكتبك</li><li>صدّر إلى Excel متى شئت</li></ul></div></div>
+<div class="plans"><div class="plan"><b>الأساسية</b><div class="price">$20<small>شهرياً</small></div><p>كل ما يحتاجه مكتب السفر في عمله اليومي.</p></div><div class="plan"><b>الاحترافية</b><div class="price">$40<small>شهرياً</small></div><p>للمكاتب التي لديها محاسب.</p></div>
+<div class="cta"><div class="qr"><svg role="img" aria-label="WhatsApp +964 771 771 9191" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path stroke="#0B2A27" d="M0 0.5h7m1 0h2m2 0h4m2 0h7M0 1.5h1m5 0h1m1 0h2m1 0h1m1 0h3m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m6 0h1m2 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m2 0h2m1 0h2m2 0h1m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m3 0h1m2 0h2m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m5 0h1m2 0h1m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 7.5h1m3 0h4M0 8.5h1m2 0h6m2 0h2m2 0h1m1 0h1m2 0h1m1 0h3M1 9.5h2m1 0h2m2 0h1m2 0h1m1 0h1m1 0h2m2 0h5M2 10.5h1m1 0h3m2 0h1m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1M2 11.5h2m1 0h1m3 0h4m3 0h1m1 0h2m1 0h4M1 12.5h2m1 0h1m1 0h1m2 0h1m3 0h1m1 0h1m1 0h2m5 0h1M0 13.5h6m3 0h1m2 0h1m7 0h1m2 0h1M0 14.5h2m1 0h2m1 0h1m2 0h1m3 0h3m1 0h1m2 0h5M0 15.5h1m1 0h4m3 0h2m1 0h1m1 0h2m3 0h1m1 0h2m1 0h1M0 16.5h1m2 0h1m2 0h3m1 0h3m3 0h5m1 0h2M8 17.5h2m1 0h1m4 0h1m3 0h1m1 0h2M0 18.5h7m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1M0 19.5h1m5 0h1m1 0h4m1 0h2m1 0h1m3 0h1M0 20.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h6m2 0h1M0 21.5h1m1 0h3m1 0h1m1 0h1m3 0h7m5 0h1M0 22.5h1m1 0h3m1 0h1m4 0h1m1 0h1m3 0h1m2 0h5M0 23.5h1m5 0h1m2 0h5m5 0h2m1 0h3M0 24.5h7m1 0h2m1 0h3m2 0h1m1 0h1m2 0h1m2 0h1"/></svg>
+
+</div><div><b>عرض مجاني لمدة 20 دقيقة في مكتبك</b><span>امسح الرمز لمراسلتنا على الواتساب</span><span class="num">+964 771 771 9191</span></div></div></div>
+<p class="note">14 يوماً مجاناً · بلا بطاقة · موظفون بلا حدود</p>
+<div class="foot"><span lang="en" dir="ltr">Every ticket, every dinar, in balance.</span><span lang="ckb" dir="rtl">هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.</span><span lang="ar" dir="rtl">كل تذكرة، كل دينار، في مكانه.</span></div></body></html>

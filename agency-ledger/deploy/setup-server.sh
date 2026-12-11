@@ -78,8 +78,8 @@ COOKIE_SECURE=true
 
 # What agencies see
 APP_NAME=Folio
-PRICE_USD=15
-PRO_PRICE_USD=35
+PRICE_USD=20
+PRO_PRICE_USD=40
 TRIAL_DAYS=14
 ALLOW_SIGNUP=true
 # PAYMENT_INSTRUCTIONS='Pay by FIB to 0750 000 0000 (your name), then send us the reference on WhatsApp.\nWe extend your subscription the same day.'

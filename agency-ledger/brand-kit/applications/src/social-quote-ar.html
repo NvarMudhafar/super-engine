@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>Folio</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,"Noto Kufi Arabic",sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+html[dir=rtl] body{font-family:"Noto Kufi Arabic",Manrope,sans-serif;font-weight:400}
+[lang=en]{font-family:Manrope,sans-serif}
+.nb{white-space:nowrap}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.logo svg{display:block;width:auto}
+.folded{position:relative;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:#F0956A;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dbl{display:inline-block;background:linear-gradient(currentColor,currentColor) left bottom 10px/100% var(--r,4px) no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% var(--r,4px) no-repeat}
+html,body{width:1080px;height:1080px}
+body{background:#0B2A27}
+.page{--f:72px;width:1080px;height:1080px;background-color:#0C5E57;background-image:
+  linear-gradient(#127065,#127065),linear-gradient(#127065,#127065),
+  repeating-linear-gradient(180deg,transparent 0 39px,#0A4A45 39px 40px);
+  background-size:1.5px 100%,1.5px 100%,100% 100%;background-repeat:no-repeat,no-repeat,repeat;
+  background-position:right 120px top 0,right 126px top 0,0 0;;color:#fff;padding:120px 176px 96px 96px;display:flex;flex-direction:column}
+.big{font:800 92px/1.08 Manrope;letter-spacing:-.025em;margin-top:auto}
+html[dir=rtl] .big{font:700 76px/1.75 "Noto Kufi Arabic";letter-spacing:0}
+.sub{margin-top:48px;font-size:40px;line-height:1.35;color:#DCEFE9;max-width:760px}
+html[dir=rtl] .sub{font-size:36px;line-height:1.9}
+footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center;color:#DCEFE9;font-size:24px}
+footer .logo svg{height:72px}
+.folio{color:#DCEFE9;font-size:26px}</style></head>
+<body><div class="page folded"><div class="flap"></div>
+<div><span class="folio">F·02</span></div>
+<p class="big">الدولار دولار. والدينار دينار.</p>
+<p class="sub">جمعهما معاً ليس مجموعاً. إنه تخمين.</p>
+<footer><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 146.25 180" width="146.25" height="180" role="img"><polygon fill="#FFFFFF" points="0,0 30,0 30,120 0,120"/><polygon fill="#FFFFFF" points="0,0 56.25,0 86.25,30 0,30"/><polygon fill="#FFFFFF" points="30,48.75 67.5,48.75 67.5,75 30,75"/><polygon fill="#F0956A" points="56.25,0 56.25,30 86.25,30"/></svg></span><span>من بيان فوليو</span></footer>
+</div></body></html>

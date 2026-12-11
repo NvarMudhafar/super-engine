@@ -2,7 +2,9 @@
 
 Folio (فۆلیۆ · فوليو) is the account book built for Iraqi travel agencies. This kit holds everything needed to apply the brand: logos, app icons, fonts, colour and type tokens, and the rules below.
 
-Full brand book with live examples: https://claude.ai/artifact/2ec2mmFrb5hn68NpqjcPS8
+- **Brand book** (strategy, story, messaging, voice, identity, applications, launch, measurement): https://claude.ai/artifact/1CjVNw6PxjQ6gFzec8TtqV · source `brand-book.html`
+- **Design system** with live components: https://claude.ai/artifact/2ec2mmFrb5hn68NpqjcPS8
+- **Brand platform** in text, chapter by chapter: [`platform/`](platform/README.md)
 
 ## Contents
 
@@ -14,11 +16,16 @@ Full brand book with live examples: https://claude.ai/artifact/2ec2mmFrb5hn68Npq
 | `fonts/` | Manrope and Noto Kufi Arabic (variable TTF, OFL licence) |
 | `tokens/tokens.css` | 85 CSS variables (`--folio-*`), light by default, dark under `[data-theme="dark"]` or `.dark` |
 | `tokens/tokens.json` | The same tokens as data, with a usage note on each |
+| `platform/` | The brand platform: 12 chapters, F·01 strategy to F·12 measurement |
+| `icons/` | 16 service and money icons, 24-px grid, 1.75-px stroke, `currentColor` |
+| `patterns/` | Ledger ruling and fold tessellation, light and dark |
+| `applications/` | Social posts, story, Facebook cover, partner badge (EN · CKB · AR), A4 one-pager, business card, email signature, WhatsApp QR. Re-render with `node brand-kit/applications/render.cjs` |
+| `brand-book.html` | The brand book page, published as the artifact above; open it next to these folders |
 
 ## Name
 
 - Write **Folio** in English, **فۆلیۆ** in Sorani, **فوليو** in Arabic. The lowercase `folio` appears only inside the logo; never type the logo.
-- Tagline: *Every ticket, every dinar, in balance.* · *هەموو بلیتێک، هەموو دینارێک، ڕێک.* · *كل تذكرة، كل دينار، في مكانه.*
+- Tagline: *Every ticket, every dinar, in balance.* · *هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.* · *كل تذكرة، كل دينار، في مكانه.*
 - Descriptor: *Accounting for travel agencies* · *ژمێریاری بۆ نووسینگەکانی گەشت و گوزار* · *محاسبة لشركات السفر والسياحة*
 
 ## Logo
@@ -87,9 +94,13 @@ Dark theme values are in `tokens.css`. Printed documents always use the light va
 5. Primary colour: swap the current accent for Folio Teal `#0C5E57`. Use the money-state colours above for balances and chips.
 6. Fonts: Manrope + Noto Kufi Arabic.
 7. Header logo: `logo/svg/folio-horizontal-positive.svg` (English) or `folio-bilingual-positive.svg` / `folio-sorani-first-positive.svg` (Sorani). Use the `reverse` files on teal.
-8. Invoices and statements belong to the agency: the agency's own name and logo lead. Folio supplies the layout and the folded corner, plus a small footer credit ("Made with Folio" · "بە فۆلیۆ دروستکراوە"). Never show net price or profit on them.
+8. Invoices and statements belong to the agency: the agency's own name and logo lead. Folio supplies the layout and the folded corner, plus a small footer credit exactly as the app prints it ("Made with folioiraq.com" · «بە folioiraq.com دروستکراوە» · «صُنع بواسطة folioiraq.com»). Never show net price or profit on them.
 
 ## Still open
 
 - Native-speaker review of the Sorani and Arabic lines, the Arabic tagline above all.
 - Trademark and `.iq` domain checks for Folio; nothing is registered yet.
+- Native-speaker review of every Sorani and Arabic line in `platform/` and `applications/`.
+- Sorani and Arabic words for "Overdue" and "To collect" (not in the app yet).
+- Vocabulary drift: the design-system artifact's voice page says "Sale / فرۆشتن"; the app says "Booking / حجز". Follow the app. "Invoice" in Sorani is «پسووڵە» everywhere since the owner's review in December 2026.
+- Arabic descriptor: the site says «حسابات مكاتب السفر والسياحة», this file «محاسبة لشركات السفر والسياحة». Pick one.

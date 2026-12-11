@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head><meta charset="utf-8"><title>Folio</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,"Noto Kufi Arabic",sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+html[dir=rtl] body{font-family:"Noto Kufi Arabic",Manrope,sans-serif;font-weight:400}
+[lang=en]{font-family:Manrope,sans-serif}
+.nb{white-space:nowrap}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.logo svg{display:block;width:auto}
+.folded{position:relative;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:#F0956A;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dbl{display:inline-block;background:linear-gradient(currentColor,currentColor) left bottom 10px/100% var(--r,4px) no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% var(--r,4px) no-repeat}
+html,body{width:1640px;height:624px}
+body{background:#0B2A27}
+.page{--f:72px;width:1640px;height:624px;background-color:#0C5E57;background-image:
+  linear-gradient(#127065,#127065),linear-gradient(#127065,#127065),
+  repeating-linear-gradient(180deg,transparent 0 39px,#0A4A45 39px 40px);
+  background-size:1.5px 100%,1.5px 100%,100% 100%;background-repeat:no-repeat,no-repeat,repeat;
+  background-position:right 200px top 0,right 206px top 0,0 0;;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 260px}
+.logo svg{height:110px}
+.tag{margin-top:28px;font:800 64px/1.1 Manrope;letter-spacing:-.02em}
+html[dir=rtl] .tag{font:700 52px/1.7 "Noto Kufi Arabic";letter-spacing:0}
+.other{margin-top:12px;font-size:30px;color:#DCEFE9}
+.other[lang=ckb],.other[lang=ar]{font-family:"Noto Kufi Arabic";line-height:1.8}
+.desc{margin-top:18px;font-size:22px;color:#DCEFE9;opacity:.85}</style></head>
+<body><div class="page folded"><div class="flap"></div>
+<span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 461.71 205.92" width="461.71" height="205.92" role="img"><path fill="#FFFFFF" d="M45.14 33.06 33.26 54.55H22.25L10.26 33.06H20.84L27.65 46.99L34.67 33.06ZM65.02 107.04Q65.56 107.04 65.56 107.47V119.46Q65.56 120 65.02 120H45.47Q44.93 120 44.93 119.46V107.47Q44.93 107.04 45.47 107.04ZM23 145.92Q15.66 145.92 10.31 144.79Q4.97 143.65 0 140.74L6.26 128.96Q10.69 131.23 14.58 132.15Q18.47 133.07 22.68 133.07Q28.84 133.07 32.13 129.72Q35.42 126.37 35.42 120.54V120H24.73Q13.18 120 6.97 113.47Q0.76 106.93 0.76 94.84Q0.76 85.66 5.24 79.34Q9.72 73.02 17.5 69.78Q25.27 66.54 35.1 66.54H51.52V120.32Q51.52 132.64 44.06 139.28Q36.61 145.92 23 145.92ZM35.42 107.04V79.5H31.97Q25.06 79.5 21.17 83.39Q17.28 87.28 17.28 94.4Q17.28 100.88 19.93 103.96Q22.57 107.04 27.97 107.04ZM76.79 144.19Q73.44 144.19 71.5 142.09Q69.55 139.98 69.55 136.42Q69.55 132.85 71.5 130.75Q73.44 128.64 76.79 128.64Q80.14 128.64 82.03 130.69Q83.92 132.74 83.92 136.42Q83.92 140.09 81.97 142.14Q80.03 144.19 76.79 144.19ZM95.15 144.19Q91.8 144.19 89.86 142.09Q87.91 139.98 87.91 136.42Q87.91 132.85 89.86 130.75Q91.8 128.64 95.15 128.64Q98.5 128.64 100.39 130.75Q102.28 132.85 102.28 136.42Q102.28 139.98 100.33 142.09Q98.39 144.19 95.15 144.19ZM63.94 120Q63.4 120 63.4 119.46V107.47Q63.4 107.07 63.91 107.07H80.68V66.54H96.77V107.04H112.97Q113.51 107.04 113.51 107.47V119.46Q113.51 120 112.97 120ZM111.89 120Q111.35 120 111.35 119.46V107.47Q111.35 107.04 111.89 107.04H125.39V37.92H141.48V120ZM204.44 33.06 192.56 54.55H181.55L169.56 33.06H180.14L186.95 46.99L193.97 33.06ZM224.32 107.04Q224.86 107.04 224.86 107.47V119.46Q224.86 120 224.32 120H204.77Q204.23 120 204.23 119.46V107.47Q204.23 107.04 204.77 107.04ZM182.3 145.92Q174.96 145.92 169.61 144.79Q164.27 143.65 159.3 140.74L165.56 128.96Q169.99 131.23 173.88 132.15Q177.77 133.07 181.98 133.07Q188.14 133.07 191.43 129.72Q194.72 126.37 194.72 120.54V120H184.03Q172.48 120 166.27 113.47Q160.06 106.93 160.06 94.84Q160.06 85.66 164.54 79.34Q169.02 73.02 176.8 69.78Q184.57 66.54 194.4 66.54H210.82V120.32Q210.82 132.64 203.36 139.28Q195.91 145.92 182.3 145.92ZM194.72 107.04V79.5H191.27Q184.36 79.5 180.47 83.39Q176.58 87.28 176.58 94.4Q176.58 100.88 179.23 103.96Q181.87 107.04 187.27 107.04ZM255.64 56.17Q252.29 56.17 250.34 54.07Q248.4 51.96 248.4 48.4Q248.4 44.72 250.29 42.67Q252.18 40.62 255.64 40.62Q258.98 40.62 260.87 42.67Q262.76 44.72 262.76 48.4Q262.76 51.96 260.82 54.07Q258.88 56.17 255.64 56.17ZM223.24 120Q222.7 120 222.7 119.46V107.47Q222.7 107.04 223.24 107.04H238.68Q236.95 104.99 235.82 102.72Q234.68 100.45 234.09 97.97Q233.5 95.48 233.5 92.78Q233.5 84.68 237.22 78.8Q240.95 72.91 248.02 69.73Q255.1 66.54 265.03 66.54H284.26V120ZM265.14 107.04H268.16V79.5H265.36Q260.5 79.5 257.04 81.12Q253.58 82.74 251.8 85.87Q250.02 89 250.02 93.65Q250.02 97.86 251.75 100.88Q253.48 103.91 256.88 105.47Q260.28 107.04 265.14 107.04Z"/><polygon fill="#FFFFFF" points="315.46,0 345.46,0 345.46,120 315.46,120"/><polygon fill="#FFFFFF" points="315.46,0 371.71,0 401.71,30 315.46,30"/><polygon fill="#FFFFFF" points="345.46,48.75 382.96,48.75 382.96,75 345.46,75"/><polygon fill="#F0956A" points="371.71,0 371.71,30 401.71,30"/></svg></span>
+<p class="tag"><span class="nb">هەموو بلیتێک،</span> <span class="nb">هەموو دینارێک،</span> <span class="nb">لە جێی خۆیدا.</span></p>
+<p class="other" lang="en" dir="ltr"><span class="nb">Every ticket,</span> <span class="nb">every dinar,</span> <span class="nb">in balance.</span></p>
+<p class="desc">دەفتەری حساب بۆ نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق</p></div></body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Folio pilot p3</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{font-family:Manrope,sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+:lang(ckb),:lang(ar){font-family:"Noto Kufi Arabic",sans-serif}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.code{font-family:Manrope;font-weight:700;letter-spacing:.06em;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em}
+.logo svg{display:block;width:auto}
+.page{--f:84px;position:relative;width:1080px;height:1350px;overflow:hidden;display:flex;flex-direction:column;padding:92px 80px 68px;
+  clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--flap,#F0956A);clip-path:polygon(0 0,0 100%,100% 100%);z-index:3}
+.hd{direction:ltr;text-align:left;font-size:26px}
+.ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:26px;font-weight:600}
+.ft .logo svg{height:62px}
+:lang(ckb) .ft .logo svg,:lang(ar) .ft .logo svg{height:80px}
+p{text-wrap:balance}
+
+.p3{--flap:#0B2A27;background:#F0956A}
+.hw{margin-top:auto}
+.h{white-space:nowrap;display:inline-block;font-weight:800;line-height:1;letter-spacing:-.045em}
+:lang(ckb) .h,:lang(ar) .h{line-height:1.4;letter-spacing:0}
+.card{margin-top:auto;background:#fff;border-radius:22px;padding:30px 36px 8px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding-bottom:18px;border-bottom:6px double #0B2A27;font-size:30px;font-weight:700;color:#4E6461}
+:lang(ckb) .ch,:lang(ar) .ch{font-size:28px;padding-bottom:10px}
+.ch b{color:#0B2A27;font-size:40px;font-weight:800}
+.r{display:flex;align-items:center;gap:24px;padding:30px 0;border-bottom:2px solid #E6ECEA;font-size:40px;font-weight:700}
+:lang(ckb) .r,:lang(ar) .r{font-size:37px;padding:22px 0}
+.r:last-child{border-bottom:0}
+.r .nm{flex:1}
+.r .amt{font-weight:800;font-size:42px}
+.pill{display:inline-flex;align-items:center;gap:10px;background:#0C5E57;color:#fff;border-radius:999px;padding:10px 24px 10px 18px;font-size:26px;font-weight:700;line-height:1.3}
+[dir=rtl] .pill{padding:8px 18px 8px 24px}
+.pill svg{width:30px;height:30px;flex:none}
+.sub{margin-top:42px;font-size:44px;font-weight:800;line-height:1.18;letter-spacing:-.015em}
+:lang(ckb) .sub,:lang(ar) .sub{font-size:38px;line-height:1.7;letter-spacing:0}
+.ft{margin-top:56px}</style></head><body><div class="page p3"><div class="flap"></div>
+<header class="hd"><span class="folio">F·03</span></header>
+<div class="hw"><span class="h" data-fit="1" data-max="200">مَن مدينٌ لك؟</span></div>
+<div class="card">
+<div class="ch"><span>ديونك على الزبائن</span><b><span class="num">$498.00</span> · <span class="num">150,000 IQD</span></b></div>
+<div class="r"><span class="nm">علي حسين</span><span class="num amt">$412.00</span><span class="pill"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.5-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M12 7.5v4l2.5 1.5"/></svg>
+تذكير</span></div>
+<div class="r"><span class="nm">زينب كاظم</span><span class="num amt">150,000 IQD</span><span class="pill"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.5-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M12 7.5v4l2.5 1.5"/></svg>
+تذكير</span></div>
+<div class="r"><span class="nm">مصطفى جاسم</span><span class="num amt">$86.00</span><span class="pill"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.5-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M12 7.5v4l2.5 1.5"/></svg>
+تذكير</span></div>
+</div>
+<p class="sub">كل زبون في قائمة واحدة، وتذكير بالواتساب بلمسة واحدة.</p>
+<footer class="ft"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 461.71 205.92" width="461.71" height="205.92" role="img"><path fill="#0B2A27" d="M65.02 107.04Q65.56 107.04 65.56 107.47V119.46Q65.56 120 65.02 120H45.47Q44.93 120 44.93 119.46V107.47Q44.93 107.04 45.47 107.04ZM23 145.92Q15.66 145.92 10.31 144.79Q4.97 143.65 0 140.74L6.26 128.96Q10.69 131.23 14.58 132.15Q18.47 133.07 22.68 133.07Q28.84 133.07 32.13 129.72Q35.42 126.37 35.42 120.54V120H24.73Q13.18 120 6.97 113.47Q0.76 106.93 0.76 94.84Q0.76 85.66 5.24 79.34Q9.72 73.02 17.5 69.78Q25.27 66.54 35.1 66.54H51.52V120.32Q51.52 132.64 44.06 139.28Q36.61 145.92 23 145.92ZM35.42 107.04V79.5H31.97Q25.06 79.5 21.17 83.39Q17.28 87.28 17.28 94.4Q17.28 100.88 19.93 103.96Q22.57 107.04 27.97 107.04ZM76.79 144.19Q73.44 144.19 71.5 142.09Q69.55 139.98 69.55 136.42Q69.55 132.85 71.5 130.75Q73.44 128.64 76.79 128.64Q80.14 128.64 82.03 130.69Q83.92 132.74 83.92 136.42Q83.92 140.09 81.97 142.14Q80.03 144.19 76.79 144.19ZM95.15 144.19Q91.8 144.19 89.86 142.09Q87.91 139.98 87.91 136.42Q87.91 132.85 89.86 130.75Q91.8 128.64 95.15 128.64Q98.5 128.64 100.39 130.75Q102.28 132.85 102.28 136.42Q102.28 139.98 100.33 142.09Q98.39 144.19 95.15 144.19ZM63.94 120Q63.4 120 63.4 119.46V107.47Q63.4 107.07 63.91 107.07H80.68V66.54H96.77V107.04H112.97Q113.51 107.04 113.51 107.47V119.46Q113.51 120 112.97 120ZM111.89 120Q111.35 120 111.35 119.46V107.47Q111.35 107.04 111.89 107.04H125.39V37.92H141.48V120ZM224.32 107.04Q224.86 107.04 224.86 107.47V119.46Q224.86 120 224.32 120H204.77Q204.23 120 204.23 119.46V107.47Q204.23 107.04 204.77 107.04ZM182.3 145.92Q174.96 145.92 169.61 144.79Q164.27 143.65 159.3 140.74L165.56 128.96Q169.99 131.23 173.88 132.15Q177.77 133.07 181.98 133.07Q188.14 133.07 191.43 129.72Q194.72 126.37 194.72 120.54V120H184.03Q172.48 120 166.27 113.47Q160.06 106.93 160.06 94.84Q160.06 85.66 164.54 79.34Q169.02 73.02 176.8 69.78Q184.57 66.54 194.4 66.54H210.82V120.32Q210.82 132.64 203.36 139.28Q195.91 145.92 182.3 145.92ZM194.72 107.04V79.5H191.27Q184.36 79.5 180.47 83.39Q176.58 87.28 176.58 94.4Q176.58 100.88 179.23 103.96Q181.87 107.04 187.27 107.04ZM255.64 56.17Q252.29 56.17 250.34 54.07Q248.4 51.96 248.4 48.4Q248.4 44.72 250.29 42.67Q252.18 40.62 255.64 40.62Q258.98 40.62 260.87 42.67Q262.76 44.72 262.76 48.4Q262.76 51.96 260.82 54.07Q258.88 56.17 255.64 56.17ZM223.24 120Q222.7 120 222.7 119.46V107.47Q222.7 107.04 223.24 107.04H238.68Q236.95 104.99 235.82 102.72Q234.68 100.45 234.09 97.97Q233.5 95.48 233.5 92.78Q233.5 84.68 237.22 78.8Q240.95 72.91 248.02 69.73Q255.1 66.54 265.03 66.54H284.26V120ZM265.14 107.04H268.16V79.5H265.36Q260.5 79.5 257.04 81.12Q253.58 82.74 251.8 85.87Q250.02 89 250.02 93.65Q250.02 97.86 251.75 100.88Q253.48 103.91 256.88 105.47Q260.28 107.04 265.14 107.04Z"/><polygon fill="#0B2A27" points="315.46,0 345.46,0 345.46,120 315.46,120"/><polygon fill="#0B2A27" points="315.46,0 367.96,0 367.96,30 315.46,30"/><polygon fill="#0B2A27" points="345.46,48.75 382.96,48.75 382.96,75 345.46,75"/><polygon fill="#0B2A27" points="371.71,0 371.71,30 401.71,30"/></svg></span><span class="num">folioiraq.com</span></footer>
+</div><script>
+document.fonts.ready.then(()=>{document.querySelectorAll('[data-fit]').forEach(el=>{
+const box=el.parentElement,cs=getComputedStyle(box),Wd=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+let lo=20,hi=+(el.dataset.max||900);for(let i=0;i<24;i++){const m=(lo+hi)/2;el.style.fontSize=m+'px';(el.scrollWidth<=Wd*(+el.dataset.fit||1))?lo=m:hi=m}el.style.fontSize=lo+'px'});
+document.body.dataset.ready=1})
+</script></body></html>

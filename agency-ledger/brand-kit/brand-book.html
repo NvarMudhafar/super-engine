@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio brand book</title>
+<meta name="claude:search" content="The complete brand book for Folio, the account book for travel agencies in Kurdistan and Iraq. Twelve numbered chapters cover strategy, market, positioning, audience, story, messaging, voice, visual identity, architecture, applications, launch and measurement, with live colour swatches, type specimens, icons, charts and rendered templates in English, Sorani and Arabic. Styled like a ruled account book with a folded corner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a reference book the team and partners use every day, calm and exact
+   IDEA the brand's own account book: numbered folios, ruled lines, totals on double rules, one folded corner per chapter
+   PICTURE the symbol drawn on its construction grid, white on a ruled teal page, with its measurements
+   COLOUR white paper and cloud bands, deep ink, Folio teal fields, apricot once per chapter (the fold)
+   TYPE Manrope for Latin and every figure, Noto Kufi Arabic for Sorani and Arabic
+   LAYOUT cover band: title, taglines and brand-on-a-page beside the drawing; phone: title, drawing, facts. Then twelve chapter bands */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#0E1715);--paper:light-dark(#F5F7F6,#15211F);--ink:light-dark(#0B2A27,#E6F0ED);--muted:light-dark(#4E6461,#9FB5AF);
+--line:light-dark(#E6ECEA,#22322E);--border:light-dark(#D5DEDB,#2E413C);--action:light-dark(#0C5E57,#5CC7B1);--tint:light-dark(#EEF7F5,#13302B);
+--mint:light-dark(#DCEFE9,#173A33);--collect:light-dark(#A6532C,#F4A982);--collect-soft:light-dark(#FDECE3,#3A2317);--overdue:light-dark(#B42318,#FF9C92);--overdue-soft:light-dark(#FDECEA,#3D1A17);
+--s1:light-dark(#008C7C,#26AE9B);--s2:light-dark(#D9733F,#DD7840);--s3:light-dark(#4F5FB8,#7D8DE3);--s4:light-dark(#B08A1E,#B8932C);--s5:light-dark(#A2508A,#C973B0);
+--teal:#0C5E57;--deep:#0B2A27;--apricot:#F0956A;--kufi:"Noto Kufi Arabic","Noto Sans Arabic",Tahoma,sans-serif;--sans:Manrope,"Helvetica Neue",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+:lang(ckb),:lang(ar){font-family:var(--kufi);font-weight:400;line-height:1.85}
+h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800}
+h3{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:40px 0 12px}
+h4{font-size:16px;font-weight:700;letter-spacing:0;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--action)}
+img{max-width:100%;display:block}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.paper{background:var(--paper)}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.code{font:700 .92em var(--sans);letter-spacing:.06em;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.muted{color:var(--muted)}
+.lead{font-size:19px;line-height:1.5;max-width:62ch}
+.dk{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lt{display:none}:root:not([data-theme=light]) .dk{display:block}}
+:root[data-theme=dark] .lt{display:none}:root[data-theme=dark] .dk{display:block}
+/* cover */
+.cover{background-color:var(--teal);background-image:repeating-linear-gradient(180deg,transparent 0 39px,#0A4A45 39px 40px);color:#fff;position:relative;clip-path:polygon(0 0,calc(100% - 72px) 0,100% 72px,100% 100%,0 100%)}
+.cover::after{content:"";position:absolute;top:0;right:0;width:72px;height:72px;background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%);transform-origin:0 0;animation:fold .6s cubic-bezier(.2,.8,.2,1) .2s both}
+@keyframes fold{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.cover::after{animation:none}}
+.cover .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.cover .logo{height:44px;width:auto;margin-bottom:28px}
+.cover h1{font-size:clamp(40px,5.4vw,64px);font-weight:800;line-height:1.02;letter-spacing:-.03em}
+.cover .idea{font-size:20px;color:#DCEFE9;margin:16px 0 26px}
+.tags{display:grid;gap:6px;border-top:1px solid #127065;padding-top:18px}
+.tags p{margin:0;font-size:19px;font-weight:700}
+.tags p:lang(ckb),.tags p:lang(ar){font-size:18px;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#127065;border:1px solid #127065;margin-top:28px}
+.facts div{background:var(--teal);padding:12px 14px}
+.facts b{display:block;font-size:12.5px;color:#B7DDD3;font-weight:600}
+.facts span{font-size:15px;font-weight:700}
+.draw{width:100%;aspect-ratio:190/200;max-height:620px}
+.draw text{font:700 4.3px var(--sans);fill:#DCEFE9;paint-order:stroke;stroke:#0C5E57;stroke-width:1.6px}
+/* nav */
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
+nav.toc .scroll{display:flex;gap:0;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);overflow-x:auto;scrollbar-width:thin}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:13.5px;font-weight:600;padding:8px 7px;border-radius:999px;min-height:40px;display:flex;align-items:center;gap:6px}
+nav.toc a b{color:var(--action);font-weight:700;font-variant-numeric:tabular-nums}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--tint)}
+@media (max-width:899px){nav.toc{position:static}}
+/* chapter head */
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 20px;align-items:baseline;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.folio{font:700 15px var(--sans);letter-spacing:.06em;color:var(--action);font-variant-numeric:tabular-nums}
+.head p{grid-column:2;margin:0;color:var(--muted);font-size:17px}
+/* fold card */
+.card{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:20px 22px}
+.paper .card{background:var(--bg)}
+.fold{position:relative;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);padding-right:40px}
+.fold::after{content:"";position:absolute;top:-1px;right:-1px;width:25px;height:25px;background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.auto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.big{font-size:clamp(22px,2.6vw,30px);font-weight:800;line-height:1.2;letter-spacing:-.015em;max-width:none}
+.big:lang(ckb),.big:lang(ar){font-weight:700;font-size:clamp(19px,2.2vw,25px);line-height:1.8;letter-spacing:0}
+.tri{display:grid;gap:10px}
+.tri p{margin:0}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--mint);color:var(--action)}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:9px 0;border-bottom:1px solid var(--line)}
+ul.clean li:last-child{border-bottom:0}
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 4px}
+th{text-align:start;font-size:13px;font-weight:700;color:var(--muted);padding:10px 12px 8px 0;border-bottom:1px solid var(--border);vertical-align:bottom}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:end}
+td b{font-weight:700}
+@media (max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--muted);font-size:13px;font-weight:600}.stack td:empty{display:none}}
+/* misc blocks */
+.dbl{display:inline-block;padding-bottom:9px;background:linear-gradient(currentColor,currentColor) left bottom 5px/100% 2px no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% 2px no-repeat}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+button{font:700 14px var(--sans);color:var(--action);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+button:hover{background:var(--tint)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+pre{background:var(--paper);border:1px solid var(--border);border-radius:14px;padding:16px;font:500 14px/1.55 var(--sans);white-space:pre-wrap;margin:0}
+.note{font-size:14px;color:var(--muted)}
+@media (max-width:820px){.cover .wrap{grid-template-columns:minmax(0,1fr)}.draw{max-height:420px}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}.head{grid-template-columns:minmax(0,1fr)}.head p{grid-column:1}}
+
+/* sliders, rating */
+.slider{display:grid;grid-template-columns:7.5em minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.slider span:last-child{text-align:end}
+.track{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.track i{height:10px;border-radius:2px;background:var(--line)}
+.track i.on{background:var(--action)}
+.rate{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rate div{display:flex;gap:4px}.rate i{width:22px;height:10px;border-radius:2px;background:var(--line)}.rate i.on{background:var(--action)}
+/* map */
+.fig svg{display:block;width:100%;overflow:visible}
+.fig .ax{font:600 12px var(--sans);fill:var(--muted)}
+.fig .lb{font:600 13px var(--sans);fill:var(--ink)}
+.fig .lb.strong{font-weight:800;fill:var(--action);font-size:15px}
+/* personas */
+.persona blockquote{margin:12px 0;padding:10px 14px;border-inline-start:3px solid var(--action);background:var(--tint);border-radius:0 10px 10px 0;font-weight:600}
+.kv{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;font-size:14px;margin:0 0 6px}
+.kv b{color:var(--muted);font-weight:700}
+/* lists */
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{counter-increment:s;position:relative;padding:8px 0;padding-inline-start:2.6em;border-bottom:1px solid var(--line)}
+ol.steps li:last-child{border-bottom:0}
+ol.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;inset-inline-start:0;top:10px;font:700 13px/1.6 var(--sans);color:var(--action);letter-spacing:.04em}
+.checks{list-style:none;padding:0;margin:0}
+.checks li{position:relative;padding:5px 0;padding-inline-start:1.7em;font-size:15px}
+.checks li::before{content:"";position:absolute;inset-inline-start:0;top:10px;width:13px;height:13px;border:1.5px solid var(--muted);border-radius:3px}
+s{color:var(--muted)}
+/* manifesto */
+.manifesto{background-color:var(--paper);background-image:linear-gradient(90deg,transparent 52px,color-mix(in srgb,var(--collect) 35%,transparent) 52px 53px,transparent 53px),repeating-linear-gradient(180deg,transparent 0 31px,var(--line) 31px 32px);border:1px solid var(--border);border-radius:14px;padding:30px 40px 30px 76px}
+.manifesto .mt{font-size:clamp(28px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;margin-bottom:14px}
+.manifesto ol{margin:0;padding:0;list-style:none;counter-reset:m}
+.manifesto li{counter-increment:m;position:relative;font-size:18px;line-height:32px;margin-bottom:16px;max-width:72ch}
+.manifesto li::before{content:counter(m,decimal-leading-zero);position:absolute;left:-52px;font:700 13px/32px var(--sans);color:var(--muted)}
+.manifesto .sig{font-weight:800;font-size:19px;margin:22px 0 0;color:var(--action)}
+@media (max-width:600px){.manifesto{padding:22px 18px 22px 50px;background-image:linear-gradient(90deg,transparent 38px,color-mix(in srgb,var(--collect) 35%,transparent) 38px 39px,transparent 39px),repeating-linear-gradient(180deg,transparent 0 31px,var(--line) 31px 32px)}.manifesto li::before{left:-40px}.manifesto li{font-size:16px;line-height:28px}}
+/* messaging house */
+.house{display:grid;gap:10px}
+.roof{background:var(--teal);color:#fff;clip-path:polygon(4% 100%,50% 0,96% 100%);padding:46px 18% 18px;text-align:center;font-weight:800;font-size:clamp(17px,2.2vw,24px)}
+.pillars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pillars>div{background:var(--bg);border:1px solid var(--border);border-top:4px solid var(--action);border-radius:6px 6px 12px 12px;padding:14px}
+.pillars p{font-size:14.5px;margin:0 0 6px}.pillars p:lang(ckb),.pillars p:lang(ar){font-size:14px}
+.pillars h4{margin-top:4px}
+.found{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.found span{background:var(--deep);color:#DCEFE9;padding:12px;text-align:center;font-weight:700;border-radius:8px;font-size:15px}
+@media (max-width:980px){.pillars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.pillars,.found{grid-template-columns:minmax(0,1fr)}.roof{padding:40px 12% 14px}}
+/* voice */
+.tonemap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+.tone{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.tone b{display:block;font-size:15px}
+.tags2{display:flex;gap:6px;margin:6px 0}
+.tags2 i{font:700 12px var(--sans);font-style:normal;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--ink)}
+.tags2 i.warm{background:var(--collect-soft);color:var(--collect)}
+.tags2 i.calm{background:var(--mint);color:var(--action)}
+.tone p{margin:0;font-size:14.5px;color:var(--muted)}
+.ba{display:grid;gap:10px}
+.pair2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair2 p{margin:0;padding:12px 14px;border-radius:12px;font-size:15px;max-width:none}
+.pair2 span{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:4px}
+.bf{background:var(--paper);color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--overdue) 55%,transparent)}
+.bf span{text-decoration:none;color:var(--overdue);display:inline-block;width:100%}
+.af{background:var(--tint);border:1px solid color-mix(in srgb,var(--action) 25%,transparent)}
+.af span{color:var(--action)}
+@media (max-width:600px){.pair2{grid-template-columns:minmax(0,1fr)}}
+/* identity */
+.sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;align-items:end}
+.sizes div{display:grid;gap:8px;justify-items:start;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;color:#0B2A27}
+.sizes img{width:auto;max-width:100%}
+.sizes span{font-size:13px;color:#4E6461}.sizes b{color:#0B2A27}
+.lockups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lockups figure,.appicons figure,.patterns figure{margin:0}
+.lockups figure{border-radius:14px;padding:26px 20px 12px;display:grid;gap:14px;align-content:space-between;min-height:170px}
+.lockups figure.wide{grid-column:span 2}
+.lockups img{max-height:92px;width:auto;max-width:100%;justify-self:center;align-self:center}
+.lockups .pos{background:#fff;border:1px solid var(--border)}
+.lockups .rev{background:#0C5E57}.lockups .rev figcaption{color:#DCEFE9}
+.lockups .blk{background:#F5F7F6;border:1px solid var(--border)}
+.lockups .ink{background:#0B2A27}.lockups .ink figcaption{color:#9FB5AF}
+.lockups figcaption{font-size:13px;font-weight:600;color:#4E6461}
+.appicons{display:flex;gap:20px;align-items:end;margin-top:14px;flex-wrap:wrap}
+.appicons img{width:88px;height:88px}
+.appicons figure{display:grid;gap:6px;justify-items:center;font-size:13px;color:var(--muted)}
+@media (max-width:820px){.lockups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.lockups{grid-template-columns:minmax(0,1fr)}.lockups figure.wide{grid-column:auto}}
+.misuse{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:10px}
+.misuse figure{margin:0;display:grid;gap:8px}
+.misuse figure>div{position:relative;height:128px;background:#fff;border:1px solid var(--border);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.misuse figure:not(.ok)>div::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1px),color-mix(in srgb,#B42318 70%,transparent) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+.misuse svg{width:70px;height:88px}
+.misuse figcaption{font-size:13.5px;line-height:1.35}
+.misuse figcaption b{color:var(--overdue)}
+.misuse .ok figcaption b{color:var(--action)}
+.misuse .ok>div{border:2px solid var(--action)}
+.misuse .busy>div{background:repeating-linear-gradient(35deg,#4F5FB8 0 9px,#D9733F 9px 18px,#B08A1E 18px 27px,#26AE9B 27px 36px)}
+.misuse .dot{position:absolute;width:26px;height:26px;border-radius:50%;background:#F0956A;right:28px;bottom:30px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.sw{background:var(--bg);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.sw.fold{padding-right:0}
+.chipc{height:92px;display:flex;align-items:flex-end;padding:10px 14px;font-weight:800;font-size:22px;border-bottom:1px solid var(--border)}
+.swb{display:grid;gap:2px;padding:12px 14px;font-size:13.5px}
+.swb b{font-size:15.5px}
+.hex{justify-self:start;min-height:32px;padding:0 10px;margin:4px 0;font-size:13.5px;letter-spacing:.04em}
+.prop{display:flex;height:60px;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.prop div{display:flex;align-items:center;padding:0 12px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;gap:6px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px}
+.pr{display:grid;grid-template-columns:auto 4.6em minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:8px;font-size:14px;background:var(--bg)}
+.smp{font-weight:800;font-size:18px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);white-space:nowrap}
+.pr.no b{color:var(--overdue)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:14px;padding:5px 12px;border-radius:999px;line-height:1.4}
+.chip:lang(ckb),.chip:lang(ar){font-weight:500}
+.chip.profit{color:var(--action);background:transparent;border:1px solid var(--border)}
+.chip.paid{color:var(--action);background:var(--mint)}
+.chip.part,.chip.collect{color:var(--collect);background:var(--collect-soft)}
+.chip.over{color:var(--overdue);background:var(--overdue-soft)}
+.chip.none{color:var(--ink);background:var(--line)}
+.fontcard .fname{font-weight:700;color:var(--muted);margin:0;font-family:var(--sans)}
+.fontcard .glyph{font-size:clamp(40px,6vw,72px);font-weight:800;line-height:1.3;margin:6px 0;letter-spacing:-.02em}
+.fontcard .glyph:lang(ckb){font-weight:700;letter-spacing:0;line-height:1.6}
+.scale{border-top:1px solid var(--border);margin-top:16px}
+.ts{display:grid;grid-template-columns:13em minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
+.tsm{display:grid;gap:2px;font-size:13px;color:var(--muted)}.tsm b{color:var(--ink);font-size:15px}
+.tss p{margin:0;max-width:none;overflow-wrap:anywhere}
+.s-l{font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.s-k{font-weight:700;line-height:1.75;letter-spacing:0;margin-top:6px!important}
+.s-22.s-l{font-weight:700}.s-16.s-l{font-weight:500;letter-spacing:0;line-height:1.5}.s-16.s-k{font-weight:400}
+.s-12.s-l{font-weight:700;letter-spacing:.04em}.s-12.s-k{font-weight:500}
+.s-56.s-l{font-variant-numeric:tabular-nums}
+.s-14.s-l{font-weight:700;letter-spacing:.06em}
+@media (max-width:600px){.ts{grid-template-columns:minmax(0,1fr);gap:8px}}
+.devices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.dev p{font-size:14.5px}
+.dev .hero{font-size:44px;font-weight:800;color:var(--action);margin:0 0 12px;letter-spacing:-.02em}
+.fn{display:flex;gap:10px;font:700 22px var(--sans);letter-spacing:.06em;color:var(--action)}
+.pair{font-weight:800;font-size:17px;margin:0 0 6px}
+.ruled{background-image:linear-gradient(90deg,transparent 18px,color-mix(in srgb,var(--collect) 45%,transparent) 18px 19px,transparent 19px),repeating-linear-gradient(180deg,transparent 0 23px,color-mix(in srgb,var(--action) 16%,transparent) 23px 24px)}
+.ruled>*{margin-inline-start:12px}
+.fold.play::after{animation:fold .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:0 0}
+@media (prefers-reduced-motion:reduce){.fold.play::after{animation:fadein .12s both}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.patterns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;margin-top:14px}
+.patterns img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--border)}
+.patterns figcaption{font:600 12.5px var(--sans);color:var(--muted);margin-top:6px}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.icons figure{margin:0;display:grid;justify-items:center;gap:8px;padding:16px 8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--ink);font-size:12.5px;text-align:center;line-height:1.3}
+.icons figure:nth-child(-n+9) svg{color:var(--action)}
+.icons svg{width:32px;height:32px}
+.shots{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;align-items:center}
+.shots span:not(.muted){border:1px dashed var(--border);border-radius:999px;padding:3px 10px;font-size:13.5px}
+.pal{display:grid;gap:8px;margin:12px 0}
+.palrow{display:grid;grid-template-columns:5.5em repeat(5,minmax(0,1fr));gap:6px;padding:8px;border-radius:12px;align-items:center;font-size:13px}
+.palrow.light{background:#fff;border:1px solid #D5DEDB;color:#0B2A27}
+.palrow.dark{background:#15211F;color:#E6F0ED}
+.palrow span{height:36px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:700}
+.ramp{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px;align-items:center;font-size:13px;padding:0 8px}
+.ramp span{height:22px;border-radius:6px}
+/* charts */
+.chart h4{margin-bottom:6px}
+.share{display:flex;gap:2px;height:44px;margin:16px 0 10px}
+.seg{display:flex;align-items:center;padding:0 8px;min-width:0;cursor:default}
+.seg:first-child{border-radius:4px 0 0 4px}.seg:last-child{border-radius:0 4px 4px 0}
+.seg span{color:#fff;font:700 13px var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px}
+.mult{min-width:0}
+.mt2{font-weight:700;font-size:14px;margin:6px 0 8px}
+.plot{position:relative;height:200px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:0 0 22px 34px;margin-top:22px}
+.gl{position:absolute;left:34px;right:0;height:0;border-top:1px solid var(--line);margin-bottom:22px}
+.gl:first-child{border-top-color:var(--border)}
+.gl span{position:absolute;right:calc(100% + 6px);top:-8px;font-size:11.5px;color:var(--muted)}
+.col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0 18%;cursor:default;z-index:1}
+.col .bar{width:100%;background:var(--s1);border-radius:4px 4px 0 0;position:relative}
+.col .mx{position:absolute;bottom:-22px;font-size:12px;color:var(--muted)}
+.col:hover .bar,.col:focus .bar{filter:brightness(1.12)}
+.vl{position:absolute;bottom:calc(100% + 4px);right:0;font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;color:var(--action);min-height:32px}
+.tip{position:absolute;z-index:20;background:var(--deep);color:#fff;font-size:13px;line-height:1.4;padding:7px 10px;border-radius:8px;pointer-events:none;max-width:240px}
+:root[data-theme=dark] .tip{background:#E6F0ED;color:#0B2A27}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tip{background:#E6F0ED;color:#0B2A27}}
+/* two directions */
+.bk p{max-width:none}
+.bk .row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0;margin:0}
+.bk .chip{margin-top:12px}
+/* architecture */
+.tree{border:1px solid var(--border);border-radius:14px;padding:20px;background:var(--bg)}
+.tree .root{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;display:inline-block}
+.tree .root img{height:42px;width:auto}
+.tree ul{list-style:none;margin:0 0 0 22px;padding:0;border-left:1.5px solid var(--border)}
+.tree li{position:relative;padding:12px 0 6px 22px;display:grid;gap:2px}
+.tree li::before{content:"";position:absolute;left:0;top:24px;width:16px;border-top:1.5px solid var(--border)}
+.tree li b{font-size:15px}.tree li span{font-size:14.5px}.tree li em{font-size:13px;color:var(--muted)}
+.invoice{background:#fff;color:#0B2A27;border:1px solid var(--border);border-radius:4px;padding:26px 26px 14px;position:relative;font-size:13px;clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);box-shadow:0 1px 0 #D5DEDB}
+.invoice::after{content:"";position:absolute;top:0;right:0;width:34px;height:34px;background:#1F3A68;clip-path:polygon(0 0,0 100%,100% 100%)}
+.invoice .ih{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding-bottom:14px;border-bottom:2px solid #1F3A68}
+.alogo{width:42px;height:42px;border-radius:8px;background:#1F3A68;color:#fff;display:grid;place-items:center;font-weight:800}
+.invoice .ih span{color:#4E6461;font-size:12px}
+.ino{display:grid;justify-items:end;margin-right:24px}.ino b{font-size:15px}
+.ito{margin:12px 0 6px;display:grid}.ito span{color:#4E6461;font-size:12px}
+.invoice table{font-size:12.5px}.invoice th{color:#4E6461;border-color:#D5DEDB}.invoice td{border-color:#E6ECEA}
+.itot{display:grid;justify-content:end;gap:6px;margin-top:10px}
+.itot div{display:flex;gap:18px;justify-content:space-between;align-items:baseline}.itot span{color:#4E6461}
+.itot b{font-size:15px}
+.ifoot{display:flex;justify-content:space-between;margin:18px 0 0;padding-top:8px;border-top:1px solid #E6ECEA;font-size:10px;color:#4E6461;max-width:none}
+/* applications */
+.lang{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0 14px}
+.lang button[aria-pressed=true]{background:var(--action);color:#fff;border-color:var(--action)}
+.gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+.gallery figure{margin:0;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px;display:grid;gap:8px}
+.gallery img{width:100%;height:auto;border-radius:6px}
+.gallery figcaption{font-size:13px;color:var(--muted)}.gallery figcaption b{color:var(--ink)}
+.gallery .wide{grid-column:span 4}
+.gallery .stackcol,.gallery .card2{grid-column:span 2}
+.stackcol{display:grid;gap:14px;align-content:start}
+.gallery .badge img{max-width:420px}
+.gallery .card2 img{max-width:300px}
+.esig{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;font-size:14px;line-height:1.55;background:#fff;color:#0B2A27;border-radius:8px;padding:14px;border:1px solid var(--line)}
+.esig img{width:24px;height:auto;margin-top:3px}.esig a{color:#0C5E57}.esig .muted{color:#4E6461}
+@media (max-width:980px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.gallery .wide{grid-column:span 2}}
+@media (max-width:560px){.gallery{grid-template-columns:minmax(0,1fr)}.gallery .wide,.gallery .stackcol,.gallery .card2{grid-column:auto}}
+.wa{background:light-dark(#ECE5DD,#0B1A17);border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start}
+.bubble{max-width:88%;padding:8px 12px;border-radius:10px;font-size:14px;background:var(--bg);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.bubble.in{justify-self:start}.bubble.out{justify-self:end;background:light-dark(#DCF8C6,#1F4A3A)}
+.bubble[dir=rtl].in{justify-self:start}
+/* launch */
+.phases{display:flex;gap:2px;border-radius:12px;overflow:hidden}
+.phases div{display:grid;gap:2px;padding:12px;color:#fff;min-width:0;align-content:start}
+.phases div:nth-child(1){background:#0B2A27}.phases div:nth-child(2){background:#0C5E57}.phases div:nth-child(3){background:#127065}.phases div:nth-child(4){background:#4FA593;color:#0B2A27}
+.phases b{font-size:14px;line-height:1.25}.phases span{font-size:12.5px;opacity:.9}
+@media (max-width:700px){.phases{flex-direction:column}.phases div{flex:auto!important}}
+.flows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.flows{grid-template-columns:minmax(0,1fr)}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--border)}
+.week div{background:var(--bg);padding:12px 10px;display:grid;gap:4px;align-content:start;min-height:96px}
+.week b{color:var(--action);font-size:14px}.week span{font-size:13.5px;line-height:1.35}
+.week .rest{background:var(--paper)}
+@media (max-width:760px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}.week div{min-height:0}}
+/* measurement */
+.funnel{display:grid;gap:10px;margin-top:16px}
+.fr{display:grid;grid-template-columns:10em minmax(0,1fr);gap:12px;align-items:center;cursor:default}
+.fl{font-size:14px;font-weight:600}
+.ft{display:flex;align-items:center;gap:8px}
+.fb{height:26px;background:var(--s1);border-radius:0 4px 4px 0}
+.fr:hover .fb,.fr:focus .fb{filter:brightness(1.12)}
+.ft b{font-size:14px}
+@media (max-width:460px){.fr{grid-template-columns:minmax(0,1fr);gap:4px}}
+.qs li{font-size:16px}
+.formula{font-weight:700;font-size:17px;margin:0}
+/* footer */
+.foot{background:var(--deep);color:#DCEFE9;clip-path:polygon(0 0,calc(100% - 48px) 0,100% 48px,100% 100%,0 100%);position:relative}
+.foot::after{content:"";position:absolute;top:0;right:0;width:48px;height:48px;background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%)}
+.foot p{margin:14px 0 0;max-width:none}.foot a{color:#8FD3C4}
+.muted2{color:#9FB5AF;font-size:14px}
+.foot .code{color:#DCEFE9}
+
+#personas{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card .big{text-wrap:balance}
+:is(span,b,i,em)[lang=ckb],:is(span,b,i,em)[lang=ar]{unicode-bidi:plaintext}
+.misuse figure{align-content:start}
+@media (max-width:600px){.tags p:lang(ckb),.tags p:lang(ar){font-size:16px}.tags p{font-size:17px}}
+</style>
+</head>
+<body>
+
+<header class="cover band">
+<div class="wrap">
+<div>
+<img class="logo" src="logo/svg/folio-bilingual-reverse.svg" alt="Folio · فۆلیۆ">
+<h1>The Folio brand book</h1>
+<p class="idea">Everything in its place. The strategy, words and look of the account book for travel agencies in Kurdistan and Iraq.</p>
+<div class="tags">
+<p>Every ticket, every dinar, in balance.</p>
+<p lang="ckb" dir="rtl">هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.</p>
+<p lang="ar" dir="rtl">كل تذكرة، كل دينار، في مكانه.</p>
+</div>
+<div class="facts">
+<div><b>Category</b><span>The account book for travel agencies</span></div>
+<div><b>Positioning</b><span>Tells an agency where it stands, today, in dollars and dinars</span></div>
+<div><b>Audience</b><span>Owners of 2–15-person agencies, Erbil first</span></div>
+<div><b>Price</b><span><span class="num">$20</span> Basic · <span class="num">$40</span> Pro · 14 days free · a year for the price of ten months</span></div>
+</div>
+</div>
+<svg class="draw" viewBox="-40 -42 190 200" role="img" aria-label="The Folio symbol on its construction grid: stem 8 units, top arm 23 units, height 32 units, fold 8 by 8 units, middle arm 7 units, clear space 8 units">
+<g id="grid"></g>
+<rect x="-30" y="-30" width="146.25" height="180" fill="none" stroke="#86C4B6" stroke-width=".5" stroke-dasharray="2 2"/>
+<polygon fill="#fff" points="0,0 30,0 30,120 0,120"/>
+<polygon fill="#fff" points="0,0 56.25,0 86.25,30 0,30"/>
+<polygon fill="#fff" points="30,48.75 67.5,48.75 67.5,75 30,75"/>
+<polygon fill="#F0956A" points="56.25,0 56.25,30 86.25,30"/>
+<g stroke="#DCEFE9" stroke-width=".45" fill="none">
+<path d="M0 128v4M30 128v4M0 130H30"/>
+<path d="M0 140v4M86.25 140v4M0 142H86.25"/>
+<path d="M-12 0h4M-12 120h4M-10 0V120"/>
+<path d="M90 48.75h4M90 75h4M92 48.75V75"/>
+<path d="M76 22L100 -6H112"/>
+</g>
+<text x="15" y="138" text-anchor="middle">8u</text>
+<text x="43" y="150" text-anchor="middle">23u</text>
+<text x="-16" y="62" text-anchor="middle" transform="rotate(-90 -16 62)">32u</text>
+<text x="96" y="64">7u</text>
+<text x="101" y="-8">fold 8u × 8u</text>
+<text x="-28" y="-33">clear space 8u</text>
+<text x="40" y="42" text-anchor="middle">5u</text>
+</svg>
+</div>
+</header>
+
+<nav class="toc" aria-label="Chapters"><div class="scroll">
+<a href="#strategy"><b>F·01</b> Strategy</a><a href="#market"><b>F·02</b> Market</a><a href="#positioning"><b>F·03</b> Positioning</a><a href="#audience"><b>F·04</b> Audience</a><a href="#story"><b>F·05</b> Story</a><a href="#messaging"><b>F·06</b> Messaging</a><a href="#voice"><b>F·07</b> Voice</a><a href="#identity"><b>F·08</b> Identity</a><a href="#architecture"><b>F·09</b> Architecture</a><a href="#applications"><b>F·10</b> Applications</a><a href="#launch"><b>F·11</b> Launch</a><a href="#measurement"><b>F·12</b> Measurement</a><a href="#open"><b>F·13</b> Open</a>
+</div></nav>
+
+<main>
+<!-- F·01 -->
+<section class="band" id="strategy"><div class="wrap">
+<div class="head"><span class="folio">F·01</span><h2>A business this busy should know where it stands</h2><p>Strategy: what Folio is, its name, idea, purpose and character.</p></div>
+<div class="grid2">
+<div>
+<p class="lead">Every travel agency here keeps an account book: a hardbound daftar behind the counter, an Excel sheet, WhatsApp chats and memory. Ask the owner on the last day of the month what the agency earned and the answer is "when the accountant comes".</p>
+<p>Folio is that account book, made exact. A booking is entered once, at the counter, with what the customer pays and what it costs the agency. From that one entry Folio keeps the profit, what the customer still owes, what the agency owes the airline or visa supplier, and the cash in every drawer, bank account and FIB or ZainCash wallet. Dollars and dinars stay apart at the rate actually agreed. Underneath, a full double-entry ledger keeps the books right for the accountant; on top, the owner just sees the answers.</p>
+</div>
+<div class="card fold">
+<h4>The name</h4>
+<p>A <b>folio</b> is a numbered leaf of an account book. In bookkeeping the <i>L.F.</i> (ledger folio) column beside each journal entry records the page it was posted to, so any figure can be traced to where it lives. Every ticket and every dinar has its page.</p>
+<table><tbody>
+<tr><td>English</td><td><b>Folio</b> · FOH-lee-oh</td></tr>
+<tr><td>Sorani</td><td><b lang="ckb" dir="rtl">فۆلیۆ</b></td></tr>
+<tr><td>Arabic</td><td><b lang="ar" dir="rtl">فوليو</b></td></tr>
+</tbody></table>
+<p class="note">Capital F in text; lowercase only inside the logo. Never "Folio App", "Folio Iraq", TravelOS or Geshtyar.</p>
+</div>
+</div>
+
+<h3>Brand idea: everything in its place</h3>
+<div class="auto">
+<div class="card"><h4>A page with its corner folded</h4><p class="muted">The symbol; one apricot fold per surface.</p></div>
+<div class="card"><h4>Books that balance</h4><p class="muted">The double rule under totals; money shown in pairs, never mixed.</p></div>
+<div class="card"><h4>Every figure has its page</h4><p class="muted">Folio numbers on chapters, slides and posts: F·03.</p></div>
+<div class="card"><h4>Knowing where you stand</h4><p class="muted">The number first in every headline, the answer before the explanation.</p></div>
+</div>
+
+<h3>Purpose, vision, mission</h3>
+<div class="grid3">
+<div class="card"><h4>Purpose</h4><p>Make exact, honest books the normal way to run a travel agency in Iraq.</p></div>
+<div class="card"><h4>Vision</h4><p>A Kurdistan and an Iraq where every travel agency knows, each evening, exactly where it stands, and where a printed Folio statement is trusted on sight.</p><p class="note">Exact · Trusted · Local · Everyday</p></div>
+<div class="card"><h4>Mission</h4><p>Turn every booking into exact books with no accounting knowledge needed: one entry gives profit, debts, supplier balances and cash, in dollars and dinars, in the reader's language.</p><p class="note">One entry · Two currencies · Three languages · Zero jargon</p></div>
+</div>
+
+<h3>Values</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Value</th><th>What it means at Folio</th></tr></thead><tbody>
+<tr><td><b>Exact to the dinar</b></td><td>Never round, guess or quietly convert. Every balance traces back to the booking that made it.</td></tr>
+<tr><td><b>Plain words</b></td><td>"Who owes you", not "accounts receivable". If an agent must ask what a screen means, the screen is wrong.</td></tr>
+<tr><td><b>Local first</b></td><td>Sorani and Iraqi Arabic are first languages, not translations; local dates, digits, wallets and manners.</td></tr>
+<tr><td><b>Your books, your name</b></td><td>The agency's logo leads every invoice; export to Excel any time; leave any time.</td></tr>
+<tr><td><b>Earned trust</b></td><td>No invented numbers or borrowed praise. Roles keep costs private; every change is on record.</td></tr>
+</tbody></table></div>
+
+<h3>Personality: the trusted senior accountant down the street</h3>
+<div class="grid2">
+<div id="sliders"></div>
+<div><p>They have seen every kind of booking and every kind of mess, so nothing alarms them. They answer in your dialect, put the number first and never make you feel slow for asking. Proud of statements that balance to the dinar; serious about money, warm with people.</p>
+<p><b>Archetype:</b> the Sage (clarity, knowing where you stand), grounded by the Everyman (plain, local, one of us). Never the Magician ("transform your agency with AI"), never the Jester.</p></div>
+</div>
+
+<h3>Brand goals <span class="pill">proposed, 12–18 months</span></h3>
+<div class="auto">
+<div class="card"><h4>Own "daftar" for travel</h4><p class="muted">When an owner asks "what do you keep your books in?", the answer is Folio.</p></div>
+<div class="card"><h4>Be trusted on paper</h4><p class="muted">The clearest invoices and statements in the trade; the paper sells Folio.</p></div>
+<div class="card"><h4>Earn the accountants</h4><p class="muted">Make Folio the tool accountants recommend because it never fails a balance check.</p></div>
+<div class="card"><h4>Kurdistan Region, then Iraq</h4><p class="muted">Erbil, Sulaymaniyah, Duhok; then Baghdad, Najaf, Karbala, Basra in Arabic.</p></div>
+<div class="card"><h4>Grow by referral</h4><p class="muted">Founding agencies, partner accountants, refer-an-agency; not discounts.</p></div>
+<div class="card"><h4>Stay honest at scale</h4><p class="muted">Every number in marketing is one a customer could check.</p></div>
+</div>
+</div></section>
+
+<!-- F·02 -->
+<section class="band paper" id="market"><div class="wrap">
+<div class="head"><span class="folio">F·02</span><h2>The real competitor is the daftar</h2><p>Market and competitors: who agencies use today, and the gap Folio owns.</p></div>
+<div class="grid2">
+<div>
+<p class="lead">Small, owner-run offices; tickets bought from a consolidator on credit, mostly in dollars; customers paying in dollars or dinars, now or later, at a rate agreed at the counter.</p>
+<ul class="clean">
+<li><b>Habit is the incumbent.</b> Folio must look as simple as the daftar and prove it knows more.</li>
+<li><b>Trust travels person to person.</b> Owners copy owners and listen to their accountant.</li>
+<li><b>Two currencies are a daily fact.</b> A tool that adds USD to IQD is wrong on its first screen.</li>
+<li><b>Language is a loyalty signal.</b> Sorani in the Kurdistan Region, Iraqi office Arabic further south.</li>
+<li><b>Paper still matters.</b> The invoice is the most-seen piece of the brand.</li>
+</ul>
+<p class="note">About 38 million internet users in Iraq (81.7%) and 34.3 million social media identities at the start of 2025 (DataReportal); about 33.6 million Facebook users in December 2025 (NapoleonCat). Owners discover and decide on WhatsApp and Facebook.</p>
+</div>
+<div class="card"><h4>Map A · built for whom, used by whom</h4><div class="fig" id="map" style="min-height:360px"><svg role="img" aria-label="Positioning map: Folio alone in the top-right quadrant, built for the travel trade and usable by anyone at the counter"></svg></div></div>
+</div>
+
+<h3>Five kinds of alternative</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Alternative</th><th>Strengths</th><th>Gaps for an Iraqi agency</th><th>How Folio differs</th></tr></thead><tbody>
+<tr><td><b>Daftar and Excel</b></td><td>Free, familiar, flexible, no internet</td><td>No profit until someone adds it up; currencies mixed; one copy; no trusted statement</td><td>A daftar that adds itself up, in the same words</td></tr>
+<tr><td><b>General accounting and local ERP</b> (desktop Arabic programs; Odoo and ERPNext partners in Erbil)</td><td>Complete accounting; local support; customisable</td><td>Built for accountants; a sale is an invoice line, not a ticket; setup is a project; rarely Sorani</td><td>Starts from the booking; live today; real journal for the accountant on Pro</td></tr>
+<tr><td><b>Regional Arabic cloud</b> (e.g. Daftra, Qoyod)</td><td>Polished SaaS; Arabic; travel templates; free trials</td><td>Egyptian or Saudi tax rules; no Sorani; foreign payment and support</td><td>Made in and for Iraq: IQD and USD apart, FIB and ZainCash, Kurdish support</td></tr>
+<tr><td><b>Global SMB accounting</b> (Xero, QuickBooks)</td><td>World-class products, integrations</td><td>English-first; card billing; no RTL Kurdish or Arabic</td><td>One trade, one region, three languages</td></tr>
+<tr><td><b>Enterprise travel back-office</b></td><td>GDS and BSP automation</td><td>Built and priced for large operations; months of onboarding</td><td>For the agency that buys from the consolidator; live this afternoon</td></tr>
+</tbody></table></div>
+
+<h3>What the category does, and what Folio does instead</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Category habit</th><th>Folio instead</th></tr></thead><tbody>
+<tr><td>"All-in-one ERP, manage everything"</td><td>Answer four questions: did I make money, who owes me, who do I owe, how much cash</td></tr>
+<tr><td>Airplanes, globes, suitcases, beaches</td><td>Paper, numbers, the counter, the phone</td></tr>
+<tr><td>Blue gradients and stock smiles</td><td>Flat teal and white, one apricot fold, real agencies</td></tr>
+<tr><td>Accountant language</td><td>The counter's words: booking, paid, part paid, owes you</td></tr>
+<tr><td>MSA or English only</td><td>Sorani first in the Kurdistan Region, Iraqi office Arabic, English third</td></tr>
+<tr><td>Discount-led launches</td><td>Free trial, a demo at the agency, referrals from other owners</td></tr>
+</tbody></table></div>
+<p class="note">Strengths and gaps describe each category, not a test of each product. Refresh the figures yearly; sources in <span class="code">platform/02-market.md</span>.</p>
+</div></section>
+
+<!-- F·03 -->
+<section class="band" id="positioning"><div class="wrap">
+<div class="head"><span class="folio">F·03</span><h2>The account book that knows the travel trade</h2><p>Positioning: the category Folio claims, the space it owns and the proof behind every claim.</p></div>
+<div class="grid2">
+<div class="card fold">
+<h4>Positioning statement</h4>
+<p>For <b>owners of small and mid-sized travel agencies in Kurdistan and Iraq</b> who run their business from a daftar, an Excel sheet and memory, <b>Folio</b> is the <b>account book that knows the travel trade</b>: every booking carries its price and its cost, so profit, debts, supplier balances and cash are known the moment the ticket is issued, in dollars and dinars kept apart, in Kurdish, Arabic or English. Unlike general accounting software it needs no accountant to use; unlike the daftar it adds itself up and never loses a page.</p>
+</div>
+<div class="tri">
+<h4>In one sentence</h4>
+<p class="big">Folio tells a travel agency where it stands, today, in dollars and dinars.</p>
+<p class="big" lang="ckb" dir="rtl">فۆلیۆ ئەمڕۆ پێت دەڵێت نووسینگەکەت لە کوێ وەستاوە، بە دۆلار و دینار.</p>
+<p class="big" lang="ar" dir="rtl">فوليو يخبرك اليوم أين يقف مكتبك، بالدولار والدينار.</p>
+</div>
+</div>
+
+<h3>Territory: certainty, not power or romance</h3>
+<div class="scroll"><table><thead><tr><th>Not this territory</th><th>Folio's territory</th></tr></thead><tbody>
+<tr><td>Power, control, "manage everything"</td><td><b>Clarity:</b> four questions answered</td></tr>
+<tr><td>Travel romance, journeys, the world</td><td><b>The counter,</b> the ticket, the dinar</td></tr>
+<tr><td>Innovation, AI, transformation</td><td><b>Exactness,</b> habit, calm</td></tr>
+<tr><td>Corporate compliance</td><td><b>The owner's own understanding</b></td></tr>
+</tbody></table></div>
+
+<h3>Proof points</h3>
+<p>Every claim in marketing traces to one of these. All are true of the product today.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Claim</th><th>Proof in the product</th></tr></thead><tbody>
+<tr><td><b>Profit the moment you sell</b></td><td>Each booking stores sell price and cost; profit shows while typing</td></tr>
+<tr><td><b>Dollars and dinars kept apart</b></td><td>Balances per currency; a per-booking agreed rate; <span class="num">219,000 IQD</span> pays off <span class="num">$150.00</span></td></tr>
+<tr><td><b>Who owes you, who you owe</b></td><td>Customer and supplier balances; statements; one-tap WhatsApp reminders; starting balances</td></tr>
+<tr><td><b>Made for here</b></td><td>Sorani, Iraqi Arabic, English; RTL; Western digits; Iraqi month names; FIB, FastPay, ZainCash</td></tr>
+<tr><td><b>Still a real ledger</b></td><td>Double-entry underneath; journal, trial balance and per-currency P&amp;L on Pro</td></tr>
+<tr><td><b>Your name on the paper</b></td><td>A4 invoices, receipts and statements with the agency's logo; cost and profit never printed</td></tr>
+<tr><td><b>Staff see only what they should</b></td><td>Owner, accountant and agent roles enforced by the server; "Who did what" history</td></tr>
+<tr><td><b>Your data stays yours</b></td><td>Excel export any time; nightly encrypted off-site backups</td></tr>
+<tr><td><b>Easy to start, fair price</b></td><td>14 days free, no card; <span class="num">$20</span> a month per agency, unlimited staff</td></tr>
+</tbody></table></div>
+
+<h3>What Folio refuses to be</h3>
+<div class="auto">
+<div class="card"><h4>Not an ERP</h4><p class="muted">No inventory, payroll or HR.</p></div>
+<div class="card"><h4>Not a booking engine</h4><p class="muted">It records what was sold; it does not sell travel.</p></div>
+<div class="card"><h4>Not a currency converter</h4><p class="muted">It will never add dollars to dinars for a prettier total.</p></div>
+<div class="card"><h4>Not a growth-hack brand</h4><p class="muted">No countdowns, fake scarcity or invented reviews.</p></div>
+</div>
+</div></section>
+
+<!-- F·04 -->
+<section class="band paper" id="audience"><div class="wrap">
+<div class="head"><span class="folio">F·04</span><h2>Win the owner, prove it to the accountant, design for the agent's thumb</h2><p>Audience: the agency we serve, the four people who decide, and five personas.</p></div>
+<div class="grid2">
+<div>
+<h4>Ideal agency <span class="pill">validate in the first 30 sales calls</span></h4>
+<div class="scroll"><table><tbody>
+<tr><td>Size</td><td>2–15 staff, one or two branches</td></tr>
+<tr><td>Where</td><td>Erbil, Sulaymaniyah, Duhok; then Kirkuk, Baghdad, Najaf, Karbala, Basra</td></tr>
+<tr><td>Volume</td><td>About 50–600 bookings a month, seasonal peaks</td></tr>
+<tr><td>Mix</td><td>Tickets via a consolidator on credit; visas; hotels; Umrah &amp; Hajj; packages</td></tr>
+<tr><td>Books today</td><td>Paper daftar and/or Excel; an accountant monthly or never</td></tr>
+<tr><td>Triggers</td><td>Unexplained cash gap; dispute with the consolidator; a new branch; season starting; the accountant leaving</td></tr>
+</tbody></table></div>
+</div>
+<div>
+<h4>The buying circle</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Role</th><th>Must believe</th><th>Says yes when</th></tr></thead><tbody>
+<tr><td><b>Owner</b> decides, pays</td><td>"I'll see today's profit and who owes me, in both currencies, without asking anyone"</td><td>The demo shows their last booking with its profit</td></tr>
+<tr><td><b>Accountant</b> can veto</td><td>"Statements balance to the dinar; every change is in the log"</td><td>They see the journal and trial balance</td></tr>
+<tr><td><b>Sales agent</b> adopts or resists</td><td>"A booking takes a minute and the invoice prints right"</td><td>They enter a ticket in under a minute on a phone</td></tr>
+<tr><td><b>Champion</b> often the owner's son or daughter</td><td>"This is the one my father will keep using"</td><td>They find Folio on Instagram and book the demo</td></tr>
+</tbody></table></div>
+</div>
+</div>
+
+<h3>Personas</h3>
+<div class="auto" id="personas"></div>
+<p class="note">Personas are composites for design and copy decisions, not real people.</p>
+
+<h3>Their words, our words</h3>
+<div class="scroll"><table><thead><tr><th>They say</th><th>Sorani</th><th>Iraqi Arabic</th><th>Folio says</th></tr></thead><tbody>
+<tr><td>Who owes me?</td><td lang="ckb" dir="rtl">کێ قەرزارمە؟</td><td lang="ar" dir="rtl">منو عليه فلوس؟</td><td>Who owes you</td></tr>
+<tr><td>The book</td><td lang="ckb" dir="rtl">دەفتەر</td><td lang="ar" dir="rtl">الدفتر</td><td>The account book</td></tr>
+<tr><td>Today's dollar rate</td><td lang="ckb" dir="rtl">نرخی دۆلاری ئەمڕۆ</td><td lang="ar" dir="rtl">سعر الصرف اليوم</td><td>Dollar rate</td></tr>
+<tr><td>He paid half</td><td lang="ckb" dir="rtl">نیوەی داوە</td><td lang="ar" dir="rtl">دفع نصها</td><td>Part paid</td></tr>
+<tr><td>Close the day</td><td lang="ckb" dir="rtl">ڕۆژەکە دابخە</td><td lang="ar" dir="rtl">نسدّ اليوم</td><td>Close the day</td></tr>
+</tbody></table></div>
+
+<h3>Who Folio is not for</h3>
+<p>Large travel management companies with BSP and GDS mid-office needs; agencies that want a public booking site; businesses that need inventory or payroll; anyone who wants the books to look better than they are. Saying so clearly builds trust with everyone else.</p>
+</div></section>
+
+<!-- F·05 -->
+<section class="band" id="story"><div class="wrap">
+<div class="head"><span class="folio">F·05</span><h2>Seven in the evening, at the counter</h2><p>Story and manifesto: the agency's story, told without a startup legend.</p></div>
+<div class="grid2">
+<div>
+<p class="lead">It is seven in the evening at a travel agency in Erbil. The last customer has gone. On the counter: a daftar with a pen in it, a calculator, two phones, a drawer with dollars and dinars in separate stacks, and a printout from the consolidator showing what the agency owes them.</p>
+<p>Today the agency sold eleven tickets, two Turkey visas and a hotel in Istanbul. Was it a good day? Nobody can say yet. Someone will add it up later. Maybe.</p>
+<p>Every agency we know has a version of that evening. Not because the people are careless: they are some of the hardest-working business owners in the country. The tools were never made for them. Paper doesn't add itself up. Excel doesn't know what a PNR is. Accounting software speaks the accountant's language and assumes one currency. Products from abroad don't speak Kurdish at all.</p>
+<p>Folio is the account book made for that counter. You record the booking once, and the book does the rest. The profit is there before the customer leaves.</p>
+<div class="card" style="margin-top:18px;border-style:dashed"><h4>Founder's paragraph <span class="pill">to write</span></h4><p class="muted" style="margin:0">One true moment that made you build Folio: the evening you saw an agency's books, the question an owner couldn't answer. Under 80 words, first person, no superlatives.</p></div>
+</div>
+<div>
+<h4>The one-liner origin</h4>
+<p class="big">Folio started with a question no travel agency owner could answer at seven in the evening: <i>did we make money today?</i></p>
+<h4 style="margin-top:28px">Story principles</h4>
+<ul class="clean">
+<li><b>Show the counter, not the founder's genius.</b> The hero is the agency owner.</li>
+<li><b>One concrete scene beats three adjectives.</b> Seven o'clock, two stacks of notes, the consolidator's printout.</li>
+<li><b>Never mock the daftar.</b> It served agencies for decades; Folio is its next page.</li>
+<li><b>Every number is real or plainly illustrative.</b> "Eleven tickets", never a statistic about customers we do not have.</li>
+</ul>
+</div>
+</div>
+
+<h3>Manifesto</h3>
+<div class="manifesto fold">
+<p class="mt">In its place.</p>
+<ol>
+<li>We believe a business that handles this much money deserves to know where it stands. Tonight, not at the end of the month.</li>
+<li>We believe the people at the counter are not bad with numbers. They were given bad books.</li>
+<li>We believe a dollar is a dollar and a dinar is a dinar. Adding them together is not a total. It is a guess.</li>
+<li>We believe in the words the counter already uses. Who owes you. Who you owe. Paid. Part paid. Not paid yet. If an agent has to ask what a screen means, the screen is wrong.</li>
+<li>We believe Kurdish is not a translation. Neither is Iraqi Arabic. The book should speak the language of the person holding it, and count in the digits on the receipt.</li>
+<li>We believe the agency's name belongs at the top of the invoice. Ours can sit small at the foot.</li>
+<li>We believe a cost is private. The customer sees the price. The agent sees the sale. The owner sees the profit.</li>
+<li>We believe trust is earned one balance at a time. So we will not invent numbers, borrow praise or hide a loss. Every figure we show can be traced to the booking that made it.</li>
+<li>We believe your books are yours. Take them to Excel whenever you like. Leave whenever you like.</li>
+<li>We believe in the folded corner: the oldest way of keeping your place. Every ticket in its place. Every dinar in its place. Every evening, in balance.</li>
+</ol>
+<p class="sig"><span class="dbl">Folio. The account book for travel agencies.</span></p>
+</div>
+
+<h3>Short manifesto, three languages</h3>
+<div class="grid3">
+<div class="card"><div class="copyrow"><h4>English</h4><button type="button" data-copy="m-en">Copy</button></div><p id="m-en">A dollar is a dollar and a dinar is a dinar. The people at the counter are not bad with numbers; they were given bad books. So we made a better one: it speaks Kurdish, Arabic and English, puts your agency's name at the top and keeps your cost to yourself, and tells you tonight, not next month, where you stand. Every ticket, every dinar, in its place.</p></div>
+<div class="card" lang="ckb" dir="rtl"><div class="copyrow"><h4>کوردی</h4><button type="button" data-copy="m-ckb">کۆپی</button></div><p id="m-ckb">دۆلار دۆلارە و دینار دینارە. ئەوانەی لە پشت پێشخانن کێشەیان لەگەڵ ژمارە نییە؛ دەفتەری خراپیان پێدراوە. بۆیە دەفتەرێکی باشترمان دروستکرد: بە کوردی، عەرەبی و ئینگلیزی قسە دەکات، ناوی نووسینگەکەت لە سەرەوە دادەنێت، تێچووەکەت بۆ خۆت دەهێڵێتەوە، و ئەمشەو، نەک مانگی داهاتوو، پێت دەڵێت لە کوێ وەستاویت. هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.</p></div>
+<div class="card" lang="ar" dir="rtl"><div class="copyrow"><h4>العربية</h4><button type="button" data-copy="m-ar">نسخ</button></div><p id="m-ar">الدولار دولار والدينار دينار. من يقفون خلف الكاونتر ليسوا ضعفاء في الأرقام؛ لقد أُعطوا دفاتر سيئة. لذلك صنعنا دفتراً أفضل: يتكلم الكوردية والعربية والإنجليزية، ويضع اسم مكتبك في الأعلى، ويحتفظ بكلفتك لك وحدك، ويخبرك الليلة، لا الشهر القادم، أين تقف. كل تذكرة، كل دينار، في مكانه.</p></div>
+</div>
+<p class="note">Sorani and Arabic need native-speaker review before public use.</p>
+</div></section>
+
+<!-- F·06 -->
+<section class="band paper" id="messaging"><div class="wrap">
+<div class="head"><span class="folio">F·06</span><h2>Record a booking once. Know where you stand.</h2><p>Messaging: the core message, tagline, pillars, pitches and the words that answer objections.</p></div>
+<div class="tri">
+<p class="big">Record a booking once. Know its profit, who owes you and what you owe, in dollars and dinars, before the customer leaves the counter.</p>
+<p class="big" lang="ckb" dir="rtl">یەک جار حجزەکە تۆمار بکە. پێش ئەوەی کڕیار لە پێشخان بڕوات، قازانجەکەی، ئەوەی کێ قەرزارتە و ئەوەی تۆ قەرزاری کێیت بزانە، بە دۆلار و دینار.</p>
+<p class="big" lang="ar" dir="rtl">سجّل الحجز مرة واحدة. اعرف ربحه، ومن عليه لك، وما عليك، بالدولار والدينار، قبل أن يغادر الزبون الكاونتر.</p>
+</div>
+
+<h3>Tagline: keep it</h3>
+<div class="grid2">
+<div class="card fold">
+<p class="big" style="margin-bottom:6px">Every ticket, every dinar, in balance.</p>
+<p class="big" lang="ckb" dir="rtl" style="margin-bottom:6px">هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.</p>
+<p class="big" lang="ar" dir="rtl" style="margin-bottom:12px">كل تذكرة، كل دينار، في مكانه.</p>
+<p class="muted" style="margin:0">It names the two things agencies count, promises the one thing they lack, and its Sorani and Arabic forms ("in its place") tie straight to the folded corner.</p>
+</div>
+<div class="card"><h4>Rating</h4><div id="rating"></div><p class="note" style="margin-top:10px">The Sorani line on the website is current; <span class="code">BRAND.md</span> showed the older «… ڕێک.», now updated.</p></div>
+</div>
+
+<h3>Campaign lines, rotated under the signature</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Line</th><th>Sorani</th><th>Arabic</th><th>Use</th></tr></thead><tbody>
+<tr><td data-l="Line"><b>Know where you stand.</b></td><td data-l="Sorani" lang="ckb" dir="rtl">بزانە لە کوێ وەستاویت.</td><td data-l="Arabic" lang="ar" dir="rtl">اعرف أين تقف.</td><td data-l="Use">Campaigns, ads, demo invitations</td></tr>
+<tr><td data-l="Line"><b>Your daftar, done right.</b></td><td data-l="Sorani" lang="ckb" dir="rtl">دەفتەرەکەت، بە دروستی.</td><td data-l="Arabic" lang="ar" dir="rtl">دفترك، كما يجب.</td><td data-l="Use">Social, launch posts, flyers</td></tr>
+<tr><td data-l="Line"><b>Profit at the counter.</b></td><td data-l="Sorani" lang="ckb" dir="rtl">قازانج لە پێشخانەوە.</td><td data-l="Arabic" lang="ar" dir="rtl">الربح عند الكاونتر.</td><td data-l="Use">Feature headline, video titles</td></tr>
+<tr><td data-l="Line"><b>Dollars and dinars, never mixed.</b></td><td data-l="Sorani" lang="ckb" dir="rtl">دۆلار و دینار، هەرگیز تێکەڵ نابن.</td><td data-l="Arabic" lang="ar" dir="rtl">الدولار والدينار، لا يختلطان أبداً.</td><td data-l="Use">Feature headline, explainer</td></tr>
+<tr><td data-l="Line"><b>The account book for travel agencies.</b></td><td data-l="Sorani" lang="ckb" dir="rtl">دەفتەری حساب بۆ نووسینگەکانی گەشت و گوزار.</td><td data-l="Arabic" lang="ar" dir="rtl">دفتر الحسابات لمكاتب السفر والسياحة.</td><td data-l="Use">Descriptor in ads and bios</td></tr>
+</tbody></table></div>
+
+<h3>Messaging house</h3>
+<div class="house">
+<div class="roof"><span>Every ticket, every dinar, in balance.</span></div>
+<div class="pillars">
+<div><span class="folio">1</span><h4>Profit at the counter</h4><p>Know the profit before the customer leaves.</p><p lang="ckb" dir="rtl">پێش ئەوەی کڕیار بڕوات، قازانجەکە بزانە.</p><p lang="ar" dir="rtl">اعرف الربح قبل أن يغادر الزبون.</p><p class="note">Live profit on the booking form; profit by service</p></div>
+<div><span class="folio">2</span><h4>Dollars and dinars, kept apart</h4><p>Dollars stay dollars. Dinars stay dinars.</p><p lang="ckb" dir="rtl">دۆلار هەر دۆلارە، دینار هەر دینارە.</p><p lang="ar" dir="rtl">الدولار يبقى دولاراً. والدينار ديناراً.</p><p class="note">Per-booking rate; <span class="num">219,000 IQD</span> pays off <span class="num">$150.00</span></p></div>
+<div><span class="folio">3</span><h4>Who owes you, who you owe</h4><p>Every customer, every supplier, one list.</p><p lang="ckb" dir="rtl">هەموو کڕیارێک، هەموو دابینکەرێک، لە یەک لیستدا.</p><p lang="ar" dir="rtl">كل زبون، كل مجهّز، في قائمة واحدة.</p><p class="note">Balances; statements; one-tap WhatsApp reminder</p></div>
+<div><span class="folio">4</span><h4>Your name on the paper</h4><p>Invoices your customers trust.</p><p lang="ckb" dir="rtl">پسووڵەیەک کە کڕیارەکانت متمانەی پێدەکەن.</p><p lang="ar" dir="rtl">فواتير يثق بها زبائنك.</p><p class="note">Agency logo; three languages; cost never printed</p></div>
+<div><span class="folio">5</span><h4>Safe hands</h4><p>Everyone sees only what they should.</p><p lang="ckb" dir="rtl">هەرکەس تەنها ئەوە دەبینێت کە پێویستە.</p><p lang="ar" dir="rtl">كلٌّ يرى ما يخصّه فقط.</p><p class="note">Roles; "Who did what"; nightly backups; Excel export</p></div>
+</div>
+<div class="found"><span>Made in and for Kurdistan and Iraq</span><span>Honest by design</span><span>Fair, simple price</span></div>
+</div>
+
+<h3>Messages by audience</h3>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th>Lead with</th><th>Prove with</th><th>Close with</th><th>Avoid</th></tr></thead><tbody>
+<tr><td data-l=""><b>Owner</b></td><td data-l="Lead with">Today's profit and who owes you</td><td data-l="Prove with">Home screen in both currencies; profit by service</td><td data-l="Close with">"14 days free, we'll set it up at your counter"</td><td data-l="Avoid">Accounting terms</td></tr>
+<tr><td data-l=""><b>Accountant</b></td><td data-l="Lead with">Books that balance, from the counter</td><td data-l="Prove with">Journal, trial balance, per-currency P&amp;L, history</td><td data-l="Close with">"Partner accountants get [terms to decide]"</td><td data-l="Avoid">Over-simplifying</td></tr>
+<tr><td data-l=""><b>Sales agent</b></td><td data-l="Lead with">A booking in a minute</td><td data-l="Prove with">Phone booking form; invoice in Kurdish</td><td data-l="Close with">"Your day's takings, ready at closing"</td><td data-l="Avoid">Monitoring and blame</td></tr>
+<tr><td data-l=""><b>Champion</b></td><td data-l="Lead with">A modern tool your father will keep</td><td data-l="Prove with">Sorani app on the owner's phone; free demo</td><td data-l="Close with">"Book the demo for your father"</td><td data-l="Avoid">Hype</td></tr>
+</tbody></table></div>
+
+<h3>Elevator pitches</h3>
+<div class="grid3">
+<div class="card"><div class="copyrow"><h4>10 seconds</h4><button type="button" data-copy="p10">Copy</button></div><p id="p10">Folio is the account book for travel agencies in Kurdistan and Iraq: one entry per booking, and you know your profit, who owes you and your cash, in dollars and dinars.</p></div>
+<div class="card"><div class="copyrow"><h4>30 seconds</h4><button type="button" data-copy="p30">Copy</button></div><p id="p30">Most agencies here keep their books in a daftar or Excel and learn what they earned weeks later. With Folio, the agent records the booking once, with what the customer pays and what it costs you, and you see the profit right away, plus who owes you, what you owe each supplier and the cash in every drawer and wallet, with dollars and dinars kept apart. It works in Kurdish, Arabic and English, prints invoices with your name, and costs $20 a month for the whole agency.</p></div>
+<div class="card"><h4>2 minutes · demo opening</h4><ol class="steps"><li>Ask: "What did you earn yesterday?"</li><li>Enter one of yesterday's real tickets with them; let the profit appear.</li><li>Take a dinar payment on it.</li><li>Print the invoice in their language.</li><li>Open the home screen.</li><li>Close: "That's your agency, every day. Try it free for 14 days; we'll set it up with you."</li></ol></div>
+</div>
+
+<h3>Boilerplate</h3>
+<div class="grid3">
+<div class="card"><div class="copyrow"><h4>25 words</h4><button type="button" data-copy="b25">Copy</button></div><p id="b25">Folio is the account book for travel agencies in Kurdistan and Iraq. Record each booking once; see profit, debts and cash in dollars and dinars.</p></div>
+<div class="card"><div class="copyrow"><h4>50 words</h4><button type="button" data-copy="b50">Copy</button></div><p id="b50">Folio is the account book built for travel agencies in Kurdistan and Iraq. Agents record each booking once; Folio keeps the profit, customer and supplier balances and cash in dollars and dinars, kept apart. It works in Kurdish, Arabic and English, on the web and iPhone, from $20 a month.</p></div>
+<div class="card"><div class="copyrow"><h4>100 words</h4><button type="button" data-copy="b100">Copy</button></div><p id="b100">Folio (فۆلیۆ · فوليو) is the account book built for travel agencies in the Kurdistan Region and Iraq. Instead of a paper daftar or Excel, agents record each booking once (flight, visa, hotel, Umrah &amp; Hajj or package) with what the customer pays and what it costs. Folio shows the profit at once and keeps every customer's and supplier's balance, plus cash, bank and FIB, FastPay or ZainCash wallets, in dollars and dinars kept apart. It prints invoices with the agency's own name in Kurdish, Arabic or English, and keeps proper double-entry books for the accountant. Basic is $20 a month per agency; Pro, with accountant tools, is $35.</p></div>
+</div>
+
+<h3>Objections, answered calmly, then shown</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>They say</th><th>Answer</th></tr></thead><tbody>
+<tr><td data-l="They say"><b>"My daftar works fine."</b></td><td data-l="Answer">"It does; it's how you got here. Can it tell you this month's profit right now? Let's put yesterday's tickets in and see."</td></tr>
+<tr><td data-l="They say"><b>"I have an accountant."</b></td><td data-l="Answer">"Good, keep them. Folio gives them clean entries from the counter; on Pro they get the journal and trial balance. Their month-end gets shorter."</td></tr>
+<tr><td data-l="They say"><b>"My staff will see my profit."</b></td><td data-l="Answer">"They can't. Sales agents never see cost, profit or supplier balances; the server doesn't send it to them."</td></tr>
+<tr><td data-l="They say"><b>"What if the internet cuts?"</b></td><td data-l="Answer">"Your books are on our server with nightly encrypted backups, not on one computer." <span class="pill">confirm the offline story before promising more</span></td></tr>
+<tr><td data-l="They say"><b>"What if I want to leave?"</b></td><td data-l="Answer">"Export everything to Excel, any time, from Settings. Your data is yours."</td></tr>
+<tr><td data-l="They say"><b>"It's expensive."</b></td><td data-l="Answer">"Basic is $20 a month for the whole agency, unlimited staff. If one ticket earns you more than that, one booking pays for the month."</td></tr>
+<tr><td data-l="They say"><b>"I'm not good with computers."</b></td><td data-l="Answer">"If you can send a WhatsApp, you can read Folio. And we'll sit with you for the first day."</td></tr>
+<tr><td data-l="They say"><b>"Who else uses it?"</b></td><td data-l="Answer">Never inflate. "Folio is new; that's why we come to your office and set it up ourselves."</td></tr>
+</tbody></table></div>
+
+<h3>Things we never say</h3>
+<div class="auto">
+<div class="card"><h4>Category clichés</h4><p class="muted">All-in-one, ERP, end-to-end, seamless, revolutionary, AI-powered.</p></div>
+<div class="card"><h4>Borrowed proof</h4><p class="muted">"Trusted by thousands", "the #1", any rating or count that is not real and checkable.</p></div>
+<div class="card"><h4>Travel romance</h4><p class="muted">Your journey, take off, fly high, explore; passports with sunglasses.</p></div>
+<div class="card"><h4>Mixed money</h4><p class="muted">"Total" beside USD + IQD; "converted to" on customer documents.</p></div>
+<div class="card"><h4>Shame</h4><p class="muted">"Stop staff theft". Say "everyone sees only what they should".</p></div>
+<div class="card"><h4>Private figures</h4><p class="muted">Profit, net price or margin on anything a customer sees.</p></div>
+</div>
+</div></section>
+
+<!-- F·07 -->
+<section class="band" id="voice"><div class="wrap">
+<div class="head"><span class="folio">F·07</span><h2>Calm, exact and local</h2><p>Voice and tone: the number first, the currency always, the next step obvious.</p></div>
+<p class="big" style="margin-bottom:24px">Folio speaks like a good agency accountant. Never cute about money, never alarmed, never in a hurry to impress.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Be</th><th>Not</th><th>In practice</th><th>Example</th></tr></thead><tbody>
+<tr><td data-l="Be"><b>Calm</b></td><td data-l="Not">Alarmed, slick</td><td data-l="In practice">Facts, then the next step. No exclamation marks in the product.</td><td data-l="Example">"Shilan owes <span class="num">$412.00</span>. Send a reminder?"</td></tr>
+<tr><td data-l="Be"><b>Exact</b></td><td data-l="Not">Vague, clever</td><td data-l="In practice">Real figures with their currency; names and dates.</td><td data-l="Example">"Profit today: <span class="num">+$186.00 · +75,000 IQD</span>"</td></tr>
+<tr><td data-l="Be"><b>Local</b></td><td data-l="Not">Exotic, translated</td><td data-l="In practice">Erbil, Duhok, <span class="code">EBL → IST</span>, FIB, Newroz.</td><td data-l="Example">"Erbil → Istanbul, 12 Dec"</td></tr>
+<tr><td data-l="Be"><b>Plain</b></td><td data-l="Not">Technical</td><td data-l="In practice">The counter's words. One idea per sentence.</td><td data-l="Example">"Who owes you", not "Accounts receivable aging"</td></tr>
+<tr><td data-l="Be"><b>Courteous</b></td><td data-l="Not">Matey, cold</td><td data-l="In practice">Respect seniority; thank people; never blame.</td><td data-l="Example">"This booking was deleted by Lana at 14:20. It stays in the history."</td></tr>
+</tbody></table></div>
+
+<h3>Tone map</h3>
+<div class="tonemap" id="tonemap"></div>
+
+<h3>Writing rules</h3>
+<div class="grid3">
+<div class="card"><h4>All languages</h4><ol class="steps">
+<li>Number first: "<span class="num">$412.00</span> owed by Shilan".</li>
+<li>Every amount carries its currency: <span class="num">$412.00 · 150,000 IQD</span>. Never added, never converted.</li>
+<li>Western digits (0–9) for money, dates, PNRs and passports, in every language.</li>
+<li>Buttons are verbs, one to three words.</li>
+<li>Sentence case; capitals only for IATA codes and PNRs.</li>
+<li>No exclamation marks in the product.</li>
+<li>Status words, not just colours.</li>
+<li>Name people, not roles.</li>
+<li>Customer text never mentions cost, profit or margin.</li>
+<li>No invented proof.</li>
+</ol></div>
+<div class="card"><h4>Sorani</h4><ul class="clean">
+<li><b lang="ckb">تۆ</b> in the app; <b lang="ckb">ئێوە</b> in reminders to the agency's customers.</li>
+<li><b lang="ckb">کاک</b> before men's names, <b lang="ckb">خاتوو</b> before women's.</li>
+<li>Real Sorani letters: <span lang="ckb">ۆ ێ ڵ ڕ ە</span>; never Latin-script Kurdish.</li>
+<li>Trade words agencies use: <span lang="ckb">حجز · پسووڵە · کەشف حساب · قاسە</span>.</li>
+<li>Dates <span class="num">4/12/2026</span> in tables; month names in text.</li>
+</ul></div>
+<div class="card"><h4>Arabic · Iraqi office</h4><ul class="clean">
+<li>Iraqi office words: <span lang="ar">قاصة · زبون · مجهّز · وصل قبض · كشف حساب</span>.</li>
+<li><b lang="ar">أنت</b> in the app; <b lang="ar">حسابكم</b> in reminders.</li>
+<li>Iraqi month names: <span lang="ar">كانون الأول، تشرين الثاني</span>.</li>
+<li>Dialect (<span lang="ar">شكد، منو، اكو</span>) only in WhatsApp chat and voice-overs.</li>
+</ul><h4 style="margin-top:14px">English</h4><p class="muted" style="margin:0">Plain international English, British spelling; <span class="num">4 Dec 2026</span>, <span class="num">14:20</span>.</p></div>
+</div>
+
+<h3>Vocabulary: the app's own words</h3>
+<div class="scroll"><table class="stack vocab"><thead><tr><th>English</th><th>Sorani</th><th>Arabic</th><th>Never</th></tr></thead><tbody id="vocab"></tbody></table></div>
+<p class="note">Matches <span class="code">web/lib/ckb.ts</span> and <span class="code">web/lib/ar.ts</span>. The older design-system voice page says "Sale / فرۆشتن / پسوولە"; the product says "Booking / حجز / پسووڵە". Follow the product.</p>
+
+<h3>Before and after</h3>
+<div class="ba" id="ba"></div>
+</div></section>
+
+<!-- F·08 -->
+<section class="band paper" id="identity"><div class="wrap">
+<div class="head"><span class="folio">F·08</span><h2>Paper, numbers and one folded corner</h2><p>Visual identity: the symbol's geometry, lockups, colour, type, five graphic devices, icons, photography, charts, motion and two-direction layout.</p></div>
+<div class="grid2">
+<p class="lead">Folio should look like the best-kept account book in the trade: white paper, dark green ink, ruled lines, figures in neat columns, and a single warm corner folded down to mark the page.</p>
+<ol class="steps principles">
+<li><b>Numbers are the hero.</b> Big, tabular, with their currency.</li>
+<li><b>One fold per surface.</b> Scarcity keeps it strong.</li>
+<li><b>Flat and ruled.</b> No gradients, glows, glass or 3D.</li>
+<li><b>Two directions, one book.</b> Only the symbol, the fold and the figures refuse to mirror.</li>
+<li><b>Printed first.</b> If it fails on A4 in black and white, it fails.</li>
+</ol>
+</div>
+
+<h3>The symbol, on its grid</h3>
+<div class="grid2">
+<div class="card">
+<p>A capital <b>F</b> whose top arm ends in a page corner folded down. The F is for Folio; the fold is the bookmark; the 45° cut is the page edge. Grid unit <b>u = 1/8 of the stem</b> (3.75 master units). The construction is drawn on the cover.</p>
+<div class="scroll"><table><thead><tr><th>Part</th><th class="r">u</th><th class="r">Master</th></tr></thead><tbody>
+<tr><td>Stem</td><td class="r num">8 × 32</td><td class="r num">30 × 120</td></tr>
+<tr><td>Top arm with fold</td><td class="r num">23 × 8</td><td class="r num">86.25 × 30</td></tr>
+<tr><td>Fold, right triangle</td><td class="r num">8 × 8</td><td class="r num">30 × 30</td></tr>
+<tr><td>Gap under top arm</td><td class="r num">5</td><td class="r num">18.75</td></tr>
+<tr><td>Middle arm (optically thinned)</td><td class="r num">10 × 7</td><td class="r num">37.5 × 26.25</td></tr>
+<tr><td>Clear space, every side</td><td class="r num">8</td><td class="r num">30</td></tr>
+</tbody></table></div>
+<p class="note">The fold's legs equal the stem, so the same 8u triangle becomes the folded corner on cards, invoices and posters at any scale.</p>
+</div>
+<div class="card">
+<h4>Minimum sizes</h4>
+<div class="sizes">
+<div><img src="logo/svg/folio-symbol-positive.svg" alt="" style="height:36px"><span>Symbol<br><b class="num">24 px · 6 mm</b></span></div>
+<div><img src="logo/svg/folio-horizontal-positive.svg" alt="" style="height:36px"><span>Horizontal<br><b class="num">88 px · 22 mm</b></span></div>
+<div><img src="logo/svg/folio-bilingual-positive.svg" alt="" style="height:36px"><span>Bilingual<br><b class="num">140 px · 35 mm</b></span></div>
+<div><img src="logo/svg/folio-stacked-positive.svg" alt="" style="height:56px"><span>Stacked<br><b class="num">72 px · 18 mm</b></span></div>
+</div>
+<h4 style="margin-top:18px">Lockup by context</h4>
+<ul class="clean">
+<li><b>Horizontal, positive:</b> English site, app header, email</li>
+<li><b>Bilingual or Sorani-first:</b> Sorani app, KRI print, business card</li>
+<li><b>Arabic-first:</b> Arabic material in federal Iraq</li>
+<li><b>Stacked or symbol, reverse:</b> splash, avatar, stickers</li>
+<li><b>Black or white:</b> stamp, foil, engraving; the fold cut free by a hairline</li>
+</ul>
+</div>
+</div>
+
+<h3>Lockups</h3>
+<div class="lockups">
+<figure class="pos wide"><img src="logo/svg/folio-horizontal-positive.svg" alt="Folio horizontal lockup"><figcaption>Horizontal</figcaption></figure>
+<figure class="pos wide"><img src="logo/svg/folio-bilingual-positive.svg" alt="Folio bilingual lockup, Latin and Sorani"><figcaption>Bilingual</figcaption></figure>
+<figure class="pos"><img src="logo/svg/folio-sorani-first-positive.svg" alt="Folio Sorani-first lockup"><figcaption>Sorani-first</figcaption></figure>
+<figure class="pos"><img src="logo/svg/folio-arabic-first-positive.svg" alt="Folio Arabic-first lockup"><figcaption>Arabic-first</figcaption></figure>
+<figure class="rev"><img src="logo/svg/folio-stacked-reverse.svg" alt="Folio stacked lockup, reverse"><figcaption>Stacked · reverse</figcaption></figure>
+<figure class="rev"><img src="logo/svg/folio-symbol-reverse.svg" alt="Folio symbol, reverse"><figcaption>Symbol · reverse</figcaption></figure>
+<figure class="blk wide"><img src="logo/svg/folio-horizontal-black.svg" alt="Folio horizontal lockup, black"><figcaption>One colour · black</figcaption></figure>
+<figure class="ink wide"><img src="logo/svg/folio-horizontal-white.svg" alt="Folio horizontal lockup, white"><figcaption>One colour · white</figcaption></figure>
+</div>
+<div class="appicons">
+<figure><img src="app-icons/folio-app-icon.svg" alt="Folio app icon"><figcaption>App icon</figcaption></figure>
+<figure><img src="app-icons/folio-avatar.svg" alt="Folio social avatar" style="border-radius:50%"><figcaption>Avatar</figcaption></figure>
+<figure><img src="app-icons/folio-favicon.svg" alt="Folio favicon" style="width:32px;height:32px"><figcaption>Favicon</figcaption></figure>
+</div>
+
+<h3>Never</h3>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="fsym" viewBox="-30 -30 146.25 180"><polygon style="fill:var(--fb,#0C5E57);stroke:var(--fs,none);stroke-width:3" points="0,0 30,0 30,120 0,120"/><polygon style="fill:var(--fb,#0C5E57);stroke:var(--fs,none);stroke-width:3" points="0,0 56.25,0 86.25,30 0,30"/><polygon style="fill:var(--fb,#0C5E57);stroke:var(--fs,none);stroke-width:3" points="30,48.75 67.5,48.75 67.5,75 30,75"/><polygon style="fill:var(--ff,#F0956A);stroke:var(--fs,none);stroke-width:3" points="56.25,0 56.25,30 86.25,30"/></symbol></defs></svg>
+<div class="misuse">
+<figure class="ok"><div><svg viewBox="-30 -30 146.25 180"><use href="#fsym"/></svg></div><figcaption><b>Do</b> · as drawn</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180" style="transform:scaleX(-1)"><use href="#fsym"/></svg></div><figcaption><b>Never</b> mirror, even in RTL</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180" style="transform:rotate(-14deg)"><use href="#fsym"/></svg></div><figcaption><b>Never</b> rotate</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180" preserveAspectRatio="none" style="width:104px"><use href="#fsym"/></svg></div><figcaption><b>Never</b> stretch</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180" style="--ff:#4F5FB8"><use href="#fsym"/></svg></div><figcaption><b>Never</b> recolour the fold</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180" style="--fb:none;--ff:none;--fs:#0C5E57"><use href="#fsym"/></svg></div><figcaption><b>Never</b> outline</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180" style="filter:drop-shadow(6px 8px 4px rgba(0,0,0,.45))"><use href="#fsym"/></svg></div><figcaption><b>Never</b> add shadows or effects</figcaption></figure>
+<figure class="busy"><div><svg viewBox="-30 -30 146.25 180"><use href="#fsym"/></svg></div><figcaption><b>Never</b> on a busy ground without a panel</figcaption></figure>
+<figure><div><svg viewBox="-30 -30 146.25 180"><use href="#fsym"/></svg><i class="dot"></i></div><figcaption><b>Never</b> a second apricot element beside it</figcaption></figure>
+</div>
+
+<h3>Colour</h3>
+<p>Teal and white with one warm spot. Click a hex value to copy it.</p>
+<div class="swatches" id="swatches"></div>
+<h4 style="margin-top:22px">Proportion</h4>
+<div class="prop" role="img" aria-label="Colour proportion: about 60 percent white or cloud, 30 percent teal or deep, under 10 percent mint, one spot of apricot">
+<div style="flex:60;background:#fff;color:#0B2A27">White · cloud <b>60%</b></div><div style="flex:30;background:#0C5E57;color:#fff">Teal · deep <b>30%</b></div><div style="flex:8;background:#DCEFE9;color:#0C5E57"><b>&lt;10%</b></div><div style="flex:2;background:#F0956A" title="Apricot: one spot"></div>
+</div>
+<p class="note">On dark surfaces invert: 60% deep, 30% teal, white text, one apricot fold. Print: match the Lab values; record a Pantone reference at the first offset job.</p>
+
+<h4 style="margin-top:22px">Pairings (WCAG, computed)</h4>
+<div class="pairs" id="pairs"></div>
+
+<h4 style="margin-top:22px">Money states: fixed, always with a word or sign</h4>
+<div class="chips">
+<span class="chip profit"><span class="num">+$44.00</span> profit</span>
+<span class="chip paid">Paid</span><span class="chip paid" lang="ckb">دراوە</span><span class="chip paid" lang="ar">مدفوع</span>
+<span class="chip part">Part paid · <span class="num">$120.00</span> left</span><span class="chip part" lang="ckb" dir="rtl">بەشێکی دراوە · <span class="num">$120.00</span> ماوە</span><span class="chip part" lang="ar" dir="rtl">مدفوع جزئياً · المتبقي <span class="num">$120.00</span></span>
+<span class="chip collect">To collect · <span class="num">$412.00</span></span>
+<span class="chip over">Overdue · 12 days</span>
+<span class="chip none">Not paid yet</span><span class="chip none" lang="ckb">هێشتا نەدراوە</span><span class="chip none" lang="ar">غير مدفوع بعد</span>
+</div>
+<p class="note">Sorani and Arabic words for "Overdue" and "To collect" are not in the app yet; agree them with the native reviewer before use.</p>
+
+<h3>Typography</h3>
+<div class="grid2">
+<div class="card fontcard"><p class="fname">Manrope</p><p class="glyph">Aa 0123456789</p><p class="muted">Latin and every figure, in every language. 500 · 600 · 700 · 800. Variable, OFL.</p></div>
+<div class="card fontcard"><p class="fname">Noto Kufi Arabic</p><p class="glyph" lang="ckb" dir="rtl">فۆلیۆ ئا ڕ ێ ۆ</p><p class="muted">Sorani and Arabic, and the <span lang="ckb">فۆلیۆ</span> / <span lang="ar">فوليو</span> wordmarks. 400 · 500 · 700. Variable, OFL.</p></div>
+</div>
+<div class="scale" id="scale"></div>
+<p class="note">Figures use <span class="code">tabular-nums lining-nums</span> wherever money appears; amount columns align on the decimal point. Kufi is set at the Latin pixel size (smaller at display) with far more line height; never letter-space Arabic script.</p>
+
+<h3>Five graphic devices</h3>
+<p>All from the account book. At most two per surface, and the fold only once.</p>
+<div class="devices">
+<div class="card fold dev"><span class="folio">1</span><h4>The fold</h4><p class="muted">45° cut, apricot triangle, right angle down-left. 24 px on cards, 72 px on posters, 14 mm on A4. Stays top-right in RTL.</p><button type="button" id="replay">Replay the fold</button></div>
+<div class="card dev"><span class="folio">2</span><h4>The double rule</h4><p class="muted" style="margin-bottom:4px">Profit today</p><p class="hero num"><span class="dbl">+$186.00</span></p><p class="muted">Under the one figure that matters. Never under words, never in apricot.</p></div>
+<div class="card dev"><span class="folio">3</span><h4>Folio numbers</h4><p class="fn"><span>F·01</span><span>F·02</span><span>F·03</span></p><p class="muted">Chapters, slides, post series. Manrope 700, +6%, always Latin and LTR.</p></div>
+<div class="card dev"><span class="folio">4</span><h4>Money pairs &amp; route strings</h4><p class="pair num">$412.00 · 150,000 IQD</p><p class="pair"><span class="code">EBL → IST</span> &nbsp;<span class="code">PNR 6KQ2LM</span></p><p lang="ckb" dir="rtl" style="margin:0">گەشت <bdi dir="ltr" class="code">EBL → IST</bdi> · <span class="num">$412.00</span></p><p class="muted">A middle dot, never a plus. Isolate as LTR inside RTL so the arrow points right.</p></div>
+<div class="card dev ruled"><span class="folio">5</span><h4>Ledger ruling</h4><p class="muted">Fine rules on the baseline grid and one margin rule. Backgrounds only; never behind figures that must be read.</p></div>
+</div>
+<div class="patterns">
+<figure><img src="patterns/ledger-tile.svg" alt="Ledger ruling tile"><figcaption>ledger-tile.svg</figcaption></figure>
+<figure><img src="patterns/fold-tile-light.svg" alt="Fold tessellation, light"><figcaption>fold-tile-light.svg</figcaption></figure>
+<figure><img src="patterns/fold-tile-dark.svg" alt="Fold tessellation, dark"><figcaption>fold-tile-dark.svg</figcaption></figure>
+<figure><img src="patterns/fold-field-light.svg" alt="Fold field, light"><figcaption>fold-field-light.svg</figcaption></figure>
+</div>
+
+<h3>Icons</h3>
+<p>24-px grid, 1.75-px stroke, round caps and joins, one ink, no fills. Teal when selected, never apricot. Each service icon maps to a booking type in the app.</p>
+<div class="icons">
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path transform="rotate(45 12 12)" d="M12 2.5c.9 0 1.5.8 1.5 1.8V9.5l6.5 4v1.9l-6.5-2v4.4l2 1.5v1.6l-3.5-1-3.5 1v-1.6l2-1.5v-4.4l-6.5 2v-1.9l6.5-4V4.3c0-1 .6-1.8 1.5-1.8z"/></svg><figcaption>Flight ticket<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-flight</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 14.5c0-2.2 1.6-4 3.8-4H15"/><path d="M13.5 9l1.5 1.5-1.5 1.5"/></svg><figcaption>Ticket change<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-ticket-change</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6v13"/><path d="M3 15h18v4"/><path d="M21 15v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="12" r="1.75"/></svg><figcaption>Hotel<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-hotel</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><circle cx="12" cy="10" r="3.5"/><path d="M9 16.5h6"/></svg><figcaption>Visa<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-visa</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.2v9.3L12 21l-8-4.5V7.2z"/><path d="M4 7.2l8 4.3 8-4.3"/><path d="M12 11.5V21"/><path d="M4 10.2l8 4.3 8-4.3"/></svg><figcaption>Umrah and Hajj<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-umrah</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M8.5 7.5v12"/><path d="M15.5 7.5v12"/></svg><figcaption>Package<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-package</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a2 2 0 0 1 2 2v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2z"/><path d="M4 11h16"/><path d="M7 18v2.5"/><path d="M17 18v2.5"/><path d="M7.5 14.5h1"/><path d="M15.5 14.5h1"/></svg><figcaption>Transport<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-transport</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><figcaption>Insurance<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-insurance</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg><figcaption>Other<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-other</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg><figcaption>Cash<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-cash</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5"/><path d="M3.5 9h17"/><path d="M6 12v5"/><path d="M10 12v5"/><path d="M14 12v5"/><path d="M18 12v5"/><path d="M4 20h16"/></svg><figcaption>Bank<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-bank</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h11v4"/><path d="M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2z"/><path d="M16 14.5h.01"/></svg><figcaption>Wallet<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-wallet</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12"/><path d="M15 5l3 3-3 3"/><path d="M18 16H6"/><path d="M9 13l-3 3 3 3"/></svg><figcaption>Exchange<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-exchange</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.5-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M12 7.5v4l2.5 1.5"/></svg><figcaption>Reminder<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-reminder</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/><path d="M8.5 12h4"/><path d="M8.5 15h7"/><path d="M12 18h3.5"/></svg><figcaption>Invoice<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-invoice</span></figcaption></figure>
+<figure><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8.5 7.5h7"/><path d="M8.5 11h7"/><path d="M8.5 14.5h7"/><path d="M8.5 18h4"/></svg><figcaption>Statement<br><span class="code" style="font-size:10.5px;color:var(--muted)">icon-statement</span></figcaption></figure>
+</div>
+
+<h3>Photography</h3>
+<div class="grid2">
+<div><p class="big" style="margin-bottom:14px">Real Iraqi agency life, or nothing.</p><p>Documentary, daylight, eye-level, unposed. Natural, true colour; no teal filters over faces. Screens in photos show the demo agency, never a customer's data. Written releases for anyone recognisable; never photograph passports or customer documents.</p></div>
+<div class="scroll"><table><thead><tr><th>Shoot</th><th>Not</th></tr></thead><tbody>
+<tr><td>A counter in Erbil at 11:00, a printed invoice on it</td><td>Airplanes in the sky, globes, beaches</td></tr>
+<tr><td>An agent's hands entering a booking on a phone</td><td>Passports with sunglasses and maps</td></tr>
+<tr><td>An owner reading the home screen at closing</td><td>Models in suits pointing at charts</td></tr>
+<tr><td>A statement handed across the counter</td><td>Stock teams in glass offices</td></tr>
+<tr><td>The street outside an agency at dusk, its sign lit</td><td>Flags and landmarks as decoration</td></tr>
+</tbody></table></div>
+</div>
+<div class="shots"><span class="muted">First shoot:</span> <span>counter, wide</span><span>hands and phone</span><span>printed invoice in Sorani</span><span>owner at closing</span><span>accountant with a statement</span><span>the agency sign</span><span>WhatsApp reminder on a phone</span><span>receipts beside a closed daftar</span></div>
+<p class="note">No character illustration. Diagrams and spot images are drawn from the system: pages, rules, the fold, money pairs and route strings, in teal and mint, at 45° and 90° only.</p>
+
+<h3>Charts and data</h3>
+<div class="grid2">
+<div>
+<p>One axis, fixed hue order, a legend plus direct labels, a table view, text in ink colours. <b>Dollars and dinars never share an axis or a stack:</b> two currencies are two charts.</p>
+<div class="pal"><div class="palrow light"><b>Light</b><span style="background:#008C7C">1</span><span style="background:#D9733F">2</span><span style="background:#4F5FB8">3</span><span style="background:#B08A1E">4</span><span style="background:#A2508A">5</span></div>
+<div class="palrow dark"><b>Dark</b><span style="background:#26AE9B">1</span><span style="background:#DD7840">2</span><span style="background:#7D8DE3">3</span><span style="background:#B8932C">4</span><span style="background:#C973B0">5</span></div>
+<div class="ramp"><b>Sequential</b><span style="background:linear-gradient(90deg,#EEF7F5,#B7DDD3,#4FA593,#0C5E57,#0B2A27)"></span></div>
+<div class="ramp"><b>Diverging</b><span style="background:linear-gradient(90deg,#A6532C,#D5DEDB,#0C5E57)"></span></div></div>
+<p class="note">Validated: worst adjacent colour-blind ΔE 8.3 light / 12.5 dark; normal-vision 22.9 / 20.9; all ≥ 3:1. Slots 1–3 only where every pair can touch. Status colours are never series.</p>
+</div>
+<div class="card chart">
+<h4>Bookings by service, November</h4><p class="note" style="margin-top:-2px">Sample data · <span class="num">312</span> bookings</p>
+<div class="share" id="share"></div>
+<div class="legend" id="sharelegend"></div>
+<p class="note" style="margin-top:14px">Segments of 10% or more carry their share; every count is in the legend. Hover or focus a segment for both.</p>
+<details><summary>Table view</summary><div class="scroll"><table id="sharetable"></table></div></details>
+</div>
+</div>
+<div class="card chart" style="margin-top:16px">
+<h4>Profit by month, each currency on its own chart</h4><p class="note" style="margin-top:-2px">Sample data · July–December</p>
+<div class="grid2" id="multiples"></div>
+<details><summary>Table view</summary><div class="scroll"><table id="multtable"></table></div></details>
+</div>
+
+<h3>Motion</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Element</th><th>Motion</th><th>Timing</th></tr></thead><tbody>
+<tr><td data-l="Element"><b>The fold</b></td><td data-l="Motion">Folds down from flat on a card's first appearance (press "Replay the fold" above)</td><td data-l="Timing" class="num">240 ms · cubic-bezier(.2,.8,.2,1)</td></tr>
+<tr><td data-l="Element"><b>Figures</b></td><td data-l="Motion">Settle in: fade and 4 px rise. Never count up or spin</td><td data-l="Timing" class="num">160 ms</td></tr>
+<tr><td data-l="Element"><b>Sheets</b></td><td data-l="Motion">Slide from the reading-end edge</td><td data-l="Timing" class="num">280 ms ease-out</td></tr>
+<tr><td data-l="Element"><b>Saved</b></td><td data-l="Motion">A teal tick draws in a 1.75-px stroke</td><td data-l="Timing" class="num">300 ms</td></tr>
+<tr><td data-l="Element"><b>Splash</b></td><td data-l="Motion">The fold flaps once, then rests</td><td data-l="Timing" class="num">600 ms, once</td></tr>
+</tbody></table></div>
+<p class="note">With reduced motion, everything becomes a 120 ms fade. The F itself never moves; only the fold.</p>
+
+<h3>Two directions, one book</h3>
+<div class="grid2">
+<div class="card fold bk"><p class="muted" style="margin:0 0 4px">Booking <span class="code">B-1042</span> · 4 Dec</p><p style="margin:0 0 2px"><b>Karwan Omar</b> · <span class="code">EBL → IST</span></p><p class="row"><span>Price</span><span class="num">$412.00</span></p><p class="row"><span>Paid</span><span class="num">219,000 IQD</span></p><p class="row"><span>Left</span><span class="num">$262.00</span></p><span class="chip part">Part paid · <span class="num">$262.00</span> left</span></div>
+<div class="card fold bk" lang="ckb" dir="rtl"><p class="muted" style="margin:0 0 4px">حجز <span class="code">B-1042</span> · <span class="num">4/12/2026</span></p><p style="margin:0 0 2px"><b>کاروان عومەر</b> · <bdi dir="ltr" class="code">EBL → IST</bdi></p><p class="row"><span>نرخ</span><span class="num">$412.00</span></p><p class="row"><span>دراوە</span><span class="num">219,000 IQD</span></p><p class="row"><span>ماوە</span><span class="num">$262.00</span></p><span class="chip part">بەشێکی دراوە · <span class="num">$262.00</span> ماوە</span></div>
+</div>
+<p class="note">Sample: <span class="num">219,000 IQD</span> at an agreed <span class="num">1,460</span> pays off exactly <span class="num">$150.00</span>, leaving <span class="num">$262.00</span>.</p>
+<div class="scroll"><table><thead><tr><th>Mirrors in RTL</th><th>Never mirrors</th></tr></thead><tbody>
+<tr><td>Layout, navigation, reading order, chevrons, progress, sheets</td><td>The symbol and the wordmarks</td></tr>
+<tr><td>Alignment of text and labels</td><td>The fold, always top-right</td></tr>
+<tr><td>Icons with direction (back, send)</td><td>Figures, money pairs, dates in digits</td></tr>
+<tr><td></td><td>Route strings and PNRs (isolate as LTR)</td></tr>
+<tr><td></td><td>The time axis of a chart (time runs left to right)</td></tr>
+</tbody></table></div>
+
+<h3>Layout and grids</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Surface</th><th>Grid</th><th>Margins</th><th>Notes</th></tr></thead><tbody>
+<tr><td data-l="Surface"><b>Phone app</b></td><td data-l="Grid">4 columns, 16 px gutters</td><td data-l="Margins">16 px</td><td data-l="Notes">Touch targets ≥ 44 px</td></tr>
+<tr><td data-l="Surface"><b>Desktop app</b></td><td data-l="Grid">12 columns, 24 px gutters</td><td data-l="Margins">32 px</td><td data-l="Notes">Content ≤ 1200 px</td></tr>
+<tr><td data-l="Surface"><b>Website</b></td><td data-l="Grid">12 columns</td><td data-l="Margins">24–64 px fluid</td><td data-l="Notes">Section rhythm 96 px</td></tr>
+<tr><td data-l="Surface"><b>A4 documents</b></td><td data-l="Grid">12 columns, 4 mm gutters</td><td data-l="Margins">16 mm</td><td data-l="Notes">Fold 14 mm, top-right</td></tr>
+<tr><td data-l="Surface"><b>Social 1080 × 1080</b></td><td data-l="Grid">6 × 6 modules of 160 px</td><td data-l="Margins">80 px</td><td data-l="Notes">Fold 72 px</td></tr>
+<tr><td data-l="Surface"><b>Story 1080 × 1920</b></td><td data-l="Grid">6 columns</td><td data-l="Margins">80 px sides</td><td data-l="Notes">240 px safe top and bottom</td></tr>
+</tbody></table></div>
+<p class="note">4-px spacing scale. Radii: 8 px inputs, 14 px cards, 20 px sheets, pills for buttons and chips. Every text pairing ≥ 4.5:1, controls ≥ 3:1, inputs 16 px on phones.</p>
+</div></section>
+
+<!-- F·09 -->
+<section class="band" id="architecture"><div class="wrap">
+<div class="head"><span class="folio">F·09</span><h2>One name: a branded house</h2><p>Architecture: no sub-brands, no product names, no feature brands. Every invoice, demo and referral builds the same word.</p></div>
+<div class="grid2">
+<div class="tree" role="img" aria-label="Brand architecture tree: Folio, with plans, platforms, site and domains, programmes, and the endorsement on agency documents">
+<div class="root"><img src="logo/svg/folio-bilingual-positive.svg" alt=""></div>
+<ul>
+<li><b>Plans</b><span>Basic · Pro</span><em>descriptors, not brands</em></li>
+<li><b>Where it runs</b><span>Folio on the web · Folio for iPhone · Folio for Android, later</span></li>
+<li><b>Site and domains</b><span class="code">folioiraq.com · app.folioiraq.com</span></li>
+<li><b>Programmes</b><span>Founding agencies · Partner accountants · Refer an agency</span></li>
+<li><b>Endorsement</b><span>"Made with folioiraq.com" on agency documents</span></li>
+</ul>
+</div>
+<div>
+<div class="scroll"><table class="stack"><thead><tr><th>Thing</th><th>Right</th><th>Wrong</th></tr></thead><tbody>
+<tr><td data-l="Thing"><b>Product</b></td><td data-l="Right">Folio, always</td><td data-l="Wrong"><s>Folio App</s>, <s>FolioIQ</s>, <s>Folio Iraq</s></td></tr>
+<tr><td data-l="Thing"><b>Plans</b></td><td data-l="Right">Folio Basic, Folio Pro on pricing; then Basic, Pro</td><td data-l="Wrong"><s>Folio Plus+</s>, <s>Premium Gold</s></td></tr>
+<tr><td data-l="Thing"><b>Platforms</b></td><td data-l="Right">Folio for iPhone, Folio on the web</td><td data-l="Wrong"><s>iFolio</s>, <s>Folio Mobile</s></td></tr>
+<tr><td data-l="Thing"><b>Features</b></td><td data-l="Right">Daily closing, Who owes what, Dollar rate</td><td data-l="Wrong"><s>FolioSync</s>, <s>SmartLedger™</s>, <s>CashIQ</s></td></tr>
+<tr><td data-l="Thing"><b>Programmes</b></td><td data-l="Right">Partner accountants</td><td data-l="Wrong"><s>Folio Ambassadors Elite</s></td></tr>
+<tr><td data-l="Thing"><b>Reports</b></td><td data-l="Right">Profit report, Who owes what</td><td data-l="Wrong"><s>Analytics Hub</s></td></tr>
+</tbody></table></div>
+<p class="note">Plans translate as the app does: Basic <span lang="ckb">بنەڕەتی</span> / <span lang="ar">الأساسية</span>, Pro <span lang="ckb">پرۆ</span> / <span lang="ar">الاحترافية</span>. Folio is always فۆلیۆ / فوليو in those scripts.</p>
+</div>
+</div>
+
+<h3>The endorsement on agency documents</h3>
+<div class="grid2">
+<div>
+<p>Invoices, receipts and statements belong to the agency. Its name and logo lead at the top. The fold may sit top-right in <b>the agency's</b> highlight colour. Folio appears once, at the foot, 7–8 pt in muted ink, exactly as the app prints it. Never Folio's logo, colours or marketing line on a customer's document.</p>
+<ul class="clean">
+<li><b>Made with folioiraq.com</b></li>
+<li lang="ckb" dir="rtl"><b>بە folioiraq.com دروستکراوە</b></li>
+<li lang="ar" dir="rtl"><b>صُنع بواسطة folioiraq.com</b></li>
+</ul>
+<h4 style="margin-top:20px">Governance</h4>
+<ul class="clean">
+<li>One named owner approves any new name, logo use or programme.</li>
+<li>New features take the plainest phrase a sales agent would say aloud.</li>
+<li>Every new name is checked in Sorani and Arabic against the app's strings.</li>
+<li>Partners use the logo only through the partner badge, with a written OK.</li>
+</ul>
+</div>
+<div class="invoice" aria-label="Sample agency invoice: the agency leads, Folio appears only in the footer">
+<div class="ih"><div class="alogo">DT</div><div><b>Demo Travel &amp; Tourism</b><br><span>Erbil · 100 Meter Street</span></div><div class="ino"><span>Invoice</span><b class="code">B-1042</b><span class="num">4 Dec 2026</span></div></div>
+<div class="ito"><span>Bill to</span><b>Karwan Omar</b></div>
+<table><thead><tr><th>Description</th><th>Route</th><th>PNR</th><th class="r">Amount</th></tr></thead><tbody>
+<tr><td>Flight ticket · 1 adult</td><td class="code">EBL → IST</td><td class="code">6KQ2LM</td><td class="r num">$412.00</td></tr>
+<tr><td>Hotel · 3 nights</td><td>Istanbul</td><td></td><td class="r num">$285.00</td></tr>
+<tr><td>Turkey e-visa</td><td></td><td></td><td class="r num">75,000 IQD</td></tr>
+</tbody></table>
+<div class="itot"><div><span>Total USD</span><b class="num dbl">$697.00</b></div><div><span>Total IQD</span><b class="num dbl">75,000 IQD</b></div></div>
+<p class="ifoot"><span>Page 1 of 1</span><span>Made with folioiraq.com</span></p>
+</div>
+</div>
+<p class="note">Sample document for a fictional demo agency, in the agency's own navy. Totals per currency, each on a double rule; never a mixed total, never cost or profit.</p>
+</div></section>
+
+<!-- F·10 -->
+<section class="band paper" id="applications"><div class="wrap">
+<div class="head"><span class="folio">F·10</span><h2>Where the brand meets people</h2><p>Applications, ordered by how often each is seen. Templates are rendered in English, Sorani and Arabic.</p></div>
+<div class="scroll"><table class="stack"><thead><tr><th class="r">#</th><th>Touchpoint</th><th>Seen by</th><th>How often</th></tr></thead><tbody id="touch"></tbody></table></div>
+
+<div class="lang" role="group" aria-label="Template language">
+<span class="muted">Show templates in</span>
+<button type="button" data-lang="en" aria-pressed="true">English</button>
+<button type="button" data-lang="ckb" aria-pressed="false" lang="ckb">کوردی</button>
+<button type="button" data-lang="ar" aria-pressed="false" lang="ar">العربية</button>
+</div>
+<div class="gallery">
+<figure class="sq"><img data-src="applications/png/social-figure-{l}.png" src="applications/png/social-figure-en.png" alt="Figure post template" loading="lazy"><figcaption><b>Figure post</b> · 1080 × 1080 · hero figure on a double rule</figcaption></figure>
+<figure class="sq"><img data-src="applications/png/social-quote-{l}.png" src="applications/png/social-quote-en.png" alt="Manifesto quote post template" loading="lazy"><figcaption><b>Quote post</b> · 1080 × 1080 · manifesto line on ruled teal</figcaption></figure>
+<figure class="tall"><img data-src="applications/png/story-{l}.png" src="applications/png/story-en.png" alt="Story template with phone frame" loading="lazy"><figcaption><b>Story</b> · 1080 × 1920 · screen, headline, WhatsApp call</figcaption></figure>
+<figure class="tall"><img data-src="applications/png/one-pager-{l}-preview.png" src="applications/png/one-pager-en-preview.png" alt="A4 sales one-pager" loading="lazy"><figcaption><b>Sales one-pager</b> · A4 · <a data-href="applications/pdf/one-pager-{l}.pdf" href="applications/pdf/one-pager-en.pdf">PDF</a></figcaption></figure>
+<figure class="wide"><img data-src="applications/png/facebook-cover-{l}.png" src="applications/png/facebook-cover-en.png" alt="Facebook cover" loading="lazy"><figcaption><b>Facebook cover</b> · 1640 × 624 · safe area 1640 × 464</figcaption></figure>
+<div class="stackcol"><figure class="badge"><img data-src="applications/png/partner-badge-{l}.png" src="applications/png/partner-badge-en.png" alt="Partner accountant badge" loading="lazy"><figcaption><b>Partner badge</b> · never larger than the partner's own logo</figcaption></figure><figure class="sig"><div class="esig"><img src="logo/svg/folio-symbol-positive.svg" alt=""><div><b>[Name]</b> · [Role], Folio<br><span class="num">+964 771 771 9191</span> · <a href="https://wa.me/9647717719191">WhatsApp</a> · <a href="https://folioiraq.com">folioiraq.com</a><br><span class="muted">Every ticket, every dinar, in balance.</span></div></div><figcaption><b>Email signature</b> · symbol at 24 px, no banners or quotes</figcaption></figure></div><figure class="card2"><img src="applications/png/business-card-preview.png" alt="Business card, front and back" loading="lazy"><figcaption><b>Business card</b> · 85 × 55 mm · Sorani front, English back · <a href="applications/pdf/business-card.pdf">PDF</a></figcaption></figure>
+</div>
+<p class="note">Rendered by <span class="code">brand-kit/applications/render.cjs</span>. Screens in templates come from the demo agency. Sorani posts are fully Sorani; figures always in Western digits.</p>
+
+<h3>Folio's own WhatsApp Business profile</h3>
+<div class="grid2">
+<div class="scroll"><table><tbody>
+<tr><td>Name</td><td><b>Folio · <span lang="ckb">فۆلیۆ</span></b></td></tr>
+<tr><td>Photo</td><td>The avatar: symbol, white on teal, apricot fold</td></tr>
+<tr><td>Category</td><td>Software</td></tr>
+<tr><td>Description</td><td><span lang="ckb" dir="rtl">دەفتەری حساب بۆ نووسینگەکانی گەشت و گوزار</span> · Accounting for travel agencies · 14 days free</td></tr>
+<tr><td>Hours</td><td>Sat–Thu, 9:00–18:00 <span class="pill">set the real hours</span></td></tr>
+<tr><td>Quick replies</td><td><span class="code">/demo</span> 20-minute demo · <span class="code">/price</span> Basic $15, Pro $35, 14 days free · <span class="code">/pay</span> FIB, FastPay, ZainCash, bank, cash · <span class="code">/start</span> sign-up link</td></tr>
+</tbody></table></div>
+<div class="wa">
+<div class="bubble in" lang="ckb" dir="rtl">سڵاو، سوپاس بۆ پەیوەندیکردن بە فۆلیۆ. ناوت و ناوی نووسینگەکەت بنووسە و لە ماوەیەکی کورتدا وەڵامت دەدەینەوە.</div>
+<div class="bubble in">Hello, thanks for contacting Folio. Send your name and your agency's name and we'll reply shortly.</div>
+<div class="bubble out" lang="ckb" dir="rtl">هێمن عەزیز، نووسینگەی ئاسمان، هەولێر</div>
+<div class="bubble in" lang="ckb" dir="rtl">سڵاو کاک هێمن، سوپاس بۆ نامەکەت. دەتوانین 20 خولەک بێینە نووسینگەکەت و فۆلیۆت لەسەر حجزەکانی خۆت نیشان بدەین. کەی گونجاوە؟</div>
+<p class="note" style="margin:6px 0 0">Greeting (auto), then a person replies by name. Sample conversation.</p>
+</div>
+</div>
+
+<h3>Objects</h3>
+<div class="auto">
+<div class="card fold"><h4>The notebook</h4><p class="muted">A5 hardbound, teal cloth, symbol blind-debossed with the fold printed in apricot, ledger-ruled pages, a ribbon. First page: "For your notes. Your numbers live in Folio." Given at the end of a demo, never as bait.</p></div>
+<div class="card"><h4>Roll-up banner, 850 × 2000 mm</h4><p class="muted">Top: bilingual lockup and tagline. Middle: one giant money pair on a double rule, "Profit at the counter". Bottom: WhatsApp QR, the number, "Book a free demo". Fold 72 mm.</p></div>
+<div class="card"><h4>Window sticker, opt-in</h4><p class="muted">For agencies who ask: "Our books are kept in Folio" · <span lang="ckb">پسووڵەکانمان بە فۆلیۆ ڕێکخراون</span>. Their door, their choice.</p></div>
+<div class="card"><h4>App icon and splash</h4><p class="muted">The symbol in white on teal with the apricot fold, the same on every platform. The splash: the fold flaps once, then rests.</p></div>
+</div>
+</div></section>
+
+<!-- F·11 -->
+<section class="band" id="launch"><div class="wrap">
+<div class="head"><span class="folio">F·11</span><h2>One counter at a time</h2><p>Launch and channels: a soft, city-by-city launch built on demos and referrals. Dates are proposals.</p></div>
+<div class="phases" role="img" aria-label="Launch timeline in weeks: Ready 6, Founding agencies in Erbil 10, Kurdistan Region 13, Federal Iraq in Arabic 26">
+<div style="flex:6"><b>0 · Ready</b><span class="num">4–6 wk</span></div>
+<div style="flex:10"><b>1 · Erbil</b><span class="num">8–10 wk</span></div>
+<div style="flex:13"><b>2 · Kurdistan Region</b><span>months 3–6</span></div>
+<div style="flex:26"><b>3 · Federal Iraq, in Arabic</b><span>months 6–12</span></div>
+</div>
+<div class="auto" style="margin-top:16px">
+<div class="card"><span class="folio">Phase 0</span><h4>Ready</h4><ul class="clean"><li>Native-speaker review of every Sorani and Arabic line</li><li>Trademark search and filing; <span class="code">folioiraq</span> handles</li><li>WhatsApp Business profile and quick replies</li><li>Demo kit: tablet, one-pager, cards, notebooks</li><li>Measurement live before the first post</li></ul></div>
+<div class="card fold"><span class="folio">Phase 1</span><h4>Founding agencies, Erbil</h4><ul class="clean"><li>First 20 agencies: set-up at their counter, a direct line, the launch price (<span class="num">$15</span> Basic, <span class="num">$35</span> Pro) locked 24 months, a voice in the roadmap</li><li>Morning visits, never in a rush; leave the one-pager and a QR</li><li>One product truth a day in Sorani</li><li>Weekly "Agency maths" video</li></ul></div>
+<div class="card"><span class="folio">Phase 2</span><h4>Sulaymaniyah, Duhok</h4><ul class="clean"><li>Partner accountants: free practice account, badge, training, reward</li><li>Refer an agency: a free month for both</li><li>First real stories, with written consent</li><li>Small geo-targeted Meta retargeting</li></ul></div>
+<div class="card"><span class="folio">Phase 3</span><h4>Baghdad, Najaf, Karbala, Basra</h4><ul class="clean"><li>An Arabic-speaking salesperson</li><li>Umrah &amp; Hajj agencies first, well before their peak</li><li>Iraqi-Arabic video series; a Baghdad number</li></ul></div>
+</div>
+
+<h3>Channels</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Channel</th><th>Role</th><th>Cadence</th><th>Notes</th></tr></thead><tbody>
+<tr><td data-l="Channel"><b>WhatsApp</b></td><td data-l="Role">Primary sales and support</td><td data-l="Cadence">Daily</td><td data-l="Notes">Reply within 1 business hour; one person's name</td></tr>
+<tr><td data-l="Channel"><b>Visits and demos</b></td><td data-l="Role">Conversion</td><td data-l="Cadence">10–15 a week</td><td data-l="Notes">20 minutes, on their own bookings</td></tr>
+<tr><td data-l="Channel"><b>Facebook</b></td><td data-l="Role">Reach owners</td><td data-l="Cadence">4–5 posts a week</td><td data-l="Notes">Sorani first in the Kurdistan Region</td></tr>
+<tr><td data-l="Channel"><b>Instagram</b></td><td data-l="Role">Reach champions</td><td data-l="Cadence">3–4 posts, daily stories</td><td data-l="Notes">Reels of single tasks</td></tr>
+<tr><td data-l="Channel"><b>TikTok, YouTube</b></td><td data-l="Role">Demos, how-tos</td><td data-l="Cadence">1–2 a week</td><td data-l="Notes">Longer cuts on YouTube</td></tr>
+<tr><td data-l="Channel"><b>Partner accountants</b></td><td data-l="Role">Influence, referral</td><td data-l="Cadence">Monthly</td><td data-l="Notes">Training, badge, reward</td></tr>
+<tr><td data-l="Channel"><b>Consolidators</b></td><td data-l="Role">Introductions to sub-agents</td><td data-l="Cadence">Quarterly</td><td data-l="Notes">Clean balances on both sides end disputes</td></tr>
+<tr><td data-l="Channel"><b>Invoice credit</b></td><td data-l="Role">Passive awareness</td><td data-l="Cadence">Every booking</td><td data-l="Notes">Track direct visits</td></tr>
+<tr><td data-l="Channel"><b>Google Ads</b></td><td data-l="Role">Catch the rare search</td><td data-l="Cadence">Low budget</td><td data-l="Notes">Brand term; Sorani and Arabic category phrases</td></tr>
+</tbody></table></div>
+
+<h3>WhatsApp flows</h3>
+<div class="flows">
+<div class="card"><h4>Enquiry → demo</h4><ol class="steps"><li>Greeting</li><li>Ask agency name and city</li><li>Offer two demo slots</li><li>Confirm with a location pin</li><li>Reminder the day before</li></ol></div>
+<div class="card"><h4>Trial, from a person</h4><ol class="steps"><li><b>Day 1</b> first booking</li><li><b>Day 3</b> send your first reminder</li><li><b>Day 7</b> look at this week's profit</li><li><b>Day 12</b> two days left; how to pay by FIB, FastPay, ZainCash, bank or cash</li></ol></div>
+<div class="card"><h4>After payment</h4><ol class="steps"><li>Thank you and receipt</li><li>"Who's your accountant? We'd like to help them too."</li><li>On the 1st: "Last month's profit report is ready in Folio."</li></ol></div>
+</div>
+<p class="note">Only message people who wrote first or opted in. Never bulk-send to bought lists.</p>
+
+<h3>Content rhythm</h3>
+<div class="week">
+<div><b>Sat</b><span>Agency maths video</span></div><div><b>Sun</b><span>One screen</span></div><div><b>Mon</b><span>Words of the trade</span></div><div><b>Tue</b><span>Demo invitation</span></div><div><b>Wed</b><span>Agency maths carousel</span></div><div><b>Thu</b><span>Behind the scenes</span></div><div class="rest"><b>Fri</b><span>Rest, or a holiday greeting</span></div>
+</div>
+<div class="auto" style="margin-top:16px">
+<div class="card fold"><h4>Agency maths · F·series</h4><p class="muted">30–45 s video and carousel. "A dollar ticket paid in dinars: <span class="num">1,173,840 IQD</span> pays off <span class="num">$804.00</span>."</p></div>
+<div class="card"><h4>Words of the trade</h4><p class="muted">Carousel in three languages: <span lang="ckb">قەرزارتە</span> · <span lang="ar">مدين لك</span> · owes you.</p></div>
+<div class="card"><h4>Seasonal greetings</h4><p class="muted">Newroz, Eid al-Fitr, Eid al-Adha, New Year. Respectful, no sales.</p></div>
+<div class="card"><h4>Launch checklist</h4><ul class="checks"><li>12 posts ready before the first goes live</li><li>4 Agency maths videos in Sorani, English subtitles</li><li>Cover, avatar, pinned short manifesto</li><li>One-pager PDF in three languages</li><li>WhatsApp quick replies</li><li>Demo agency refreshed with this month's dates</li></ul></div>
+</div>
+</div></section>
+
+<!-- F·12 -->
+<section class="band paper" id="measurement"><div class="wrap">
+<div class="head"><span class="folio">F·12</span><h2>Measure what an owner would recognise</h2><p>Measurement: conversations, demos, trials that become habits, owners who tell owners. Vanity reach comes last.</p></div>
+<div class="grid2">
+<div class="card chart"><h4>Per 100 demos, at the proposed targets</h4><p class="note" style="margin-top:-2px">Proposed targets, not results</p><div class="funnel" id="funnel"></div><p class="note" style="margin-top:16px">100 demos × 60% = 60 trials. 60% of trials activate = 36. 40% of trials pay = 24 agencies, or <span class="num">$360</span> a month on Basic. Replace with real numbers from the first month.</p></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Stage</th><th>Metric</th><th>Proposed target</th></tr></thead><tbody>
+<tr><td data-l="Stage"><b>Awareness</b></td><td data-l="Metric">Reach in target cities; branded search; direct visits after invoice prints</td><td data-l="Proposed target">Rising trend</td></tr>
+<tr><td data-l="Stage"><b>Consideration</b></td><td data-l="Metric">WhatsApp enquiries · demos held</td><td data-l="Proposed target"><span class="num">15+</span> · <span class="num">10–15</span> a week</td></tr>
+<tr><td data-l="Stage"><b>Trial</b></td><td data-l="Metric">Trials started</td><td data-l="Proposed target"><span class="num">60%</span> of demos</td></tr>
+<tr><td data-l="Stage"><b>Activation</b></td><td data-l="Metric">10+ bookings and a first invoice within 7 days</td><td data-l="Proposed target"><span class="num">60%</span> of trials</td></tr>
+<tr><td data-l="Stage"><b>Conversion</b></td><td data-l="Metric">Trial → paid</td><td data-l="Proposed target"><span class="num">40%</span> of trials</td></tr>
+<tr><td data-l="Stage"><b>Retention</b></td><td data-l="Metric">Monthly churn · weekly active share</td><td data-l="Proposed target"><span class="num">&lt; 3%</span> · <span class="num">&gt; 90%</span></td></tr>
+<tr><td data-l="Stage"><b>Advocacy</b></td><td data-l="Metric">New agencies from referral or accountant</td><td data-l="Proposed target"><span class="num">30%</span> by month 6</td></tr>
+</tbody></table></div>
+</div>
+
+<h3>Perception, quarterly</h3>
+<div class="grid2">
+<ol class="steps qs">
+<li>"What is Folio?" Listen for <i>account book</i>, <i>travel agencies</i>, <i>dollars and dinars</i>.</li>
+<li>"Give me three words for Folio." Target: <b>exact, calm, local, simple, trustworthy</b>.</li>
+<li>"What would you miss if Folio disappeared tomorrow?"</li>
+<li>"How likely are you to tell another agency owner?" (0–10)</li>
+<li>"What almost stopped you from starting?"</li>
+</ol>
+<div class="scroll"><table><thead><tr><th>Equity dimension</th><th>Indicator</th></tr></thead><tbody>
+<tr><td><b>Recognition</b></td><td>Owners who know the name from the logo</td></tr>
+<tr><td><b>Meaning</b></td><td>Share saying "account book for travel agencies"</td></tr>
+<tr><td><b>Distinctiveness</b></td><td>Share who recognise the fold without the name</td></tr>
+<tr><td><b>Trust</b></td><td>NPS; trials connecting real data in week 1</td></tr>
+<tr><td><b>Local fit</b></td><td>Sorani and Arabic usage; language support requests</td></tr>
+<tr><td><b>Advocacy</b></td><td>Referral share; active partner accountants</td></tr>
+</tbody></table></div>
+</div>
+
+<h3>Watch, ignore</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Channel</th><th>Watch</th><th>Ignore</th></tr></thead><tbody>
+<tr><td data-l="Channel"><b>WhatsApp</b></td><td data-l="Watch">First-response time; enquiry → demo</td><td data-l="Ignore">Broadcasts sent</td></tr>
+<tr><td data-l="Channel"><b>Facebook, Instagram</b></td><td data-l="Watch">Saves, shares, taps to WhatsApp, video completion</td><td data-l="Ignore">Likes alone</td></tr>
+<tr><td data-l="Channel"><b>TikTok, YouTube</b></td><td data-l="Watch">Watch time; "how much?" comments</td><td data-l="Ignore">Views from outside Iraq</td></tr>
+<tr><td data-l="Channel"><b>Visits</b></td><td data-l="Watch">Demos per visit day; demo → trial</td><td data-l="Ignore">Visits alone</td></tr>
+<tr><td data-l="Channel"><b>Partner accountants</b></td><td data-l="Watch">Agencies referred per partner</td><td data-l="Ignore">Badges issued</td></tr>
+</tbody></table></div>
+
+<h3>Brand ROI, kept simple</h3>
+<div class="grid3">
+<div class="card"><h4>Cost per paying agency</h4><p class="muted">By source: visit, WhatsApp from ads, referral, accountant.</p></div>
+<div class="card"><h4>Payback months</h4><p class="formula">cost per paying agency ÷ the price it pays (<span class="num">$20</span> or <span class="num">$40</span>; founding agencies <span class="num">$15</span> or <span class="num">$35</span>)</p></div>
+<div class="card"><h4>Referral multiplier</h4><p class="formula">agencies from referral ÷ paying agencies</p></div>
+</div>
+
+<h3>Monthly brand health report</h3>
+<div class="copyrow"><span class="muted">Weekly funnel · monthly churn and referral · quarterly perception and scorecard · yearly market refresh</span><button type="button" data-copy="report">Copy template</button></div>
+<pre id="report">Folio · Brand health · [Month YYYY]
+
+1. Headline: [one sentence: what changed and why]
+2. Funnel: enquiries __ · demos __ · trials __ · activated __ · paid __ · churned __
+3. Paying agencies: __ (Erbil __ · Sulaymaniyah __ · Duhok __ · other __)
+4. Referral share: __% (accountants __ · agencies __)
+5. Top objection this month: ______ → what we changed: ______
+6. Content: best post ______ (why) · worst post ______ (why)
+7. Perception (quarterly): target words __% · NPS __
+8. Next month: three priorities</pre>
+</div></section>
+
+<!-- F·13 -->
+<section class="band" id="open"><div class="wrap">
+<div class="head"><span class="folio">F·13</span><h2>Open decisions</h2><p>What only the business can confirm, and what must happen before anything is printed.</p></div>
+<div class="grid2">
+<div><h4>For the founder</h4><ol class="steps">
+<li><b>Goals and targets</b> for the first 12 months (F·01, F·12).</li>
+<li><b>Founding agencies:</b> decided: 20 agencies at <span class="num">$15</span> Basic or <span class="num">$35</span> Pro a month, locked 24 months.</li>
+<li><b>Referral reward:</b> one free month for both agencies?</li>
+<li><b>Partner accountants:</b> free practice account and a reward per referred agency?</li>
+<li><b>Offline promise:</b> what to say when the internet cuts.</li>
+<li><b>Founder's paragraph</b> for the long story (F·05).</li>
+<li><b>Pantone reference</b> at the first offset print job.</li>
+</ol></div>
+<div><h4>Before anything public</h4><ol class="steps">
+<li><b>Native-speaker review</b> of every Sorani and Arabic line in this book and the templates.</li>
+<li><b>Sorani and Arabic words</b> for "Overdue" and "To collect".</li>
+<li><b>Trademark and handle checks</b> for Folio, فۆلیۆ and فوليو.</li>
+<li><b>Real hours, names and addresses</b> replace every bracketed placeholder.</li>
+<li><b>Market figures</b> refreshed yearly (F·02).</li>
+</ol></div>
+</div>
+</div></section>
+</main>
+
+<footer class="band foot"><div class="wrap">
+<img src="logo/svg/folio-horizontal-reverse.svg" alt="Folio" style="height:36px">
+<p>Every ticket, every dinar, in balance. · <span lang="ckb">هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.</span> · <span lang="ar">كل تذكرة، كل دينار، في مكانه.</span></p>
+<p class="muted2">Source chapters: <span class="code">brand-kit/platform/</span> · Tokens: <span class="code">brand-kit/tokens/</span> · <a href="https://folioiraq.com">folioiraq.com</a> · <a href="https://wa.me/9647717719191">WhatsApp <span class="num">+964 771 771 9191</span></a></p>
+</div></footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NS='http://www.w3.org/2000/svg';
+
+/* construction grid on the cover */
+{const g=$('#grid');let h='';
+for(let x=-30;x<=116.26;x+=3.75){const m=Math.abs(((x%30)+30)%30)<.01;h+=`<line x1="${x}" y1="-30" x2="${x}" y2="150" stroke="#fff" stroke-opacity="${m?.22:.08}" stroke-width="${m?.35:.2}"/>`}
+for(let y=-30;y<=150.01;y+=3.75){const m=Math.abs(((y%30)+30)%30)<.01;h+=`<line x1="-30" y1="${y}" x2="116.25" y2="${y}" stroke="#fff" stroke-opacity="${m?.22:.08}" stroke-width="${m?.35:.2}"/>`}
+g.innerHTML=h;}
+
+/* personality sliders */
+$('#sliders').innerHTML=[['Playful','Serious',6],['Casual','Formal',5],['Affordable','Premium',3],['Classic','Innovative',4],['Muted','Bold',3]].map(([a,b,v])=>`<div class="slider" role="img" aria-label="${a} to ${b}: ${v} of 7"><span>${a}</span><div class="track">${[1,2,3,4,5,6,7].map(i=>`<i class="${i===v?'on':''}"></i>`).join('')}</div><span>${b}</span></div>`).join('');
+
+/* tagline rating */
+$('#rating').innerHTML=[['Memorable',4],['Specific',5],['Ownable',4],['Translates',5]].map(([k,v])=>`<div class="rate"><span>${k}</span><div>${[1,2,3,4,5].map(i=>`<i class="${i<=v?'on':''}"></i>`).join('')}</div><b class="num">${v}/5</b></div>`).join('');
+
+/* positioning map */
+{const box=$('#map'),svg=box.querySelector('svg');
+const pts=[['Daftar and Excel',.22,.85],['General accounting, local ERP',.1,.22],['Regional Arabic cloud',.62,.35],['Global SMB accounting',.25,.48],['Enterprise travel back-office',.9,.1],['Folio',.85,.85,1]];
+function draw(){const w=box.clientWidth,h=Math.max(340,Math.min(440,w*.8)),p=34;svg.setAttribute('width',w);svg.setAttribute('height',h);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+const X=v=>p+v*(w-2*p),Y=v=>h-p-v*(h-2*p);let s='';
+s+=`<rect x="${p}" y="${p}" width="${w-2*p}" height="${h-2*p}" fill="none" stroke="var(--border)"/>`;
+s+=`<line x1="${X(.5)}" y1="${p}" x2="${X(.5)}" y2="${h-p}" stroke="var(--border)"/><line x1="${p}" y1="${Y(.5)}" x2="${w-p}" y2="${Y(.5)}" stroke="var(--border)"/>`;
+s+=`<text x="${w/2}" y="${h-10}" text-anchor="middle" class="ax">Built for any business → built for the travel trade</text>`;
+s+=`<text x="12" y="${h/2}" text-anchor="middle" class="ax" transform="rotate(-90 12 ${h/2})">Needs an accountant → usable at the counter</text>`;
+pts.forEach(([n,x,y,f])=>{const cx=X(x),cy=Y(y),right=x>.6,tx=right?cx-12:cx+12;
+s+=f?`<g transform="translate(${cx-11} ${cy-15})"><polygon points="0,0 16,0 22,6 22,30 0,30" fill="var(--action)"/><polygon points="16,0 16,6 22,6" fill="#F0956A"/></g><text x="${tx-14}" y="${cy+5}" text-anchor="end" class="lb strong">${n}</text>`
+:`<circle cx="${cx}" cy="${cy}" r="7" fill="var(--muted)" stroke="var(--bg)" stroke-width="2"/><text x="${tx}" y="${cy+5}" text-anchor="${right?'end':'start'}" class="lb">${esc(n)}</text>`;});
+svg.innerHTML=s;}
+new ResizeObserver(draw).observe(box);draw();}
+
+/* personas */
+$('#personas').innerHTML=[
+['Hemin Aziz, 46','Owner · Erbil · six staff','A busy counter, a consolidator credit line in dollars, Umrah groups in season. Keeps a hardbound daftar and an Excel file his nephew made.','"I know we\'re busy. I don\'t know if we\'re making money until the accountant comes, and by then it\'s last month."','One screen with today\'s profit, who owes him and his cash; staff who can\'t see costs','WhatsApp, a Sorani video, another owner\'s word, a demo at his counter'],
+['Avan Rashid, 33','Accountant · Sulaymaniyah · three agencies','Visits each agency twice a month. Fluent in debits and credits; tired of rebuilding months from a daftar.','"Give me clean entries and I\'ll give you clean reports. Give me a notebook and a bag of receipts, and it takes a week."','A real journal, trial balance, per-currency P&amp;L, an audit trail','The partner-accountant programme; an agency she serves'],
+['Lana Sabri, 25','Ticketing and visa agent · Duhok','At the counter from nine to seven. Issues tickets, prints invoices, takes cash and FIB transfers, writes it all in the book before she forgets.','"When there are four people waiting, I don\'t have time for a programme. I need it to be faster than the notebook."','A one-minute booking; an invoice in Kurdish or Arabic; her own takings at closing','Through the owner: the first five minutes of the app are the brand'],
+['Haider Kadhim, 52','Owner · Umrah &amp; Hajj · Najaf','Arabic-first. Collects instalments from families over months; pays Saudi hotels and transport in dollars.','"Every family pays in pieces. I need to know who has paid what, and I need a receipt they will trust."','Part payments with a clear "remaining"; receipts in Iraqi office Arabic','Phase 3: Facebook, WhatsApp, Umrah &amp; Hajj agency networks'],
+['Aram Hemin, 27','The champion · Erbil','Hemin\'s son, back from university, "the one who does the computers". Follows business pages on Instagram.','"My father will try anything once. He\'ll only keep it if it\'s simpler than his daftar."','Something serious, in Kurdish, that his father reads on his own phone','Instagram and TikTok in Sorani, YouTube demos, the website']
+].map(([n,r,b,q,w,f])=>`<div class="card persona"><h4>${n}</h4><p class="muted" style="margin:0 0 8px">${r}</p><p>${b}</p><blockquote>${q}</blockquote><p class="kv"><b>Needs</b>${w}</p><p class="kv"><b>Reach</b>${f}</p></div>`).join('');
+
+/* tone map */
+$('#tonemap').innerHTML=[
+['Everyday screens',0,0,'"Part paid · $120.00 left"'],['Success',0,0,'"Saved. Invoice B-1042 is ready to print."'],['Empty states',1,0,'"No bookings yet today. New booking"'],['Errors',0,1,'"The rate is missing. Enter today\'s dollar rate, for example 1,460."'],['Warnings about money',0,1,'"Deleting this payment changes Karwan\'s balance to $412.00. It stays crossed out in the history."'],['Onboarding',1,1,'"Three things to start: your company name, today\'s dollar rate, your first booking."'],['Selling',1,0,'"Know the profit before the customer leaves."'],['Billing',0,1,'"Your trial ends on 25 Dec. Basic is $20 a month. Pay by FIB, FastPay, ZainCash, bank or cash."'],['Reminders to customers',0,0,'"Hello Karwan, a friendly reminder from [AGENCY]: $412.00 is still outstanding. Thank you."'],['Seasonal',1,0,'"Newroz piroz be. May your books balance as well as your spring trips sell."']
+].map(([m,w,f,e])=>`<div class="tone"><b>${m}</b><span class="tags2"><i class="${w?'warm':'calm'}">${w?'warm':'calm'}</i><i>${f?'full':'brief'}</i></span><p>${esc(e)}</p></div>`).join('');
+
+/* vocabulary */
+$('#vocab').innerHTML=[['Booking','حجز','الحجز','Sale order, transaction'],['New booking','حجزی نوێ','حجز جديد','Add transaction'],['Customer','کڕیار','الزبون','Client account, debtor'],['Supplier','دابینکەر','المجهّز','Vendor, creditor'],['Invoice','پسووڵە','فاتورة','Bill (for customers)'],['Receipt','وەسڵ','وصل قبض',''],['Statement','کەشف حساب','كشف حساب','Ledger extract'],['Cash &amp; bank','قاسە و بانک','النقد والمصارف','Treasury'],['Profit','قازانج','الربح','Margin (outside Pro)'],['Owes you','قەرزارتە','مدين لك','Receivable'],['You owe','قەرزاریت','بذمّتك','Payable'],['Paid','دراوە','مدفوع','Settled'],['Part paid','بەشێکی دراوە','مدفوع جزئياً','Partially settled'],['Not paid yet','هێشتا نەدراوە','غير مدفوع بعد','Unpaid, outstanding'],['Dollar rate','نرخی دۆلار','سعر الدولار','FX, conversion'],['Who did what','کێ چی کرد','سجل النشاطات','Audit log (outside Pro)']]
+.map(([e,k,a,n])=>`<tr><td data-l="English"><b>${e}</b></td><td data-l="Sorani" lang="ckb" dir="rtl">${k}</td><td data-l="Arabic" lang="ar" dir="rtl">${a}</td><td data-l="Never" class="muted">${n?`<s>${n}</s>`:''}</td></tr>`).join('');
+
+/* before and after */
+$('#ba').innerHTML=[['Welcome to Folio! 🎉 Let\'s get your journey started!','Welcome. Three things to start: company name, today\'s dollar rate, your first booking.'],['Error 422: Invalid FX rate value.','The rate looks wrong: 14.60. Did you mean 1,460?'],['Your total balance is $1,240 (converted).','Customers owe you $1,240.00 · 3,450,000 IQD.'],['Revolutionize your agency with our all-in-one ERP!','Know the profit before the customer leaves.'],['Overdue!! (red text only)','Overdue · 12 days (a red chip with the word and the days)'],['Dear valued customer, kindly remit the outstanding amount immediately.','Hello Karwan, a friendly reminder from [AGENCY]: $412.00 is still due for booking B-1042. Thank you.'],['Trusted by 500+ agencies.','Nothing, until it is true. Then a real, dated count.']]
+.map(([b,a])=>`<div class="pair2"><p class="bf"><span>Before</span>${esc(b)}</p><p class="af"><span>After</span>${esc(a)}</p></div>`).join('');
+
+/* colour swatches */
+$('#swatches').innerHTML=[['Folio Teal','#0C5E57','12 94 87','36 / −24 / −3','Brand, actions, profit','#fff'],['Deep','#0B2A27','11 42 39','15 / −12 / −1','Text, dark panels','#fff'],['Apricot','#F0956A','240 149 106','70 / 30 / 37','The fold only','#0B2A27'],['Mint','#DCEFE9','220 239 233','93 / −7 / 1','Tints, paid chips','#0C5E57'],['Cloud','#F5F7F6','245 247 246','97 / −1 / 0','Page background','#0B2A27'],['White','#FFFFFF','255 255 255','100 / 0 / 0','Cards, documents','#0B2A27'],['Muted ink','#4E6461','78 100 97','41 / −9 / −1','Labels, dates','#fff'],['Apricot 700','#A6532C','166 83 44','45 / 31 / 38','Readable apricot; to collect','#fff'],['Overdue','#B42318','180 35 24','40 / 56 / 43','Overdue only, with the word','#fff']]
+.map(([n,h,r,l,u,t])=>`<div class="sw"><div class="chipc" style="background:${h};color:${t}">${n==='Apricot'?'once':'Aa'}</div><div class="swb"><b>${n}</b><button type="button" class="hex" data-hex="${h}" aria-label="Copy ${n} ${h}">${h}</button><span class="num">RGB ${r}</span><span class="num">Lab ${l}</span><span class="muted">${u}</span></div></div>`).join('');
+
+/* pairings */
+$('#pairs').innerHTML=[['#0B2A27','#FFFFFF','15.28','Body text'],['#0C5E57','#FFFFFF','7.62','Links, headings, profit'],['#0C5E57','#DCEFE9','6.38','Paid chip'],['#FFFFFF','#0C5E57','7.62','Primary button'],['#DCEFE9','#0C5E57','6.38','Secondary text on teal'],['#4E6461','#FFFFFF','6.33','Labels, dates'],['#A6532C','#FFFFFF','5.39','Readable apricot'],['#A6532C','#FDECE3','4.69','To collect chip'],['#B42318','#FDECEA','5.75','Overdue chip'],['#F0956A','#0B2A27','6.70','Large text on dark, rare'],['#F0956A','#0C5E57','3.34','Shapes only: the fold',1],['#F0956A','#FFFFFF','2.28','Never text',1]]
+.map(([f,b,r,u,no])=>`<div class="pr${no?' no':''}"><span class="smp" style="color:${f};background:${b}">${no?'■':'Aa'} <span class="num">412</span></span><b class="num">${r}:1</b><span>${u}</span></div>`).join('');
+
+/* type scale */
+$('#scale').innerHTML=[['Display XL','800 · 64/68','700 · 56/96',64,'Every ticket, every dinar.','هەموو بلیتێک، هەموو دینارێک'],['Display','800 · 48/52','700 · 42/74',48,'Profit at the counter.','قازانج لە پێشخانەوە'],['Headline','800 · 32/38','700 · 28/50',32,'Who owes you','کێ قەرزارتە'],['Title','700 · 22/28','700 · 20/36',22,'New booking','حجزی نوێ'],['Body','500 · 16/24','400 · 15/28',16,'Record a booking once; the book does the rest.','یەک جار حجزەکە تۆمار بکە.'],['Label','700 · 12/16 · +4% caps','500 · 12/22',12,'TO COLLECT','پارەی داواکراو'],['Figure hero','800 · 56/60 · tabular','always Manrope',56,'$412.00',''],['Code','700 · 14/20 · +6% caps','always Manrope',14,'EBL → IST · PNR 6KQ2LM','']]
+.map(([n,l,k,px,s,a])=>`<div class="ts"><div class="tsm"><b>${n}</b><span class="num">${l}</span><span class="num">Kufi ${k}</span></div><div class="tss"><p class="s-l s-${px}" style="font-size:min(${px}px,${Math.max(px*0.11,1.6).toFixed(2)}vw + ${Math.min(px,18)}px)">${s}</p>${a?`<p class="s-k s-${px}" lang="ckb" dir="rtl" style="font-size:min(${Math.round(px*.875)}px,${Math.max(px*0.1,1.4).toFixed(2)}vw + ${Math.min(px,16)}px)">${a}</p>`:''}</div></div>`).join('');
+
+/* chart helpers: tooltip */
+const tip=$('#tip');
+function showTip(e){const t=e.currentTarget.dataset.tip;if(!t)return;tip.innerHTML=t;tip.hidden=false;const r=e.currentTarget.getBoundingClientRect();const tw=tip.offsetWidth;let x=r.left+r.width/2-tw/2;x=Math.max(8,Math.min(innerWidth-tw-8,x));tip.style.left=x+'px';tip.style.top=(r.top+scrollY-tip.offsetHeight-8)+'px';}
+function hideTip(){tip.hidden=true}
+function bindTips(root){root.querySelectorAll('[data-tip]').forEach(el=>{el.tabIndex=0;el.addEventListener('mouseenter',showTip);el.addEventListener('focus',showTip);el.addEventListener('mouseleave',hideTip);el.addEventListener('blur',hideTip)})}
+
+/* share bar: bookings by service */
+{const d=[['Flights',181,1],['Visas',53,2],['Hotels',37,3],['Umrah & Hajj',28,4],['Other',13,5]],T=d.reduce((a,b)=>a+b[1],0);
+$('#share').innerHTML=d.map(([n,v,s])=>{const p=v/T*100;return`<div class="seg" style="flex:${v};background:var(--s${s})" data-tip="<b>${esc(n)}</b><br>${v} bookings · ${p.toFixed(0)}%">${p>=10?`<span>${p.toFixed(0)}%</span>`:''}</div>`}).join('');
+$('#sharelegend').innerHTML=d.map(([n,v,s])=>`<span><i style="background:var(--s${s})"></i>${esc(n)} <b class="num">${v}</b></span>`).join('');
+$('#sharetable').innerHTML='<thead><tr><th>Service</th><th class="r">Bookings</th><th class="r">Share</th></tr></thead><tbody>'+d.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="r num">${v}</td><td class="r num">${(v/T*100).toFixed(1)}%</td></tr>`).join('')+`<tr><td><b>All</b></td><td class="r num"><b>${T}</b></td><td class="r num">100%</td></tr></tbody>`;
+bindTips($('#share'));}
+
+/* small multiples: profit by month, per currency */
+{const m=['Jul','Aug','Sep','Oct','Nov','Dec'],u=[3120,2860,3480,4210,3950,4620],q=[4150000,3720000,4480000,5300000,4960000,5870000];
+const fu=v=>'$'+v.toLocaleString('en-US'),fq=v=>v.toLocaleString('en-US')+' IQD';
+function chart(title,vals,fmt,max,ticks,tf){const bars=vals.map((v,i)=>`<div class="col" data-tip="<b>${m[i]}</b><br>${fmt(v)}"><div class="bar" style="height:${v/max*100}%">${i===vals.length-1?`<span class="vl num">${fmt(v)}</span>`:''}</div><span class="mx">${m[i]}</span></div>`).join('');
+const gr=ticks.map(t=>`<div class="gl" style="bottom:${t/max*100}%"><span class="num">${tf(t)}</span></div>`).join('');
+return`<div class="mult"><p class="mt2">${title}</p><div class="plot">${gr}${bars}</div></div>`}
+$('#multiples').innerHTML=chart('Profit in US dollars',u,fu,5000,[0,2500,5000],t=>t?'$'+t/1000+'k':'0')+chart('Profit in Iraqi dinars',q,fq,6000000,[0,3000000,6000000],t=>t?t/1e6+'M':'0');
+$('#multtable').innerHTML='<thead><tr><th>Month</th><th class="r">USD</th><th class="r">IQD</th></tr></thead><tbody>'+m.map((x,i)=>`<tr><td>${x}</td><td class="r num">${fu(u[i])}.00</td><td class="r num">${fq(q[i])}</td></tr>`).join('')+'</tbody>';
+bindTips($('#multiples'));}
+
+/* funnel */
+{const f=[['Demos',100],['Trials started',60],['Activated in 7 days',36],['Paying',24]];
+$('#funnel').innerHTML=f.map(([n,v],i)=>`<div class="fr" data-tip="<b>${n}</b><br>${v} per 100 demos${i?` · ${Math.round(v/f[i-1][1]*100)}% of previous`:''}"><span class="fl">${n}</span><div class="ft"><div class="fb" style="width:${v}%"></div><b class="num">${v}</b></div></div>`).join('');
+bindTips($('#funnel'));}
+
+/* touchpoints */
+$('#touch').innerHTML=[['Agency invoices, receipts, statements','Agency customers, suppliers, banks','Every booking'],['WhatsApp reminders sent by agencies','Agency customers','Daily'],['The app, web and iPhone','Owners, accountants, agents','All day'],['App icon and splash','Staff','Daily'],['Folio\'s WhatsApp Business profile','Prospects, customers','Every enquiry'],['Social posts and stories','Prospects','Weekly'],['Website folioiraq.com','Prospects','Constant'],['Sales one-pager, A4','Prospects at demos','Every demo'],['Business card','Prospects, partners','Every visit'],['Email signature','Everyone we email','Every email'],['Partner badge','Partner accountants\' clients','On their materials'],['The notebook','Owners','Once, after a demo'],['Roll-up banner, fair stand','Fair visitors','Seasonal'],['Window sticker, opt-in','Passers-by','Permanent']]
+.map(([t,s,f],i)=>`<tr><td data-l="#" class="r num">${String(i+1).padStart(2,'0')}</td><td data-l="Touchpoint"><b>${t}</b></td><td data-l="Seen by">${s}</td><td data-l="How often">${f}</td></tr>`).join('');
+
+/* template language switch */
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.lang;
+document.querySelectorAll('.lang button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.querySelectorAll('.gallery [data-src]').forEach(i=>i.src=i.dataset.src.replace('{l}',l));
+document.querySelectorAll('.gallery [data-href]').forEach(a=>a.href=a.dataset.href.replace('{l}',l));}));
+
+/* fold replay */
+$('#replay').addEventListener('click',e=>{const c=e.currentTarget.closest('.fold');c.classList.remove('play');void c.offsetWidth;c.classList.add('play');});
+
+/* copy */
+function flash(btn,txt){const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,1400)}
+function copy(text,btn){navigator.clipboard.writeText(text).then(()=>flash(btn,btn.closest('[lang=ckb]')?'کۆپی کرا':btn.closest('[lang=ar]')?'تم النسخ':'Copied')).catch(()=>flash(btn,'Select and copy'))}
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(document.getElementById(b.dataset.copy).innerText,b)));
+document.querySelectorAll('.hex').forEach(b=>b.addEventListener('click',()=>copy(b.dataset.hex,b)));
+}
+</script>
+</body>
+</html>

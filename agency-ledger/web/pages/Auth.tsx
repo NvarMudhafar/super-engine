@@ -18,7 +18,7 @@ interface PublicConfig {
 }
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
-  const [cfg, setCfg] = useState<PublicConfig>({ appName: PRODUCT, priceUsd: 15, trialDays: 14, allowSignup: true });
+  const [cfg, setCfg] = useState<PublicConfig>({ appName: PRODUCT, priceUsd: 20, trialDays: 14, allowSignup: true });
   const [mode, setMode] = useState<'login' | 'signup'>(!DEMO && location.pathname === '/signup' ? 'signup' : 'login');
   useEffect(() => {
     get<PublicConfig>('/public-config').then(setCfg, () => {});

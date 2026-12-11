@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Folio pilot p6</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{font-family:Manrope,sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+:lang(ckb),:lang(ar){font-family:"Noto Kufi Arabic",sans-serif}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.code{font-family:Manrope;font-weight:700;letter-spacing:.06em;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em}
+.logo svg{display:block;width:auto}
+.page{--f:84px;position:relative;width:1080px;height:1350px;overflow:hidden;display:flex;flex-direction:column;padding:92px 80px 68px;
+  clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--flap,#F0956A);clip-path:polygon(0 0,0 100%,100% 100%);z-index:3}
+.hd{direction:ltr;text-align:left;font-size:26px}
+.ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:26px;font-weight:600}
+.ft .logo svg{height:62px}
+:lang(ckb) .ft .logo svg,:lang(ar) .ft .logo svg{height:80px}
+p{text-wrap:balance}
+
+.p6{--flap:#0B2A27;background:#F0956A}
+.row{margin-top:auto;display:flex;align-items:flex-end;gap:30px}
+.n14{font-family:Manrope;font-weight:800;font-size:580px;line-height:.73;letter-spacing:-.065em;direction:ltr;margin-inline-start:-14px}
+.days{font-size:104px;font-weight:800;line-height:.94;letter-spacing:-.04em;padding-bottom:4px}
+:lang(ckb) .days,:lang(ar) .days{font-size:86px;line-height:1.35;letter-spacing:0;padding-bottom:0;margin-bottom:-18px}
+.rule{height:23px;border-top:7px solid #0B2A27;border-bottom:7px solid #0B2A27;margin-top:44px}
+.sub{margin-top:34px;font-size:42px;font-weight:700;line-height:1.28}
+:lang(ckb) .sub,:lang(ar) .sub{font-size:36px;line-height:1.75;margin-top:24px}
+.visit{margin-top:12px;font-size:42px;font-weight:800;line-height:1.28}
+:lang(ckb) .visit,:lang(ar) .visit{font-size:36px;line-height:1.75;margin-top:4px}
+.cta{margin-top:auto;background:#fff;border-radius:20px;padding:30px 36px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+.cta b{font-size:38px;font-weight:800;line-height:1.25;text-wrap:balance}
+:lang(ckb) .cta b,:lang(ar) .cta b{font-size:32px;line-height:1.6}
+.wa{text-align:end;flex:none}
+.wa small{display:block;font-size:22px;color:#4E6461;font-weight:700;letter-spacing:.02em}
+.wa .num{font-size:44px;font-weight:800;color:#0C5E57}
+.ft{margin-top:44px}</style></head><body><div class="page p6"><div class="flap"></div>
+<header class="hd"><span class="folio">F·06</span></header>
+<div class="row"><span class="n14">14</span><span class="days">days<br>free.</span></div>
+<div class="rule"></div>
+<p class="sub">No card. Then <span class="num">$20</span> a month for the whole agency, unlimited staff.</p>
+<p class="visit">We come to your office and set it up with you.</p>
+<div class="cta"><b>Book a free demo</b><span class="wa"><small>WhatsApp</small><span class="num">+964 771 771 9191</span></span></div>
+<footer class="ft"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 431.15 180" width="431.15" height="180" role="img"><polygon fill="#0B2A27" points="0,0 30,0 30,120 0,120"/><polygon fill="#0B2A27" points="0,0 52.5,0 52.5,30 0,30"/><polygon fill="#0B2A27" points="30,48.75 67.5,48.75 67.5,75 30,75"/><polygon fill="#0B2A27" points="56.25,0 56.25,30 86.25,30"/><path fill="#0B2A27" d="M128.33 118.08V49.22Q128.33 46.59 128.46 43.26Q128.59 39.94 129.51 36.54Q130.44 33.15 132.94 30.4Q136.14 26.82 139.88 25.5Q143.63 24.19 147.15 24.1Q150.67 24 153.16 24H161.74V38.08H153.8Q149.71 38.08 147.72 40.16Q145.74 42.24 145.74 45.12V118.08ZM117.45 62.4V48.96H161.74V62.4ZM195.4 120Q184.97 120 177.1 115.33Q169.23 110.66 164.84 102.43Q160.46 94.21 160.46 83.52Q160.46 72.7 164.94 64.48Q169.42 56.26 177.29 51.65Q185.16 47.04 195.4 47.04Q205.83 47.04 213.74 51.71Q221.64 56.38 226.06 64.61Q230.47 72.83 230.47 83.52Q230.47 94.27 226.03 102.5Q221.58 110.72 213.67 115.36Q205.77 120 195.4 120ZM195.4 103.74Q203.79 103.74 207.91 98.08Q212.04 92.42 212.04 83.52Q212.04 74.3 207.85 68.8Q203.66 63.3 195.4 63.3Q189.71 63.3 186.06 65.86Q182.41 68.42 180.65 72.96Q178.89 77.5 178.89 83.52Q178.89 92.8 183.08 98.27Q187.27 103.74 195.4 103.74ZM240.71 118.08V24H258.12V118.08ZM273.48 39.36V24H290.89V39.36ZM273.48 118.08V48.96H290.89V118.08ZM336.07 120Q325.64 120 317.77 115.33Q309.9 110.66 305.51 102.43Q301.13 94.21 301.13 83.52Q301.13 72.7 305.61 64.48Q310.09 56.26 317.96 51.65Q325.83 47.04 336.07 47.04Q346.51 47.04 354.41 51.71Q362.31 56.38 366.73 64.61Q371.15 72.83 371.15 83.52Q371.15 94.27 366.7 102.5Q362.25 110.72 354.35 115.36Q346.44 120 336.07 120ZM336.07 103.74Q344.46 103.74 348.59 98.08Q352.71 92.42 352.71 83.52Q352.71 74.3 348.52 68.8Q344.33 63.3 336.07 63.3Q330.38 63.3 326.73 65.86Q323.08 68.42 321.32 72.96Q319.56 77.5 319.56 83.52Q319.56 92.8 323.75 98.27Q327.95 103.74 336.07 103.74Z"/></svg></span><span class="num">folioiraq.com</span></footer>
+</div><script>
+document.fonts.ready.then(()=>{document.querySelectorAll('[data-fit]').forEach(el=>{
+const box=el.parentElement,cs=getComputedStyle(box),Wd=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+let lo=20,hi=+(el.dataset.max||900);for(let i=0;i<24;i++){const m=(lo+hi)/2;el.style.fontSize=m+'px';(el.scrollWidth<=Wd*(+el.dataset.fit||1))?lo=m:hi=m}el.style.fontSize=lo+'px'});
+document.body.dataset.ready=1})
+</script></body></html>

@@ -69,8 +69,8 @@ const OWNER_PASSWORD = 'erbil2026';
 
 const CONFIG: Config = {
   appName: PRODUCT,
-  priceUsd: 15,
-  proPriceUsd: 35,
+  priceUsd: 20,
+  proPriceUsd: 40,
   trialDays: 14,
   paymentInstructions: '',
   supportContact: '',

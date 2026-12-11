@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080"><title>Folio fold tessellation</title>
+<defs><pattern id="f" width="48" height="48" patternUnits="userSpaceOnUse"><polygon fill="#DCEFE9" points="16.0,16.0 16.0,32.0 32.0,32.0"/></pattern></defs>
+<rect width="1080" height="1080" fill="#FFFFFF"/><rect width="1080" height="1080" fill="url(#f)"/>
+</svg>

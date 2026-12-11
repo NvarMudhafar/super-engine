@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><title>Folio</title>
+<style>
+@font-face{font-family:Manrope;src:url("../../fonts/Manrope%5Bwght%5D.ttf") format("truetype");font-weight:200 800}
+@font-face{font-family:"Noto Kufi Arabic";src:url("../../fonts/NotoKufiArabic%5Bwght%5D.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,"Noto Kufi Arabic",sans-serif;color:#0B2A27;-webkit-font-smoothing:antialiased;font-weight:500}
+html[dir=rtl] body{font-family:"Noto Kufi Arabic",Manrope,sans-serif;font-weight:400}
+[lang=en]{font-family:Manrope,sans-serif}
+.nb{white-space:nowrap}
+.num{font-family:Manrope;font-variant-numeric:tabular-nums lining-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.folio{font-family:Manrope;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.logo svg{display:block;width:auto}
+.folded{position:relative;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%)}
+.flap{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:#F0956A;clip-path:polygon(0 0,0 100%,100% 100%)}
+.dbl{display:inline-block;background:linear-gradient(currentColor,currentColor) left bottom 10px/100% var(--r,4px) no-repeat,linear-gradient(currentColor,currentColor) left bottom/100% var(--r,4px) no-repeat}
+html,body{width:auto;height:auto}
+body{background:transparent;display:inline-block}
+.b{display:inline-flex;align-items:center;gap:22px;padding:18px 40px 18px 26px;border:3px solid #0C5E57;border-radius:999px;background:#fff;font-size:36px;font-weight:800;color:#0C5E57;white-space:nowrap}
+html[dir=rtl] .b{padding:14px 26px 14px 40px;font-weight:700;font-size:32px;line-height:1.8}
+.b .logo svg{height:64px}</style></head>
+<body><div class="b"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 146.25 180" width="146.25" height="180" role="img"><polygon fill="#0C5E57" points="0,0 30,0 30,120 0,120"/><polygon fill="#0C5E57" points="0,0 56.25,0 86.25,30 0,30"/><polygon fill="#0C5E57" points="30,48.75 67.5,48.75 67.5,75 30,75"/><polygon fill="#F0956A" points="56.25,0 56.25,30 86.25,30"/></svg></span><span>Folio partner accountant</span></div></body></html>

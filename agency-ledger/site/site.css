@@ -92,6 +92,7 @@ html[dir=ltr] .other{text-align:left}html[dir=rtl] .other{text-align:right}
 .plan.featured h3{color:var(--teal)}
 .price{margin:0;font-size:44px;line-height:1.1;font-weight:800}
 .price span{font-size:16px;font-weight:600;color:var(--muted)}
+.year{margin:4px 0 0;font-size:14px;color:var(--muted)}
 .for{margin:0;font-size:16px;color:var(--muted)}
 .plan ul{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
 .plan li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}

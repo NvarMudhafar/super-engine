@@ -99,8 +99,8 @@ async function start(engine: SqlJs, saved: Uint8Array | null) {
 
   const app = createApp(sql, {
     appName: PRODUCT,
-    priceUsd: 15,
-    proPriceUsd: 35,
+    priceUsd: 20,
+    proPriceUsd: 40,
     trialDays: 14,
     paymentInstructions:
       'Pay by FIB, FastPay, ZainCash, bank transfer or cash, then send us the reference and your company name.\n(This is a demo: nothing is charged.)',
