@@ -73,6 +73,9 @@ cmd_status() {
   local site
   site=$(sed -n 's/^SITE=//p' "$DEPLOY_ENV" 2>/dev/null)
   [ -z "$site" ] || say "Home page  https://$site"
+  local terminal
+  terminal=$(sed -n 's/^TERMINAL=//p' "$DEPLOY_ENV" 2>/dev/null)
+  [ -z "$terminal" ] || say "Terminal   https://$terminal ($(systemctl is-active folio-terminal 2>/dev/null || true))"
   last=$(newest_local)
   if [ -n "$last" ]; then say "Backups    newest here: $(basename "$last") ($(du -h "$last" | cut -f1))"; else say "Backups    none yet"; fi
   local ran
@@ -357,6 +360,137 @@ cmd_site() {
   say "HTTPS starts by itself within a minute of that; until then the address won't open."
 }
 
+# A web terminal at DOMAIN (its own address, so the app's pages can never
+# reach it): ttyd on this machine only, behind Caddy, HTTPS and a long random
+# password. Everyone lands in the same tmux session, "folio", which outlives
+# lost connections. SSH is told to keep idle sessions open too.
+TERMINAL_CADDY=/etc/caddy/folio-terminal.caddy
+SSH_KEEPALIVE=/etc/ssh/sshd_config.d/05-folio-keepalive.conf
+TMUX_CONF=/etc/tmux.conf
+
+terminal_caddy() {
+  local domain=$1 hash=$2 directive=basic_auth
+  # Ubuntu's own Caddy (2.6) knows only the older name.
+  caddy version 2>/dev/null | grep -qE '^v?2\.[0-7]\.' && directive=basicauth
+  cat <<CADDY
+# Written by \`folio terminal on $domain\`: a shell on this server, behind a password.
+$domain {
+	$directive {
+		folio $hash
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options "DENY"
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy "no-referrer"
+	}
+	reverse_proxy 127.0.0.1:7682
+}
+CADDY
+}
+
+# A new password: 24 letters and digits (about 117 bits), never stored as is.
+terminal_password() {
+  local domain=$1 main=/etc/caddy/Caddyfile backup pw hash
+  pw=$(head -c 4000 /dev/urandom | LC_ALL=C tr -dc 'a-hj-km-np-z2-9')
+  pw=${pw:0:24}
+  pw="${pw:0:6}-${pw:6:6}-${pw:12:6}-${pw:18:6}"
+  hash=$(caddy hash-password --plaintext "$pw")
+  backup=$(mktemp)
+  cp -a "$main" "$backup"
+  [ -f "$TERMINAL_CADDY" ] && cp -a "$TERMINAL_CADDY" "$backup.terminal"
+  terminal_caddy "$domain" "$hash" >"$TERMINAL_CADDY"
+  chown root:caddy "$TERMINAL_CADDY"
+  chmod 640 "$TERMINAL_CADDY"
+  grep -qxF "import $TERMINAL_CADDY" "$main" || printf '\nimport %s\n' "$TERMINAL_CADDY" >>"$main"
+  if ! caddy validate --config "$main" --adapter caddyfile >/dev/null 2>&1; then
+    cp -a "$backup" "$main"
+    if [ -f "$backup.terminal" ]; then cp -a "$backup.terminal" "$TERMINAL_CADDY"; else rm -f "$TERMINAL_CADDY"; fi
+    rm -f "$backup" "$backup.terminal"
+    die "Caddy did not accept the settings; nothing changed"
+  fi
+  rm -f "$backup" "$backup.terminal"
+  systemctl reload caddy
+  say ""
+  say "  Address:   https://$domain"
+  say "  Username:  folio"
+  say "  Password:  $pw"
+  say ""
+  say "It is shown this once. Save it in your Passwords app now (Safari offers to"
+  say "when you sign in). Anyone with it has full control of this server, so never"
+  say "send it in a message. A new one: sudo folio terminal password"
+}
+
+ssh_keepalive_on() {
+  [ -d /etc/ssh/sshd_config.d ] || return 0
+  cat >"$SSH_KEEPALIVE" <<'SSH'
+# Written by `folio terminal on`: idle SSH sessions stay open (a quiet check
+# every 30 seconds keeps routers from forgetting the connection).
+ClientAliveInterval 30
+ClientAliveCountMax 10
+SSH
+  if sshd -t 2>/dev/null; then
+    systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+  else
+    rm -f "$SSH_KEEPALIVE"
+    say "(SSH settings left as they were: sshd did not accept the keep-alive.)"
+  fi
+}
+
+# folio terminal on DOMAIN | password | off
+cmd_terminal() {
+  need_root terminal
+  local action=${1:-} domain=${2:-} main=/etc/caddy/Caddyfile
+  case $action in
+    on)
+      domain=${domain#https://}; domain=${domain#http://}; domain=${domain%/}
+      [ -n "$domain" ] || die "usage: sudo folio terminal on terminal.folioiraq.com"
+      [[ $domain =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || die "that doesn't look like a domain: $domain"
+      [ "$domain" != "$(sed -n 's/^DOMAIN=//p' "$DEPLOY_ENV")" ] || die "$domain is the app's address; the terminal needs its own, e.g. terminal.folioiraq.com"
+      [ "$domain" != "$(sed -n 's/^SITE=//p' "$DEPLOY_ENV")" ] || die "$domain is the home page's address; the terminal needs its own, e.g. terminal.folioiraq.com"
+      [ -f "$CURRENT/agency-ledger/deploy/folio-terminal.service" ] || die "this version has no web terminal yet: run sudo folio update first"
+      say "Installing the terminal (ttyd and tmux)…"
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -q ttyd tmux >/dev/null
+      # Ubuntu's package starts a terminal of its own (a login prompt on 7681): not wanted.
+      systemctl disable --now --quiet ttyd 2>/dev/null || true
+      # Scrolling with the trackpad, and plenty of it, in the shared session.
+      [ -f "$TMUX_CONF" ] || printf '%s\n' '# Written by `folio terminal on`.' 'set -g mouse on' 'set -g history-limit 50000' >"$TMUX_CONF"
+      install -m 644 "$CURRENT/agency-ledger/deploy/folio-terminal.service" /etc/systemd/system/
+      # ttyd before 1.7 is always writable and doesn't know the flag.
+      ttyd --help 2>&1 | grep -q -- '--writable' || sed -i 's/ --writable//' /etc/systemd/system/folio-terminal.service
+      systemctl daemon-reload
+      systemctl enable --quiet folio-terminal
+      systemctl restart folio-terminal
+      sleep 2
+      systemctl is-active --quiet folio-terminal || die "the terminal did not start; see: journalctl -u folio-terminal -n 20"
+      ssh_keepalive_on
+      terminal_password "$domain"
+      sed -i '/^TERMINAL=/d' "$DEPLOY_ENV"
+      echo "TERMINAL=$domain" >>"$DEPLOY_ENV"
+      say ""
+      say "Its DNS must point here: an A record for $domain to this server's address."
+      say "HTTPS starts by itself within a minute of that; until then the address won't open."
+      say "SSH now keeps idle sessions open too."
+      ;;
+    password)
+      domain=$(sed -n 's/^TERMINAL=//p' "$DEPLOY_ENV")
+      [ -n "$domain" ] || die "the web terminal is off; turn it on with: sudo folio terminal on terminal.folioiraq.com"
+      terminal_password "$domain"
+      ;;
+    off)
+      systemctl disable --now --quiet folio-terminal 2>/dev/null || true
+      rm -f /etc/systemd/system/folio-terminal.service "$TERMINAL_CADDY"
+      systemctl daemon-reload
+      sed -i "\#^import $TERMINAL_CADDY\$#d" "$main"
+      caddy validate --config "$main" --adapter caddyfile >/dev/null 2>&1 && systemctl reload caddy
+      sed -i '/^TERMINAL=/d' "$DEPLOY_ENV"
+      say "The web terminal is off, and its address no longer answers."
+      say "(The tmux session and SSH keep-alive stay; they're harmless.)"
+      ;;
+    *) die "usage: sudo folio terminal on DOMAIN | password | off" ;;
+  esac
+}
+
 cmd_env() {
   need_root env
   "${EDITOR:-nano}" "$ENV_FILE"
@@ -380,6 +514,9 @@ folio make-admin EMAIL        give an account the Platform admin page
 folio offsite b2|s3 …         set up encrypted off-site backups (run it alone for details)
 folio env                     change settings (prices, payment details, sign-up…) and restart
 folio site DOMAIN             put the home page (site/) at DOMAIN and www.DOMAIN
+folio terminal on DOMAIN      a web terminal at DOMAIN, behind a password; SSH stops dropping when idle
+folio terminal password       a new password for the web terminal
+folio terminal off            take the web terminal down
 Run with sudo.
 EOF
 }
@@ -397,6 +534,7 @@ case ${1:-help} in
   offsite) shift; cmd_offsite "$@" ;;
   env) cmd_env ;;
   site) shift; cmd_site "$@" ;;
+  terminal) shift; cmd_terminal "$@" ;;
   help|-h|--help) cmd_help ;;
   *) cmd_help; exit 1 ;;
 esac

@@ -1,0 +1,24 @@
+# Folio's web terminal: a shell on this server in the browser (ttyd), only on
+# this machine's own network address; Caddy puts it on the terminal's domain
+# behind a password. Installed and started by `sudo folio terminal on DOMAIN`.
+[Unit]
+Description=Folio web terminal (ttyd, behind Caddy)
+After=network.target
+
+[Service]
+# Everyone who opens it joins the same tmux session, "folio", as `ssh` does
+# with `tmux new -A -s folio`: closing the tab or losing the connection
+# leaves whatever is running there running, and opening it again picks up
+# where it was.
+ExecStart=/usr/bin/ttyd --interface lo --port 7682 --writable --check-origin --max-clients 3 --ping-interval 20 \
+  -t "titleFixed=Folio server" -t fontSize=15 -t disableLeaveAlert=true -t macOptionClickForcesSelection=true \
+  /usr/bin/tmux new-session -A -s folio
+WorkingDirectory=/root
+Environment=HOME=/root
+# Stopping the terminal must not end the tmux session (or what runs in it).
+KillMode=process
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

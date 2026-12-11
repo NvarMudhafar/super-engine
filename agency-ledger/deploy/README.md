@@ -189,6 +189,40 @@ within minutes. `www.folioiraq.com` sends people on to `folioiraq.com`. The
 page is served straight from the current version, so every
 `sudo folio update` publishes changes to it too.
 
+## A terminal that doesn't drop (optional)
+
+A terminal on the server in any browser, the iPhone's included, at its own
+address, for example `terminal.folioiraq.com`:
+
+1. At the DNS (Namecheap: Domain List → Manage → Advanced DNS), add an
+   **A record** `terminal` to the server's IP address.
+2. On the server:
+
+```bash
+sudo folio terminal on terminal.folioiraq.com
+```
+
+It prints the address, the username (`folio`) and a long random password,
+shown that once: save it in your Passwords app. Anyone with it has full
+control of the server, so never send it in a message; `sudo folio terminal
+password` makes a new one (the old one stops working), and `sudo folio
+terminal off` takes the terminal down.
+
+Everyone who opens it lands in the same session, `folio` (tmux). Closing the
+tab, the laptop sleeping or the connection dropping doesn't stop what's
+running there (an update, say): open it again and it's where you left it.
+The command also tells SSH to keep idle sessions open, and the same session
+is one command away over SSH. To make `ssh folio` go straight into it, with
+keep-alives, run this once on your Mac:
+
+```bash
+printf '\nHost folio\n  HostName SERVER_IP\n  User root\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n  RequestTTY yes\n  RemoteCommand tmux new-session -A -s folio\n' >> ~/.ssh/config
+```
+
+In the session, scroll with the trackpad; to select text to copy, hold Fn
+(Terminal) or Option (browser) while you drag. `Ctrl+B` then `D` leaves it
+running and closes the window.
+
 ## When something goes wrong
 
 **Put the books back to an earlier backup** (after a big mistake, say). The
