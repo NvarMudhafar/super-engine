@@ -230,37 +230,22 @@ Apple developer account for that (a paid account):
 Until then the app hides the notifications switch, and everything else works
 the same. Notifications are worded on the server in each phone's language.
 
-## Before it goes on the App Store: what needs you
+## Putting it on the App Store
 
-1. **Apple Developer Program**: US$99 a year, at developer.apple.com. Enrol as
-   an organisation if you can, so the store lists your company as the seller
-   and not your own name. That needs a D-U-N-S number, which is free but can
-   take one to two weeks.
-2. **A Mac with Xcode**, to build, test on a real iPhone, and upload.
-3. **Your team ID**: put it in `DEVELOPMENT_TEAM` in `project.yml`.
-4. **The bundle ID**: `com.folioiraq.app`, from the domain. It can't be
-   changed after the first upload.
-5. **The server address**: `FolioServerURL` in `project.yml` is the live
-   address, `https://app.folioiraq.com`. Change it there if the address changes.
-6. **The push key** on the server (above), and **Push Notifications** turned on
-   for the app's identifier in your developer account (Xcode does this when it
-   signs with your team).
-7. **The store listing**:
-   - a privacy policy URL, `https://app.folioiraq.com/privacy` (the app's
-     Settings and sign-in screens link to it and to `/terms`), and a support URL
-   - iPhone screenshots
-   - the App Privacy form: the app collects name, email and financial
-     records, all linked to the user, with no tracking
-   - a demo sign-in for Apple's reviewers (a demo agency on your live server
-     works well)
-8. **Keep payments out of the app.** Apple doesn't let apps send people to pay
-   outside the App Store. Folio is sold to agencies for their staff, which
-   Apple's rules allow (guideline 3.1.3(c)), as long as the app sells nothing
-   and points nowhere to pay. So the app shows no prices, plans or payment
-   details. When an agency's subscription has ended, it says only that the
-   account is read-only for now. Keep it that way, and keep sign-up and
-   subscriptions on the website. If sign-up ever moves into the app, Apple
-   also requires a way to delete the account in the app.
+**[APP_STORE.md](APP_STORE.md)** has all of it, in order: joining the Apple
+Developer Program, the reviewers' sign-in (`sudo folio review-account`), the
+store listing in English and Arabic ready to paste, the App Privacy and age
+rating answers, the screenshots (1320 × 2868, taken on GitHub's Mac into
+`marketing/screenshots/appstore/`), and archiving and uploading from Xcode.
+
+**Keep payments out of the app.** Apple doesn't let apps send people to pay
+outside the App Store. Folio is sold to agencies for their staff, which
+Apple's rules allow (guideline 3.1.3(c)), as long as the app sells nothing and
+points nowhere to pay. So the app shows no prices, plans or payment details,
+and when an agency's subscription has ended it says only that the account is
+read-only for now. Keep it that way, and keep sign-up and subscriptions on the
+website. If sign-up ever moves into the app, Apple also requires a way to
+delete the account in the app.
 
 Raise `CURRENT_PROJECT_VERSION` in `project.yml` with every upload. To make
 everyone update, for example after an API change, set `MIN_IOS_BUILD` on the

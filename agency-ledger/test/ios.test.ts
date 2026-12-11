@@ -31,3 +31,28 @@ test('the iPhone app has what the App Store asks for', () => {
   // No export-compliance question on every upload.
   assert.match(project, /ITSAppUsesNonExemptEncryption: false/);
 });
+
+test('the App Store listing fits Apple’s limits', () => {
+  const doc = readFileSync(new URL('../ios/APP_STORE.md', import.meta.url), 'utf8');
+  const fields = [...doc.matchAll(/<!-- field: (\S+) max: (\d+)( bytes)? -->\n```text\n([\s\S]*?)\n```/g)];
+  const names = fields.map((f) => f[1]);
+  for (const want of ['en.name', 'en.subtitle', 'en.promo', 'en.keywords', 'en.description', 'ar.name', 'ar.subtitle', 'ar.promo', 'ar.keywords', 'ar.description', 'review.notes']) {
+    assert.ok(names.includes(want), `${want} is in ios/APP_STORE.md`);
+  }
+  for (const [, name, max, bytes, text] of fields) {
+    const size = bytes ? Buffer.byteLength(text, 'utf8') : [...text].length;
+    assert.ok(size <= Number(max), `${name}: ${size} ${bytes ? 'bytes' : 'characters'}, at most ${max}`);
+    assert.ok(text.trim().length > 0, `${name} is filled in`);
+  }
+  // Keywords: commas only, no spaces around them, no word twice.
+  for (const name of ['en.keywords', 'ar.keywords']) {
+    const words = fields.find((f) => f[1] === name)![4].split(',');
+    assert.ok(words.every((w) => w === w.trim() && w.length > 0), `${name}: no spaces around commas`);
+    assert.equal(new Set(words.map((w) => w.toLowerCase())).size, words.length, `${name}: no repeats`);
+  }
+  // The store copy never points anyone to pay (guideline 3.1.1).
+  for (const [, name, , , text] of fields) {
+    if (name === 'review.notes') continue;
+    assert.doesNotMatch(text, /\$\s?\d|price per|subscribe|free trial|sign up|folioiraq\.com\/(?!privacy)/i, `${name} mentions paying or signing up`);
+  }
+});
