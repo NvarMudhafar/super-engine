@@ -376,15 +376,16 @@ export const MIGRATIONS: string[] = [
   /* 10 — staff removed from a team (server/erase.ts): never listed, email freed */ `
   ALTER TABLE users ADD COLUMN removed_at TEXT;
   `,
-  /* 11 — an agency's own monthly price, kept until a date (shared/domain.ts: FOUNDING, agencyPrices) */ `
+  /* 11 — an agency's own monthly price, kept until a date (shared/domain.ts: agencyPrices) */ `
   ALTER TABLE companies ADD COLUMN price_basic_usd REAL;            -- null: the list price (PRICE_USD)
   ALTER TABLE companies ADD COLUMN price_pro_usd REAL;              -- null: the list price (PRO_PRICE_USD)
   ALTER TABLE companies ADD COLUMN price_locked_until TEXT;         -- YYYY-MM-DD, the last day it applies
-  -- The December 2026 prices ($20 / $40): every agency that has already paid
-  -- keeps $15 / $35 for 24 months, before any new price can reach it.
-  UPDATE companies
-     SET price_basic_usd = 15, price_pro_usd = 35, price_locked_until = date('now', '+24 months', '-1 day')
-   WHERE EXISTS (SELECT 1 FROM subscription_payments p WHERE p.company_id = companies.id);
+  `,
+  /* 12 — no founding price after all (December 2026): the $15 / $35 that the
+     first version of 11 gave agencies that had paid comes off, so nobody pays
+     less than the list price ($20 / $40). */ `
+  UPDATE companies SET price_basic_usd = NULL, price_pro_usd = NULL, price_locked_until = NULL
+   WHERE price_basic_usd = 15 AND price_pro_usd = 35;
   `,
 ];
 

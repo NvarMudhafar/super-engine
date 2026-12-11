@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PLAN_LABELS, PLANS, ROLE_LABELS, SUBSCRIPTION_METHODS, YEAR_MONTHS, isFoundingPrice, periodPrice, type Plan, type PriceLock, type Role } from '../../shared/domain.ts';
+import { PLAN_LABELS, PLANS, ROLE_LABELS, SUBSCRIPTION_METHODS, YEAR_MONTHS, periodPrice, type Plan, type PriceLock, type Role } from '../../shared/domain.ts';
 import { api, post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money } from '../lib/format.ts';
 import { useSession, useToast } from '../lib/session.tsx';
@@ -38,11 +38,9 @@ interface AdminData {
     mrrUsd: number;
     collectedThisMonth: number;
     collectedTotal: number;
-    founding: number;
   };
   /** The list prices. */
   prices: Record<Plan, number>;
-  founding: { basic: number; pro: number; months: number; places: number };
 }
 
 export function AdminPage() {
@@ -75,11 +73,7 @@ export function AdminPage() {
   return (
     <Page title={t("Platform admin")} sub={t("Every agency on the platform and their subscriptions.")}>
       <div className="kpis">
-        <Tile
-          label={t("Agencies")}
-          value={String(s.companies)}
-          sub={t('{trial} in trial · {expired} expired · founding {founding} of {places}', { trial: s.trial, expired: s.expired, founding: s.founding, places: q.data.founding.places })}
-        />
+        <Tile label={t("Agencies")} value={String(s.companies)} sub={t('{trial} in trial · {expired} expired', { trial: s.trial, expired: s.expired })} />
         <Tile label={t("Paying")} value={String(s.paying)} sub={t('{pro} on Pro · Basic ${basic}, Pro ${proPrice}', { pro: s.pro, basic: q.data.prices.basic, proPrice: q.data.prices.pro })} />
         <Tile label={t("Monthly recurring revenue")} value={`$${s.mrrUsd.toLocaleString('en-US')}`} sub={t("Each paying agency at its own price")} />
         <Tile label={t("Collected this month")} value={money(s.collectedThisMonth, 'USD')} sub={t('{amount} all time', { amount: money(s.collectedTotal, 'USD') })} />
@@ -136,7 +130,7 @@ export function AdminPage() {
                       </select>
                       <div className="cell-sub">
                         {t('${price} a month', { price: c.prices[c.plan] })}
-                        {c.priceLock && <> · {t(isFoundingPrice(c.priceLock) ? 'founding, until {date}' : 'own price, until {date}', { date: date(c.priceLock.until) })}</>}
+                        {c.priceLock && <> · {t('own price, until {date}', { date: date(c.priceLock.until) })}</>}
                       </div>
                     </td>
                     <td>
@@ -204,8 +198,6 @@ export function AdminPage() {
         <PriceForm
           company={modal.company}
           list={q.data.prices}
-          founding={q.data.founding}
-          foundingUsed={s.founding}
           today={me.today}
           onClose={() => setModal(null)}
           onSaved={(msg) => {
@@ -252,7 +244,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub: string
 }
 
 function PaymentForm({ company, onClose, onSaved }: { company: AdminCompany; onClose: () => void; onSaved: (until: string) => void }) {
-  // The agency's own prices (a founding agency's while they last); a year costs ten months.
+  // The agency's own prices (its own price while it lasts); a year costs ten months.
   const prices = company.prices;
   const due = (p: Plan, months: number) => Math.round(periodPrice(prices[p], months) * 100);
   const [plan, setPlan] = useState<Plan>(company.plan);
@@ -467,22 +459,18 @@ function DeleteAgency({ company, onClose, onDeleted }: { company: AdminCompany; 
 }
 
 /**
- * An agency's own monthly price, kept until a date: the founding price in one
- * click, any two prices and a date, or back to the list price.
+ * An agency's own monthly price, kept until a date (two prices and a date), or
+ * back to the list price.
  */
 function PriceForm({
   company,
   list,
-  founding,
-  foundingUsed,
   today,
   onClose,
   onSaved,
 }: {
   company: AdminCompany;
   list: Record<Plan, number>;
-  founding: AdminData['founding'];
-  foundingUsed: number;
   today: string;
   onClose: () => void;
   onSaved: (message: string) => void;
@@ -520,25 +508,6 @@ function PriceForm({
           ? t('Now: {basic} Basic, {pro} Pro a month, kept until {date}.', { basic: usd(lock.basic), pro: usd(lock.pro), date: date(lock.until) })
           : t('Now: the list price, {basic} Basic, {pro} Pro a month.', { basic: usd(list.basic), pro: usd(list.pro) })}
       </p>
-      <div className="callout" style={{ marginBottom: 14 }}>
-        <p style={{ marginTop: 0 }}>
-          {t('Founding agencies (the first {places}) pay {basic} Basic, {pro} Pro a month for {months} months. Places used: {used} of {places}.', {
-            places: founding.places,
-            basic: usd(founding.basic),
-            pro: usd(founding.pro),
-            months: founding.months,
-            used: foundingUsed,
-          })}
-        </p>
-        <button
-          type="button"
-          className="btn sm primary"
-          disabled={busy}
-          onClick={() => act({ founding: true }, t('{name} is a founding agency', { name: company.name }))}
-        >
-          {t("Make it a founding agency")}
-        </button>
-      </div>
       <div className="form-grid">
         <Field label={t("Basic, a month (USD)")} htmlFor="lock-basic">
           <input id="lock-basic" className="input" type="number" min="1" step="1" inputMode="decimal" value={basic} onChange={(e) => setBasic(e.target.value)} required />

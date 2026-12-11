@@ -123,13 +123,11 @@ export const PLAN_FEATURES: Record<Plan, string[]> = {
 
 /**
  * Prices are monthly, in US dollars, per agency (PRICE_USD and PRO_PRICE_USD
- * on the server). A year paid ahead costs YEAR_MONTHS months. An agency can
- * have its own price, kept until a date: the founding agencies' (the first
- * FOUNDING.places, and every agency that had paid before the December 2026
- * prices) is FOUNDING.basic / FOUNDING.pro for FOUNDING.months months.
+ * on the server). A year paid ahead costs YEAR_MONTHS months. The platform
+ * admin can give an agency its own price, kept until a date; after that the
+ * list price applies by itself.
  */
 export const YEAR_MONTHS = 10;
-export const FOUNDING = { basic: 15, pro: 35, months: 24, places: 20 } as const;
 
 export interface PriceLock {
   basic: number;
@@ -147,9 +145,6 @@ export function agencyPrices(list: Record<Plan, number>, lock: PriceLock | null,
 export function periodPrice(monthly: number, months: number): number {
   return monthly * (Math.floor(months / 12) * YEAR_MONTHS + (months % 12));
 }
-
-/** A lock at the founding prices (whatever its date). */
-export const isFoundingPrice = (lock: PriceLock | null) => !!lock && lock.basic === FOUNDING.basic && lock.pro === FOUNDING.pro;
 
 export const SUBSCRIPTION_METHODS = ['FIB', 'FastPay', 'ZainCash', 'Bank transfer', 'Cash', 'Other'] as const;
 

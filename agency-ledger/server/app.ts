@@ -7,12 +7,10 @@ import type { Sql } from './db.ts';
 import {
   CURRENCY_CODES,
   DEFAULT_RATES,
-  FOUNDING,
   ROLE_PERMISSIONS,
   agencyPrices,
   can,
   isCurrency,
-  isFoundingPrice,
   type Currency,
   type Permission,
   type Plan,
@@ -622,7 +620,7 @@ export function createApp(sql: Sql, config: Config) {
       today: today(),
       product: {
         appName: config.appName,
-        // This agency's own monthly prices (a founding agency's while they last).
+        // This agency's own monthly prices (its own price while it lasts).
         prices: pricesOf(company),
         supportContact: config.supportContact,
       },
@@ -1320,12 +1318,10 @@ export function createApp(sql: Sql, config: Config) {
         pro: companies.filter((x) => x.plan === 'pro').length,
         // Each paying agency at its own price for its plan.
         mrrUsd: payingList.reduce((s, x) => s + x.prices[x.plan], 0),
-        founding: companies.filter((x) => isFoundingPrice(x.priceLock)).length,
         collectedThisMonth: revenue.month ?? 0,
         collectedTotal: revenue.total ?? 0,
       },
       prices: listPrices,
-      founding: FOUNDING,
     });
   });
 
@@ -1387,8 +1383,8 @@ export function createApp(sql: Sql, config: Config) {
     return c.json({ ok: true, plan });
   });
 
-  // An agency's own price, kept until a date: the founding price ($15 / $35 for
-  // 24 months), any two prices and a date, or back to the list price.
+  // An agency's own price, kept until a date (two prices and a date), or back
+  // to the list price.
   app.post('/api/admin/companies/:id/price', async (c) => {
     requireAdmin(c);
     const input = S.parse(S.priceLockInput, await body(c));
@@ -1399,8 +1395,6 @@ export function createApp(sql: Sql, config: Config) {
     let lock: PriceLock | null;
     if (input.clear) {
       lock = null;
-    } else if (input.founding) {
-      lock = { basic: FOUNDING.basic, pro: FOUNDING.pro, until: addDays(addMonths(t, FOUNDING.months), -1) };
     } else {
       if (input.basic === undefined || input.pro === undefined || !input.until) {
         throw badRequest('Give both prices and the date they are kept until.');

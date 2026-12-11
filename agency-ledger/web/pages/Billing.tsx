@@ -1,4 +1,4 @@
-import { PLAN_FEATURES, PLAN_LABELS, PLANS, isFoundingPrice, periodPrice, type Plan, type PriceLock } from '../../shared/domain.ts';
+import { PLAN_FEATURES, PLAN_LABELS, PLANS, periodPrice, type Plan, type PriceLock } from '../../shared/domain.ts';
 import { useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
 import { useSession } from '../lib/session.tsx';
@@ -9,7 +9,7 @@ import { t, tp } from '../lib/i18n.tsx';
 interface Billing {
   subscription: Subscription;
   plan: Plan;
-  /** This agency's own monthly prices (a founding agency's while they last). */
+  /** This agency's own monthly prices (its own price while it lasts). */
   prices: Record<Plan, number>;
   priceLock: PriceLock | null;
   paymentInstructions: string;
@@ -45,9 +45,7 @@ export function BillingPage() {
           </div>
           {priceLock && (
             <p className="muted small" style={{ margin: '6px 0 0' }}>
-              {isFoundingPrice(priceLock)
-                ? t('Founding agency price, kept until {date}', { date: date(priceLock.until) })
-                : t('Your own price, kept until {date}', { date: date(priceLock.until) })}
+              {t('Your own price, kept until {date}', { date: date(priceLock.until) })}
             </p>
           )}
           <dl className="dl" style={{ marginTop: 14 }}>

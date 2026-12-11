@@ -18,12 +18,10 @@ accountant's tools.
 
 Prices are settings (`PRICE_USD`, `PRO_PRICE_USD`), per agency with
 unlimited staff, in US dollars (an agency may pay the same in dinars at the
-day's rate). A year paid ahead costs ten months: $200 Basic, $400 Pro. An
-agency can have **its own price, kept until a date**: the founding agencies
-(the first 20) pay $15 / $35 a month for 24 months, and so does every agency
-that had paid before the December 2026 prices (the update sets that by
-itself). Wherever a price shows (Billing, the trial banner, the admin's
-payment form and MRR) it is the agency's own while it lasts
+day's rate). A year paid ahead costs ten months: $200 Basic, $400 Pro. The
+platform admin can give an agency **its own price, kept until a date**;
+wherever a price shows (Billing, the trial banner, the admin's payment form
+and MRR) it is the agency's own while it lasts, then the list price
 (`agencyPrices` and `periodPrice` in `shared/domain.ts`). Pro is enforced by
 the API, not just hidden in the menus.
 
@@ -197,12 +195,10 @@ you record it:
    (call back on the agency's number), then send it to them. Their sessions
    end, the old password stops working, and they choose their own the next
    time they sign in.
-5. **More → Price…** gives an agency its own monthly price, kept until a
-   date: **Make it a founding agency** ($15 / $35 for 24 months; the tile at
-   the top counts the 20 places), or any two prices and a date. After that
-   date the list price applies by itself; **Back to the list price** ends it
-   sooner. **Record payment** fills in the agency's own price, and 12 months
-   as ten.
+5. **More → Price…** gives an agency its own monthly price, two prices and
+   the date they're kept until. After that date the list price applies by
+   itself; **Back to the list price** ends it sooner. **Record payment** fills
+   in the agency's price, and 12 months as ten.
 6. **Delete** closes an agency for good when its owner asks (the privacy
    policy promises it within 30 days): its bookings, customers, suppliers,
    money, reports, activity log and every staff account. You type the agency's

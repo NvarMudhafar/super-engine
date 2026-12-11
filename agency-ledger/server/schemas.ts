@@ -242,9 +242,8 @@ export const suspendInput = z.object({ suspended: z.boolean() });
 
 export const extendTrialInput = z.object({ days: z.number().int().min(1).max(365) });
 
-/** An agency's own price: the founding price, two prices and a date, or back to the list price. */
+/** An agency's own price: two prices and a date, or back to the list price. */
 export const priceLockInput = z.object({
-  founding: z.boolean().optional(),
   clear: z.boolean().optional(),
   basic: z.number().positive().max(10_000).optional(),
   pro: z.number().positive().max(10_000).optional(),
