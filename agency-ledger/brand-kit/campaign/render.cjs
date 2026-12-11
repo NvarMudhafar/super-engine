@@ -79,6 +79,7 @@ const p1 = (p, lang, t) => doc(lang, 'p1', `
 [dir=ltr] .p1{--mx:156px}[dir=rtl] .p1{--mx:calc(100% - 158px)}
 .big{margin-top:auto;font-size:136px;font-weight:800;line-height:.97;letter-spacing:-.045em}
 ${R('.big')}{font-size:96px;line-height:1.5;letter-spacing:0}
+:lang(ckb) .big{font-size:90px}
 .pair{display:flex;flex-wrap:wrap;gap:18px;margin-top:64px;font-size:48px;font-weight:800}
 .pair .num{background:#fff;padding:14px 28px;border-radius:14px}
 .note{margin-top:28px;font-size:36px;font-weight:700;line-height:1.3}
@@ -251,7 +252,7 @@ ${R('.sub')}{font-size:36px;line-height:1.75;margin-top:24px}
 .visit{margin-top:12px;font-size:42px;font-weight:800;line-height:1.28}
 ${R('.visit')}{font-size:36px;line-height:1.75;margin-top:4px}
 .cta{margin-top:auto;background:#fff;border-radius:20px;padding:30px 36px;display:flex;justify-content:space-between;align-items:center;gap:24px}
-.cta b{font-size:38px;font-weight:800;line-height:1.25}
+.cta b{font-size:38px;font-weight:800;line-height:1.25;text-wrap:balance}
 ${R('.cta b')}{font-size:32px;line-height:1.6}
 .wa{text-align:end;flex:none}
 .wa small{display:block;font-size:22px;color:${C.muted};font-weight:700;letter-spacing:.02em}

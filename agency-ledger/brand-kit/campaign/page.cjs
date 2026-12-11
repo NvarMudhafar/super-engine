@@ -95,6 +95,7 @@ ${reviewRows.filter((r) => r.post === p).map((r) => `<tr>
 </tbody>`).join('');
 
 const newCount = reviewRows.filter((r) => /^New/.test(r.source)).length;
+const changedCount = reviewRows.filter((r) => /^Changed in review/.test(r.note || '')).length;
 
 const html = `<!DOCTYPE html>
 <html lang="en">
@@ -211,7 +212,7 @@ dialog button{position:absolute;top:8px;right:8px;border:0;border-radius:999px;b
 <div class="facts">
 <div><b>Format</b><span>1080 × 1350 (4:5), the standard portrait size for Instagram and Facebook feeds.</span></div>
 <div><b>Order</b><span>Post them 01 to 06. The calm and loud posts alternate, so the apricot keeps its punch.</span></div>
-<div><b>Before posting</b><span><a href="#review">${reviewRows.length} Sorani lines</a> for a native writer to check, ${newCount} of them new.</span></div>
+<div><b>Sorani review</b><span>First review done: ${changedCount} of the <a href="#review">${reviewRows.length} Sorani lines</a> changed and applied to the posts. The Arabic still needs a check.</span></div>
 </div>
 </div>
 </header>
@@ -245,7 +246,7 @@ ${posts.map(postBlock).join('\n')}
 <div class="rv-head">
 <div>
 <h2>Every Sorani line, for a native writer</h2>
-<p class="lead">The Sorani on the posts and in the captions, with what each line should mean. <span class="pill">New</span>lines were written for these posts and need the closest read; the rest come from the app, the website or the brand platform.</p>
+<p class="lead">The Sorani on the posts and in the captions, with what each line should mean. <span class="pill">New</span>lines were written for these posts and need the closest read; the rest come from the app, the website or the brand platform. Lines changed in the first review are applied to the posts and say so in their notes.</p>
 </div>
 <span class="rv-act"><button type="button" class="copy" id="copy-review">Copy all for the reviewer</button><a href="review-ckb.txt">Plain text</a></span>
 </div>
@@ -309,4 +310,4 @@ document.addEventListener('click',e=>{
 </html>
 `;
 fs.writeFileSync(path.join(HERE, 'index.html'), html);
-console.log(`page: ${posts.length} posts, ${reviewRows.length} Sorani lines (${newCount} new)`);
+console.log(`page: ${posts.length} posts, ${reviewRows.length} Sorani lines (${newCount} new, ${changedCount} changed in review)`);
