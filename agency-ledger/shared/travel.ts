@@ -1,0 +1,61 @@
+/**
+ * What a booking knows about the trip beyond the sale: flights and tickets
+ * (from a pasted PNR or typed), passports, and where a visa application is.
+ * Shared by the server, the website and the iPhone app's API.
+ */
+export type { PnrSegment as Segment, PnrTicket as Ticket, PnrPassport as Passport } from './pnr.ts';
+
+/** A visa application, from the day the agency takes it to the day it's handed over. */
+export const VISA_STAGES = ['received', 'submitted', 'approved', 'rejected', 'delivered'] as const;
+export type VisaStage = (typeof VISA_STAGES)[number];
+export const VISA_STAGE_LABELS: Record<VisaStage, string> = {
+  received: 'Received',
+  submitted: 'Submitted',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  delivered: 'Delivered',
+};
+/** Still being worked on: not handed over and not refused. */
+export const visaOpen = (stage: string | null | undefined) => stage === 'received' || stage === 'submitted' || stage === 'approved';
+
+/** Most countries want a passport valid this many months after arrival. */
+export const PASSPORT_MONTHS = 6;
+
+/**
+ * A passport that won't do for the trip: it ends before the travel date
+ * ('ends'), or less than six months after it ('short'). With no travel date,
+ * today stands in. Null when it's fine or the expiry isn't known.
+ */
+export type PassportIssue = 'ends' | 'short';
+export function passportIssue(expiry: string | null | undefined, travelDate: string | null | undefined, today: string): PassportIssue | null {
+  if (!expiry) return null;
+  const from = travelDate || today;
+  if (expiry < from) return 'ends';
+  if (expiry < addMonths(from, PASSPORT_MONTHS)) return 'short';
+  return null;
+}
+
+/** The worst issue among a booking's passports. */
+export function worstPassportIssue(passports: { expiry: string | null }[] | null | undefined, travelDate: string | null | undefined, today: string): PassportIssue | null {
+  let worst: PassportIssue | null = null;
+  for (const p of passports ?? []) {
+    const issue = passportIssue(p.expiry, travelDate, today);
+    if (issue === 'ends') return 'ends';
+    if (issue) worst = issue;
+  }
+  return worst;
+}
+
+function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, last));
+  return target.toISOString().slice(0, 10);
+}
+
+/** Nights between check-in and check-out. */
+export function nights(from: string | null | undefined, to: string | null | undefined): number | null {
+  if (!from || !to || to <= from) return null;
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}

@@ -119,6 +119,7 @@ test('the update leaves every agency on the list price: no founding $15 / $35', 
     const agreed = await signup(app, { company: 'Agreed price' });
     const agreedId = (await agreed.ok('GET', '/api/me')).company.id;
     for (const col of ['price_basic_usd', 'price_pro_usd', 'price_locked_until']) sql.db.exec(`ALTER TABLE companies DROP COLUMN ${col}`);
+    dropTripColumns(sql);
     sql.run(`UPDATE meta SET value = '10' WHERE key = 'schema_version'`);
     sql.db.close();
 
@@ -137,6 +138,7 @@ test('the update leaves every agency on the list price: no founding $15 / $35', 
     const until = addDays(today(), 700);
     sql.run(`UPDATE companies SET price_basic_usd = 15, price_pro_usd = 35, price_locked_until = ? WHERE id = ?`, until, paidId);
     sql.run(`UPDATE companies SET price_basic_usd = 25, price_pro_usd = 45, price_locked_until = ? WHERE id = ?`, until, agreedId);
+    dropTripColumns(sql);
     sql.run(`UPDATE meta SET value = '11' WHERE key = 'schema_version'`);
     sql.db.close();
     sql = openDatabase(file);
@@ -147,6 +149,11 @@ test('the update leaves every agency on the list price: no founding $15 / $35', 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/** Back to before migration 13 (the trip columns on bookings). */
+function dropTripColumns(sql: ReturnType<typeof openDatabase>) {
+  for (const col of ['segments', 'tickets', 'passports', 'visa_status', 'visa_status_at']) sql.db.exec(`ALTER TABLE bookings DROP COLUMN ${col}`);
+}
 
 test('the website, the server defaults and the app agree on the prices', async () => {
   const site = await import('../scripts/site.ts');

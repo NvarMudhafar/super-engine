@@ -41,7 +41,9 @@ import {
 } from './company.ts';
 import { ApiError, addDays, addMonths, badRequest, forbidden, isIsoDate, monthStart, notFound, nowIso, today } from './util.ts';
 import * as S from './schemas.ts';
-import { bookingDetail, createBooking, getBooking, listBookings, refundBooking, updateBooking, voidBooking } from './bookings.ts';
+import { bookingDetail, createBooking, getBooking, listBookings, refundBooking, setVisaStage, updateBooking, voidBooking } from './bookings.ts';
+import { parsePnr, pnrDates, pnrDescription } from '../shared/pnr.ts';
+import { VISA_STAGES, type VisaStage } from '../shared/travel.ts';
 import { createVoucher, listVouchers, voidVoucher, voucherDetail } from './vouchers.ts';
 import {
   accountLedger,
@@ -63,7 +65,7 @@ import {
   salesSummary,
   trialBalance,
   type SalesGroup,
-} from './reports.ts';
+ receivablesAging } from './reports.ts';
 import { companyRates, getAccount, getParty, type Ctx } from './ledger.ts';
 import { LOGO_MAX_BODY, checkLogo, getLogo, setLogo } from './logo.ts';
 import { EXPORTS, exportRows, type ExportName } from './export.ts';
@@ -1023,7 +1025,10 @@ export function createApp(sql: Sql, config: Config) {
 
   app.get('/api/bookings', (c) => {
     const status = c.req.query('status');
+    const visa = c.req.query('visa');
     const list = listBookings(sql, c.get('user').company_id, {
+        today: today(),
+        visa: visa === 'open' || (VISA_STAGES as readonly string[]).includes(visa ?? '') ? (visa as VisaStage | 'open') : undefined,
         from: qDate(c, 'from'),
         to: qDate(c, 'to'),
         service: c.req.query('service') || undefined,
@@ -1049,7 +1054,7 @@ export function createApp(sql: Sql, config: Config) {
   });
 
   app.get('/api/bookings/:id', (c) => {
-    const detail = bookingDetail(sql, c.get('user').company_id, idParam(c));
+    const detail = bookingDetail(sql, c.get('user').company_id, idParam(c), today());
     if (finance(c)) return c.json(isPro(c) ? detail : { ...detail, entries: [] });
     return c.json({
       ...detail,
@@ -1066,6 +1071,25 @@ export function createApp(sql: Sql, config: Config) {
     const input = S.parse(S.bookingInput, await body(c));
     updateBooking(sql, ctxOf(c), idParam(c), input);
     return c.json({ ok: true });
+  });
+
+  // A visa application's stage: anyone who sells can move it on (no money changes).
+  app.post('/api/bookings/:id/visa', async (c) => {
+    need(c, 'bookings.write');
+    const { status } = S.parse(S.visaStageInput, await body(c));
+    const id = idParam(c);
+    const b = setVisaStage(sql, ctxOf(c), id, status);
+    audit(sql, c.get('user').company_id, c.get('user').id, 'booking.visa_stage', `B-${b.number}: ${status}`);
+    return c.json({ visaStatus: status });
+  });
+
+  // A reservation pasted from Amadeus, Galileo or Sabre, read into what a
+  // booking needs (the website reads it in the browser; the app asks here).
+  app.post('/api/pnr', async (c) => {
+    need(c, 'bookings.write');
+    const { text, date } = S.parse(S.pnrInput, await body(c));
+    const pnr = parsePnr(text, date ?? today());
+    return c.json({ ...pnr, description: pnrDescription(pnr.segments), ...pnrDates(pnr.segments) });
   });
 
   app.post('/api/bookings/:id/void', async (c) => {
@@ -1169,6 +1193,12 @@ export function createApp(sql: Sql, config: Config) {
   app.get('/api/dashboard', (c) => {
     const user = c.get('user');
     return c.json(dashboard(sql, user.company_id, { finance: can(user.role, 'finance.view'), userId: user.id }));
+  });
+
+  // Who owes what, by how long it has been owed (Basic and Pro).
+  app.get('/api/reports/aging', (c) => {
+    need(c, 'finance.view');
+    return c.json(receivablesAging(sql, c.get('user').company_id, today()));
   });
 
   app.get('/api/reports/pnl', (c) => {

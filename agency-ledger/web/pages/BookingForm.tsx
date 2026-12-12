@@ -6,8 +6,10 @@ import { Link, navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, BookingList, UserRow } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
-import { Badge, Card, Empty, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
-import { t } from '../lib/i18n.tsx';
+import { Badge, Card, Empty, ErrorNote, Field, FormModal, Loading, MoneyField, Page } from '../components/ui.tsx';
+import { parsePnr, pnrDates, pnrDescription, type Pnr } from '../../shared/pnr.ts';
+import { VISA_STAGE_LABELS, VISA_STAGES, passportIssue, type Passport, type Segment, type Ticket, type VisaStage } from '../../shared/travel.ts';
+import { t, tp } from '../lib/i18n.tsx';
 
 interface FormState {
   date: string;
@@ -27,6 +29,11 @@ interface FormState {
   notes: string;
   /** Rates agreed for this sale; a currency left out uses today's rate. */
   rates: Partial<Record<Currency, number>>;
+  /** From a pasted PNR. */
+  segments: Segment[];
+  tickets: Ticket[];
+  passports: Passport[];
+  visaStatus: VisaStage;
 }
 
 const HINTS: Record<Service, { description: string; reference: string; travel: string; ret: string | null; price?: string; cost?: string }> = {
@@ -172,8 +179,14 @@ function SaleForm({ id }: { id?: number }) {
           agentId: me.user.id,
           notes: '',
           rates: {},
+          segments: [],
+          tickets: [],
+          passports: [],
+          visaStatus: 'received',
         },
   );
+  const [pasting, setPasting] = useState(false);
+  const [passportsOpen, setPassportsOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -201,6 +214,10 @@ function SaleForm({ id }: { id?: number }) {
       agentId: b.agentId,
       notes: b.notes ?? '',
       rates: b.rates ?? {},
+      segments: b.segments ?? [],
+      tickets: b.tickets ?? [],
+      passports: (b.passports ?? []).map(({ issue: _issue, ...p }) => p),
+      visaStatus: b.visaStatus ?? 'received',
     });
   }, [existing.data, form]);
 
@@ -248,8 +265,12 @@ function SaleForm({ id }: { id?: number }) {
     if (!form.customerId) return setError(t("Choose the customer."));
     if (form.price == null) return setError(t("Enter what the customer pays you."));
     setSaving(true);
+    // Passports of the passengers listed, where a number or date was given.
+    const names = paxNames(form.passengers);
     const body = {
       ...form,
+      passports: form.passports.filter((p) => names.includes(p.name) && (p.number || p.expiry)),
+      visaStatus: form.service === 'visa' ? form.visaStatus : null,
       price,
       cost,
       supplierId: form.supplierId,
@@ -283,7 +304,16 @@ function SaleForm({ id }: { id?: number }) {
       crumb={id ? { to: `/bookings/${id}`, label: t("Back to booking") } : { to: '/bookings', label: t("Bookings") }}
     >
       <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
-        <Card title={t("What did you sell?")}>
+        <Card
+          title={t("What did you sell?")}
+          actions={
+            (form.service === 'flight' || form.service === 'change') && (
+              <button type="button" className="btn sm" onClick={() => setPasting(true)}>
+                {t("Paste a PNR")}
+              </button>
+            )
+          }
+        >
           <TypePicker selected={form.service} onPick={(s) => set('service', s)} refund={!id && can('bookings.refund')} />
           <div className="form-grid" style={{ marginTop: 16 }}>
             <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
@@ -295,6 +325,44 @@ function SaleForm({ id }: { id?: number }) {
             <Field label={t("Passenger names")} htmlFor="bf-pax" hint={t("One per line, as on the passport.")} className="full">
               <textarea id="bf-pax" className="textarea" rows={2} value={form.passengers} onChange={(e) => set('passengers', e.target.value)} />
             </Field>
+            {paxNames(form.passengers).length > 0 && (
+              <PassportFields
+                names={paxNames(form.passengers)}
+                passports={form.passports}
+                travelDate={form.travelDate}
+                today={me.today}
+                open={passportsOpen || form.passports.some((p) => p.number || p.expiry)}
+                onOpen={() => setPassportsOpen(true)}
+                onChange={(list) => set('passports', list)}
+              />
+            )}
+            {form.segments.length > 0 && (
+              <div className="full trip-summary">
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <strong>{t("Flights from the PNR")}</strong>
+                  <button type="button" className="btn ghost sm" onClick={() => setForm((f) => (f ? { ...f, segments: [], tickets: [] } : f))}>
+                    {t("Remove")}
+                  </button>
+                </div>
+                <FlightList segments={form.segments} />
+                {form.tickets.length > 0 && (
+                  <div className="cell-sub">
+                    {t('Tickets: {numbers}', { numbers: form.tickets.map((tk) => tk.number).join(', ') })}
+                  </div>
+                )}
+              </div>
+            )}
+            {form.service === 'visa' && (
+              <Field label={t("Visa stage")} htmlFor="bf-visa">
+                <select id="bf-visa" className="select" value={form.visaStatus} onChange={(e) => set('visaStatus', e.target.value as VisaStage)}>
+                  {VISA_STAGES.map((st) => (
+                    <option key={st} value={st}>
+                      {t(VISA_STAGE_LABELS[st])}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field label={t(hints.reference)} htmlFor="bf-ref">
               <input id="bf-ref" className="input" value={form.reference} onChange={(e) => set('reference', e.target.value)} />
             </Field>
@@ -416,6 +484,35 @@ function SaleForm({ id }: { id?: number }) {
           )}
         </div>
 
+        {pasting && (
+          <PnrPaste
+            today={form.date || me.today}
+            onClose={() => setPasting(false)}
+            onFill={(p) => {
+              const dates = pnrDates(p.segments);
+              setForm((f) => {
+                if (!f) return f;
+                // Passports from the PNR replace any typed for the same passenger.
+                const kept = f.passports.filter((x) => !p.passports.some((y) => y.name === x.name));
+                return {
+                  ...f,
+                  passengers: p.passengers.length ? p.passengers.join('\n') : f.passengers,
+                  reference: p.locator ?? f.reference,
+                  description: p.segments.length ? pnrDescription(p.segments) : f.description,
+                  travelDate: dates.travelDate ?? f.travelDate,
+                  returnDate: dates.returnDate ?? f.returnDate,
+                  segments: p.segments.length ? p.segments : f.segments,
+                  tickets: p.tickets.length ? p.tickets : f.tickets,
+                  passports: [...kept, ...p.passports],
+                };
+              });
+              if (p.passports.length) setPassportsOpen(true);
+              setPasting(false);
+              toast(t("Filled in from the PNR. Check it, then save."));
+            }}
+          />
+        )}
+
         <ErrorNote error={error} />
         <div className="row">
           <button type="submit" className="btn primary" disabled={saving} style={{ height: 44, padding: '0 28px', fontSize: 15 }}>
@@ -427,5 +524,153 @@ function SaleForm({ id }: { id?: number }) {
         </div>
       </form>
     </Page>
+  );
+}
+
+/** The passenger names typed, one per line. */
+export const paxNames = (text: string) => text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+/** Flights as a short table: date, flight, route and times. */
+export function FlightList({ segments }: { segments: Segment[] }) {
+  return (
+    <table className="table flights" style={{ marginTop: 6 }}>
+      <tbody>
+        {segments.map((s, i) => (
+          <tr key={i}>
+            <td className="nowrap">{date(s.date, true)}</td>
+            <td className="nowrap num">
+              <bdi>{s.airline} {s.flight}</bdi>
+            </td>
+            <td className="nowrap num">
+              <bdi>{s.from} → {s.to}</bdi>
+            </td>
+            <td className="nowrap num">
+              <bdi>
+                {s.depart ?? ''}
+                {s.arrive ? ` – ${s.arrive}${s.nextDay ? ' +1' : ''}` : ''}
+              </bdi>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** "Ends before travel" or "Under 6 months at travel", for a passport. */
+export function PassportBadge({ expiry, travelDate, today }: { expiry: string | null; travelDate: string | null; today: string }) {
+  const issue = passportIssue(expiry, travelDate, today);
+  if (!issue) return null;
+  return <Badge tone={issue === 'ends' ? 'bad' : 'warn'}>{issue === 'ends' ? t("Ends before travel") : t("Under 6 months at travel")}</Badge>;
+}
+
+/** Passport number and expiry for each passenger, optional. */
+function PassportFields({
+  names,
+  passports,
+  travelDate,
+  today,
+  open,
+  onOpen,
+  onChange,
+}: {
+  names: string[];
+  passports: Passport[];
+  travelDate: string;
+  today: string;
+  open: boolean;
+  onOpen: () => void;
+  onChange: (list: Passport[]) => void;
+}) {
+  if (!open) {
+    return (
+      <div className="full">
+        <button type="button" className="btn ghost sm" onClick={onOpen}>
+          ▸ {t("Passport numbers and expiry dates (optional)")}
+        </button>
+      </div>
+    );
+  }
+  const of = (name: string): Passport => passports.find((p) => p.name === name) ?? { name, number: '', nationality: null, expiry: null };
+  const put = (name: string, patch: Partial<Passport>) => onChange([...passports.filter((p) => p.name !== name), { ...of(name), ...patch }]);
+  return (
+    <div className="full passports">
+      <div className="muted small" style={{ marginBottom: 6 }}>
+        {t("Passports: Folio warns when one ends before the trip or less than 6 months after it.")}
+      </div>
+      {names.map((name, i) => {
+        const p = of(name);
+        return (
+          <div key={name} className="passport-row">
+            <span className="passport-name">{name}</span>
+            <input
+              className="input"
+              aria-label={t('Passport number for {name}', { name })}
+              placeholder={t("Passport number")}
+              value={p.number}
+              onChange={(e) => put(name, { number: e.target.value.toUpperCase() })}
+              autoFocus={i === 0 && !p.number}
+            />
+            <input
+              className="input"
+              type="date"
+              aria-label={t('Passport expiry for {name}', { name })}
+              value={p.expiry ?? ''}
+              onChange={(e) => put(name, { expiry: e.target.value || null })}
+            />
+            <PassportBadge expiry={p.expiry} travelDate={travelDate || null} today={today} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Paste the reservation display; see what was found; fill the booking in. */
+function PnrPaste({ today, onClose, onFill }: { today: string; onClose: () => void; onFill: (p: Pnr) => void }) {
+  const [text, setText] = useState('');
+  const p = text.trim() ? parsePnr(text, today) : null;
+  const found = p
+    ? [
+        p.locator && t('PNR {ref}', { ref: p.locator }),
+        p.passengers.length && tp('{n} passenger', '{n} passengers', p.passengers.length),
+        p.segments.length && tp('{n} flight', '{n} flights', p.segments.length),
+        p.tickets.length && tp('{n} ticket', '{n} tickets', p.tickets.length),
+        p.passports.length && tp('{n} passport', '{n} passports', p.passports.length),
+      ].filter(Boolean)
+    : [];
+  return (
+    <FormModal
+      title={t("Paste a PNR")}
+      submitLabel={t("Fill in the booking")}
+      wide
+      onClose={onClose}
+      onSubmit={async () => {
+        if (!p || !found.length) throw new Error(t("Nothing to fill in yet. Paste the whole reservation, as the system shows it."));
+        onFill(p);
+      }}
+    >
+      <p className="muted" style={{ marginTop: 0 }}>
+        {t("Copy the reservation from Amadeus, Galileo or Sabre and paste it here. Folio fills in the passengers, flights, dates, PNR, tickets and passports it finds.")}
+      </p>
+      <textarea
+        className="textarea pnr-input"
+        rows={10}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-label={t("Reservation")}
+        spellCheck={false}
+        autoFocus
+        dir="ltr"
+      />
+      <div className="small" style={{ marginTop: 8 }}>
+        {found.length ? (
+          <span className="good">{t('Found: {what}', { what: found.join(' · ') })}</span>
+        ) : text.trim() ? (
+          <span className="muted">{t("Nothing found yet. Paste the whole reservation, as the system shows it.")}</span>
+        ) : null}
+      </div>
+      {p && p.segments.length > 0 && <FlightList segments={p.segments} />}
+    </FormModal>
   );
 }

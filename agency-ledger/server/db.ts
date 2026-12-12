@@ -387,6 +387,15 @@ export const MIGRATIONS: string[] = [
   UPDATE companies SET price_basic_usd = NULL, price_pro_usd = NULL, price_locked_until = NULL
    WHERE price_basic_usd = 15 AND price_pro_usd = 35;
   `,
+  /* 13 — the trip beyond the sale (shared/travel.ts, shared/pnr.ts): flights and
+     tickets from a pasted PNR, passports, and where a visa application is */ `
+  ALTER TABLE bookings ADD COLUMN segments TEXT;          -- JSON: [{airline, flight, cls, date, from, to, depart, arrive, nextDay}]
+  ALTER TABLE bookings ADD COLUMN tickets TEXT;           -- JSON: [{number, passenger}]
+  ALTER TABLE bookings ADD COLUMN passports TEXT;         -- JSON: [{name, number, nationality, expiry}]
+  ALTER TABLE bookings ADD COLUMN visa_status TEXT;       -- visas: received | submitted | approved | rejected | delivered
+  ALTER TABLE bookings ADD COLUMN visa_status_at TEXT;
+  UPDATE bookings SET visa_status = 'delivered', visa_status_at = updated_at WHERE service = 'visa';
+  `,
 ];
 
 function migrate(sql: Sql) {

@@ -12,6 +12,8 @@ import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
 import { APRICOT, Fold } from '../components/brand.tsx';
 import { useAgencyLogo } from '../lib/logo.ts';
+import { AIRLINES } from '../../shared/pnr.ts';
+import { nights } from '../../shared/travel.ts';
 
 function PrintFrame({
   title,
@@ -286,6 +288,220 @@ export function PrintStatement({ id }: { id: number }) {
           </div>
         </div>
       )}
+    </PrintFrame>
+  );
+}
+
+/* ------------------------------------------------- traveller documents */
+
+/** The dates' labels on a voucher, by service (as on the booking form). */
+const VOUCHER_DATES: Record<string, [string, string]> = {
+  hotel: ['Check-in', 'Check-out'],
+  umrah_hajj: ['Departure', 'Return'],
+  package: ['Start', 'End'],
+  transport: ['Date', 'Return'],
+  insurance: ['Cover starts', 'Cover ends'],
+  other: ['Date', 'Until'],
+};
+
+/** For the travellers: their flights, names, PNR and tickets. No prices. */
+export function PrintItinerary({ id }: { id: number }) {
+  const { me } = useSession();
+  const q = useQuery<BookingDetail>(`/bookings/${id}`);
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  const { booking: b, customer } = q.data;
+  const ref = `B-${b.number}`;
+  const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const ticketOf = (name: string) => b.tickets.find((tk) => tk.passenger === name)?.number;
+  const loose = b.tickets.filter((tk) => !tk.passenger || !pax.includes(tk.passenger));
+  return (
+    <PrintFrame
+      title={t('Itinerary {ref}', { ref })}
+      docTitle={t('ITINERARY')}
+      meta={
+        <>
+          {b.reference && (
+            <>
+              {t('PNR {ref}', { ref: b.reference })}
+              <br />
+            </>
+          )}
+          {t('No. {ref}', { ref })}
+          <br />
+          {t('Date {date}', { date: date(me.today) })}
+        </>
+      }
+    >
+      <section style={{ marginBottom: 20 }}>
+        <div className="print-kicker">{t("Prepared for")}</div>
+        <div style={{ fontWeight: 650, fontSize: 15, marginTop: 4 }}>{customer.name}</div>
+      </section>
+      {pax.length > 0 && (
+        <table className="table" style={{ marginBottom: 20 }}>
+          <thead>
+            <tr>
+              <th>{t("Passenger")}</th>
+              <th>{t("Ticket")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pax.map((name) => (
+              <tr key={name}>
+                <td style={{ fontWeight: 600 }}>{name}</td>
+                <td className="num">
+                  <bdi>{ticketOf(name) ?? '—'}</bdi>
+                </td>
+              </tr>
+            ))}
+            {loose.map((tk) => (
+              <tr key={tk.number}>
+                <td>{tk.passenger ?? '—'}</td>
+                <td className="num">
+                  <bdi>{tk.number}</bdi>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {b.segments.length > 0 ? (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{t("Date")}</th>
+              <th>{t("Flight")}</th>
+              <th>{t("From")}</th>
+              <th>{t("To")}</th>
+              <th>{t("Departs")}</th>
+              <th>{t("Arrives")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {b.segments.map((s, i) => (
+              <tr key={i}>
+                <td className="nowrap">{date(s.date)}</td>
+                <td>
+                  <bdi className="num" style={{ fontWeight: 650 }}>
+                    {s.airline} {s.flight}
+                  </bdi>
+                  <div className="print-sub">
+                    <bdi>{AIRLINES[s.airline] ?? s.airline}</bdi>
+                    {s.cls ? ` · ${t('Class {cls}', { cls: s.cls })}` : ''}
+                  </div>
+                </td>
+                <td className="num" style={{ fontWeight: 650 }}>
+                  <bdi>{s.from}</bdi>
+                </td>
+                <td className="num" style={{ fontWeight: 650 }}>
+                  <bdi>{s.to}</bdi>
+                </td>
+                <td className="num">
+                  <bdi>{s.depart ?? '—'}</bdi>
+                </td>
+                <td className="num">
+                  <bdi>
+                    {s.arrive ?? '—'}
+                    {s.nextDay ? ' +1' : ''}
+                  </bdi>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <dl className="dl">
+          {b.description && (
+            <>
+              <dt>{t("Route")}</dt>
+              <dd style={{ fontWeight: 600 }}>{b.description}</dd>
+            </>
+          )}
+          {b.travelDate && (
+            <>
+              <dt>{t("Departure")}</dt>
+              <dd>{date(b.travelDate)}</dd>
+            </>
+          )}
+          {b.returnDate && (
+            <>
+              <dt>{t("Return")}</dt>
+              <dd>{date(b.returnDate)}</dd>
+            </>
+          )}
+        </dl>
+      )}
+      <p className="print-sub" style={{ marginTop: 18 }}>
+        {t("Times are local to each airport. Check in at least three hours before an international flight, with the passport named on the ticket.")}
+      </p>
+    </PrintFrame>
+  );
+}
+
+/** For the travellers: a hotel voucher, or a voucher for a package, Umrah, transport or cover. No prices. */
+export function PrintTravelVoucher({ id }: { id: number }) {
+  const { me } = useSession();
+  const q = useQuery<BookingDetail>(`/bookings/${id}`);
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  const { booking: b, customer } = q.data;
+  const ref = `B-${b.number}`;
+  const hotel = b.service === 'hotel';
+  const known = SERVICES.find((s) => s.key === b.service);
+  const [startLabel, endLabel] = VOUCHER_DATES[b.service] ?? VOUCHER_DATES.other;
+  const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const stay = hotel ? nights(b.travelDate, b.returnDate) : null;
+  return (
+    <PrintFrame
+      title={t('Voucher {ref}', { ref })}
+      docTitle={hotel ? t('HOTEL VOUCHER') : t('VOUCHER')}
+      meta={
+        <>
+          {t('No. {ref}', { ref })}
+          <br />
+          {t('Date {date}', { date: date(me.today) })}
+        </>
+      }
+    >
+      <dl className="dl print-voucher">
+        <dt>{hotel ? t("Hotel and room") : t("Service")}</dt>
+        <dd style={{ fontWeight: 650, fontSize: 15 }}>
+          {hotel ? b.description || '—' : [known ? t(known.label) : b.service, b.description].filter(Boolean).join(' — ')}
+        </dd>
+        <dt>{hotel ? t("Guests") : t("Travellers")}</dt>
+        <dd>{pax.length ? pax.map((p) => <div key={p} style={{ fontWeight: 600 }}>{p}</div>) : customer.name}</dd>
+        {b.travelDate && (
+          <>
+            <dt>{t(startLabel)}</dt>
+            <dd>{date(b.travelDate)}</dd>
+          </>
+        )}
+        {b.returnDate && (
+          <>
+            <dt>{t(endLabel)}</dt>
+            <dd>{date(b.returnDate)}</dd>
+          </>
+        )}
+        {stay && (
+          <>
+            <dt>{t("Nights")}</dt>
+            <dd className="num">{stay}</dd>
+          </>
+        )}
+        {b.reference && (
+          <>
+            <dt>{hotel ? t("Confirmation number") : t("Reference")}</dt>
+            <dd className="num">
+              <bdi>{b.reference}</bdi>
+            </dd>
+          </>
+        )}
+        <dt>{t("Booked by")}</dt>
+        <dd>{customer.name}</dd>
+      </dl>
+      <p className="print-sub" style={{ marginTop: 18 }}>
+        {hotel ? t("Please show this voucher at check-in.") : t("Please keep this voucher with you while you travel.")}
+      </p>
     </PrintFrame>
   );
 }

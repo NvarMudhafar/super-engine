@@ -1951,3 +1951,82 @@ label.btn.disabled {
   font-weight: 600;
   color: var(--accent-text);
 }
+
+/* Booking form: flights from a PNR, passports, the paste box. */
+.trip-summary {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+.table.flights td {
+  padding: 4px 8px;
+  border: 0;
+}
+.passport-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.2fr) 1fr 160px auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.passport-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .passport-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .passport-name {
+    grid-column: 1 / -1;
+  }
+}
+.pnr-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+}
+.good {
+  color: var(--good);
+}
+
+/* Booking page: the visa application's stages. */
+.visa-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.visa-stage {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: var(--folio-radius-pill);
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.visa-stage:disabled {
+  cursor: default;
+}
+.visa-stage.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.visa-stage.rejected.on {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* Hotel and travel vouchers: roomy label / value rows. */
+.print-voucher {
+  grid-template-columns: 180px 1fr;
+  row-gap: 12px;
+}

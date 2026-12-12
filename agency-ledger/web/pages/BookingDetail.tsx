@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
-import { useQuery } from '../lib/api.ts';
+import { post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money, profitText, profitTone, usdRate } from '../lib/format.ts';
 import { Link, PrintLink, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
@@ -9,6 +9,16 @@ import { refundKept, RefundForm, VoidForm, VoucherForm } from '../components/for
 import { Badge, Card, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { accountName, memoText } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
+import { FlightList, PassportBadge } from './BookingForm.tsx';
+import { VISA_STAGE_LABELS, VISA_STAGES, type VisaStage } from '../../shared/travel.ts';
+
+/** Which traveller document a booking prints: an itinerary for flights, a voucher for stays and trips. */
+export function travelDocument(service: string): { path: string; label: string } | null {
+  if (service === 'flight' || service === 'change') return { path: 'itinerary', label: 'Itinerary' };
+  if (service === 'hotel') return { path: 'travel-voucher', label: 'Hotel voucher' };
+  if (service === 'visa') return null;
+  return { path: 'travel-voucher', label: 'Voucher' };
+}
 
 export function BookingPage({ id }: { id: number }) {
   const { can, me, tools } = useSession();
@@ -63,6 +73,11 @@ export function BookingPage({ id }: { id: number }) {
           <PrintLink className="btn" to={`/print/booking/${b.id}`}>
             <Icon name="print" size={16} /> {t("Invoice")}
           </PrintLink>
+          {travelDocument(b.service) && (
+            <PrintLink className="btn" to={`/print/${travelDocument(b.service)!.path}/${b.id}`}>
+              <Icon name="print" size={16} /> {t(travelDocument(b.service)!.label)}
+            </PrintLink>
+          )}
           {active && can('receipts.write') && (
             <button className="btn primary" onClick={() => setModal('receive')}>
               {t("Customer paid")}
@@ -89,6 +104,31 @@ export function BookingPage({ id }: { id: number }) {
       }
     >
       {!active && b.voidReason && <div className="callout bad" style={{ marginBottom: 16 }}>{t('Deleted: {reason}', { reason: b.voidReason })}</div>}
+      {active && b.passports.some((p) => p.issue) && (
+        <div className={`callout ${b.passports.some((p) => p.issue === 'ends') ? 'bad' : 'warn'}`} style={{ marginBottom: 16 }}>
+          {b.passports
+            .filter((p) => p.issue)
+            .map((p) => (
+              <div key={p.name}>
+                {p.issue === 'ends'
+                  ? t('{name}’s passport ends on {date}, before the trip.', { name: p.name, date: date(p.expiry) })
+                  : t('{name}’s passport ends on {date}, less than 6 months after the trip starts.', { name: p.name, date: date(p.expiry) })}
+              </div>
+            ))}
+        </div>
+      )}
+      {b.service === 'visa' && b.visaStatus && (
+        <VisaStageCard
+          id={b.id}
+          stage={b.visaStatus}
+          since={b.visaStatusAt}
+          canMove={active && can('bookings.write')}
+          onMoved={(stage) => {
+            toast(t('Visa stage: {stage}', { stage: t(VISA_STAGE_LABELS[stage]) }));
+            q.reload();
+          }}
+        />
+      )}
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <Card title={t("Booking")}>
           <dl className="dl">
@@ -141,6 +181,38 @@ export function BookingPage({ id }: { id: number }) {
         </Card>
 
         <div className="stack">
+          {(b.segments.length > 0 || b.tickets.length > 0 || b.passports.length > 0) && (
+            <Card title={t("Travel details")}>
+              {b.segments.length > 0 && <FlightList segments={b.segments} />}
+              {b.tickets.length > 0 && (
+                <dl className="dl" style={{ marginTop: 10 }}>
+                  {b.tickets.map((tk) => (
+                    <div key={tk.number} style={{ display: 'contents' }}>
+                      <dt>{t("Ticket")}</dt>
+                      <dd>
+                        <bdi className="num">{tk.number}</bdi>
+                        {tk.passenger && <span className="muted"> · {tk.passenger}</span>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {b.passports.length > 0 && (
+                <dl className="dl" style={{ marginTop: 10 }}>
+                  {b.passports.map((p) => (
+                    <div key={p.name} style={{ display: 'contents' }}>
+                      <dt>{p.name}</dt>
+                      <dd>
+                        {p.number && <bdi className="num">{p.number}</bdi>}
+                        {p.expiry && <span className="muted"> · {t('ends {date}', { date: date(p.expiry) })}</span>}{' '}
+                        {active && <PassportBadge expiry={p.expiry} travelDate={b.travelDate} today={me.today} />}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </Card>
+          )}
           <Card title={t("Money")}>
             <table className="table">
               <tbody>
@@ -330,5 +402,45 @@ export function BookingPage({ id }: { id: number }) {
         />
       )}
     </Page>
+  );
+}
+
+/** Where the visa application is; one tap moves it on. */
+function VisaStageCard({ id, stage, since, canMove, onMoved }: { id: number; stage: VisaStage; since: string | null; canMove: boolean; onMoved: (s: VisaStage) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const move = async (to: VisaStage) => {
+    if (busy || to === stage) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await post(`/bookings/${id}/visa`, { status: to });
+      onMoved(to);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title={t("Visa application")}>
+      <div className="visa-stages" role="radiogroup" aria-label={t("Visa stage")}>
+        {VISA_STAGES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={s === stage}
+            className={`visa-stage ${s} ${s === stage ? 'on' : ''}`}
+            disabled={!canMove || busy}
+            onClick={() => move(s)}
+          >
+            {t(VISA_STAGE_LABELS[s])}
+          </button>
+        ))}
+      </div>
+      {since && <p className="muted small" style={{ marginBottom: 0 }}>{t('Since {date}', { date: dateTime(since) })}</p>}
+      <ErrorNote error={error} />
+    </Card>
   );
 }

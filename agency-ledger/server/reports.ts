@@ -3,6 +3,7 @@ import { bookingRef, voucherRef, type Currency, type VoucherType } from '../shar
 import { addMonths, badRequest, monthStart, notFound, today, addDays } from './util.ts';
 import { baseCurrency, companyRates, postEntry, reverseEntry, toBase, type Ctx } from './ledger.ts';
 import { assertEnabled } from './bookings.ts';
+import { passportIssue, type Passport, type PassportIssue } from '../shared/travel.ts';
 
 type ByCurrency = Partial<Record<Currency, number>>;
 
@@ -134,8 +135,37 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
   const myTakingsToday: ByCurrency = {};
   for (const r of myReceiptsToday) add(myTakingsToday, r.currency, r.amount);
 
+  // Trips in the next four months whose passports won't do, and visas still in hand.
+  const soon = sql.all<{ id: number; number: number; travel_date: string; passports: string; customer: string }>(
+    `SELECT b.id, b.number, b.travel_date, b.passports, c.name AS customer
+       FROM bookings b JOIN parties c ON c.id = b.customer_id
+      WHERE b.company_id = ? AND b.status = 'active' AND b.passports IS NOT NULL
+        AND b.travel_date >= ? AND b.travel_date <= ?
+      ORDER BY b.travel_date, b.number`,
+    companyId,
+    t,
+    addDays(t, 120),
+  );
+  const passportAlerts: { bookingId: number; number: number; customerName: string; travelDate: string; name: string; expiry: string; issue: PassportIssue }[] = [];
+  for (const b of soon) {
+    for (const p of JSON.parse(b.passports) as Passport[]) {
+      const issue = passportIssue(p.expiry, b.travel_date, t);
+      if (issue && p.expiry) passportAlerts.push({ bookingId: b.id, number: b.number, customerName: b.customer, travelDate: b.travel_date, name: p.name, expiry: p.expiry, issue });
+    }
+  }
+  const visaRows = sql.all<{ stage: string; n: number }>(
+    `SELECT visa_status AS stage, COUNT(*) AS n FROM bookings
+      WHERE company_id = ? AND status = 'active' AND service = 'visa' AND visa_status IN ('received', 'submitted', 'approved')
+      GROUP BY visa_status`,
+    companyId,
+  );
+  const visas = { received: 0, submitted: 0, approved: 0 } as Record<'received' | 'submitted' | 'approved', number>;
+  for (const r of visaRows) visas[r.stage as keyof typeof visas] = r.n;
+
   const common = {
     today: t,
+    passportAlerts: passportAlerts.slice(0, 12),
+    visas,
     month: from.slice(0, 7),
     baseCurrency: base,
     myBookingsThisMonth: myBookings.month ?? 0,
@@ -613,4 +643,74 @@ export function reverseManualEntry(sql: Sql, ctx: Ctx, id: number): number {
     }
     return reverseEntry(sql, ctx, id);
   });
+}
+
+/* ------------------------------------------------------------- debt age */
+
+/** Days owed: 0–30, 31–60, 61–90, over 90. */
+export const AGE_BUCKETS = [30, 60, 90] as const;
+
+/**
+ * What each customer owes, split by how long it has been owed. Payments and
+ * credits settle the oldest debts first; a payment made ahead settles the next
+ * debts. Deleted or edited postings (and their reversals) are left out, so a
+ * corrected booking counts once, from its date.
+ */
+export function receivablesAging(sql: Sql, companyId: number, day = today()) {
+  const lines = sql.all<{ partyId: number; name: string; phone: string | null; currency: Currency; date: string; amount: number }>(
+    `SELECT l.party_id AS partyId, p.name, p.phone, l.currency, e.date, l.amount
+       FROM journal_lines l
+       JOIN journal_entries e ON e.id = l.entry_id
+       JOIN accounts a ON a.id = l.account_id
+       JOIN parties p ON p.id = l.party_id
+      WHERE l.company_id = ? AND a.role = 'receivable' AND p.kind = 'customer'
+        AND e.reversed_by_id IS NULL AND e.reverses_id IS NULL
+      ORDER BY l.party_id, l.currency, e.date, e.id, l.id`,
+    companyId,
+  );
+  const base = baseCurrency(sql, companyId);
+  const rates = companyRates(sql, companyId);
+  const ageOf = (date: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
+  const bucketOf = (age: number) => (age <= AGE_BUCKETS[0] ? 0 : age <= AGE_BUCKETS[1] ? 1 : age <= AGE_BUCKETS[2] ? 2 : 3);
+
+  type Row = { partyId: number; name: string; phone: string | null; currency: Currency; total: number; buckets: [number, number, number, number]; oldest: string; days: number };
+  const rows: Row[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const { partyId, name, phone, currency } = lines[i];
+    const open: { date: string; left: number }[] = [];
+    let ahead = 0; // paid before it was owed
+    for (; i < lines.length && lines[i].partyId === partyId && lines[i].currency === currency; i++) {
+      const { amount, date } = lines[i];
+      if (amount > 0) {
+        const used = Math.min(ahead, amount);
+        ahead -= used;
+        if (amount - used > 0) open.push({ date, left: amount - used });
+      } else {
+        let credit = -amount;
+        while (credit > 0 && open.length) {
+          const take = Math.min(credit, open[0].left);
+          open[0].left -= take;
+          credit -= take;
+          if (open[0].left === 0) open.shift();
+        }
+        ahead += credit;
+      }
+    }
+    if (!open.length) continue;
+    const buckets: [number, number, number, number] = [0, 0, 0, 0];
+    for (const o of open) buckets[bucketOf(ageOf(o.date))] += o.left;
+    const total = buckets.reduce((s, x) => s + x, 0);
+    rows.push({ partyId, name, phone, currency, total, buckets, oldest: open[0].date, days: ageOf(open[0].date) });
+  }
+  const value = (r: Row, from: number) => toBase(r.buckets.slice(from).reduce((s, x) => s + x, 0), r.currency, base, rates);
+  // Longest and largest overdue first.
+  rows.sort((a, b) => value(b, 3) - value(a, 3) || value(b, 1) - value(a, 1) || value(b, 0) - value(a, 0));
+  const totals: Record<string, { total: number; buckets: [number, number, number, number] }> = {};
+  for (const r of rows) {
+    const t = (totals[r.currency] ??= { total: 0, buckets: [0, 0, 0, 0] });
+    t.total += r.total;
+    r.buckets.forEach((x, k) => (t.buckets[k] += x));
+  }
+  return { today: day, baseCurrency: base, buckets: AGE_BUCKETS, rows, totals };
 }

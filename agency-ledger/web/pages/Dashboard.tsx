@@ -6,6 +6,7 @@ import { Link, navigate } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
 import { VoucherForm, type VoucherPreset } from '../components/forms.tsx';
 import { Badge, Card, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+import { VISA_STAGE_LABELS } from '../../shared/travel.ts';
 import { accountName } from '../lib/labels.ts';
 import { t, tn, tp } from '../lib/i18n.tsx';
 import { Fold } from '../components/brand.tsx';
@@ -62,6 +63,10 @@ interface DashboardData {
   salesByService?: { service: string; n: number; salesBase: number; profitBase: number }[];
   topDebtors?: { id: number; name: string; balances: Balances; value: number }[];
   customersOwed?: { id: number; name: string; balances: Balances; value: number }[];
+  /** Trips in the next four months with a passport that won't do. */
+  passportAlerts: { bookingId: number; number: number; customerName: string; travelDate: string; name: string; expiry: string; issue: 'ends' | 'short' }[];
+  /** Visa applications still in hand, by stage. */
+  visas: { received: number; submitted: number; approved: number };
 }
 
 export function Dashboard() {
@@ -168,6 +173,42 @@ export function Dashboard() {
           )}
 
           {d.thisMonth ? <FinanceTiles d={d} base={base} /> : <AgentTiles d={d} />}
+
+          {(d.passportAlerts?.length > 0 || (d.visas && d.visas.received + d.visas.submitted + d.visas.approved > 0)) && (
+            <div className="grid-2">
+              {d.passportAlerts?.length > 0 && (
+                <Card title={t("Passports to check")} flush>
+                  <div className="list">
+                    {d.passportAlerts.map((a) => (
+                      <Link key={`${a.bookingId}-${a.name}`} to={`/bookings/${a.bookingId}`} className="list-item">
+                        <Badge tone={a.issue === 'ends' ? 'bad' : 'warn'}>{a.issue === 'ends' ? t("Ends before travel") : t("Under 6 months at travel")}</Badge>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span className="cell-main">{a.name}</span>
+                          <span className="cell-sub">
+                            {' '}
+                            · B-{a.number} · {a.customerName}
+                          </span>
+                        </span>
+                        <span className="muted small nowrap">{t('travels {date}', { date: date(a.travelDate, true) })}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
+              {d.visas && d.visas.received + d.visas.submitted + d.visas.approved > 0 && (
+                <Card title={t("Visas in progress")} flush>
+                  <div className="list">
+                    {(['received', 'submitted', 'approved'] as const).map((st) => (
+                      <Link key={st} to={`/bookings?service=visa&visa=${st}&from=${yearAgo(d.today)}`} className="list-item">
+                        <span style={{ flex: 1 }}>{t(VISA_STAGE_LABELS[st])}</span>
+                        <strong className="num">{d.visas[st]}</strong>
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+          )}
 
           {can('cash.write') && d.customersOwed && d.customersOwed.length > 0 && (
             <Card title={t("Customers you owe")} flush>
@@ -465,4 +506,9 @@ function SalesByService({ rows, base }: { rows: NonNullable<DashboardData['sales
       ))}
     </div>
   );
+}
+
+/** A year before `day`: the visa lists look this far back. */
+function yearAgo(day: string): string {
+  return `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 }

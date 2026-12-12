@@ -20,7 +20,7 @@ import { JournalPage } from './pages/Journal.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { BillingPage } from './pages/Billing.tsx';
 import { AdminPage } from './pages/Admin.tsx';
-import { PrintBooking, PrintStatement, PrintVoucher } from './pages/Print.tsx';
+import { PrintBooking, PrintStatement, PrintVoucher, PrintItinerary, PrintTravelVoucher } from './pages/Print.tsx';
 import { t, tp, useLang } from './lib/i18n.tsx';
 
 export function App() {
@@ -75,6 +75,8 @@ function Routes() {
   let m: Record<string, string> | null;
   if ((m = match('/print/booking/:id', path))) return <PrintBooking id={Number(m.id)} />;
   if ((m = match('/print/voucher/:id', path))) return <PrintVoucher id={Number(m.id)} />;
+  if ((m = match('/print/itinerary/:id', path))) return <PrintItinerary id={Number(m.id)} />;
+  if ((m = match('/print/travel-voucher/:id', path))) return <PrintTravelVoucher id={Number(m.id)} />;
   if ((m = match('/print/statement/:id', path))) return <PrintStatement id={Number(m.id)} />;
   return <Shell>{screen(path)}</Shell>;
 }

@@ -11,6 +11,7 @@
  */
 import type { Sql } from './db.ts';
 import { isCurrency, serviceLabel, type Currency } from '../shared/domain.ts';
+import { passportIssue, worstPassportIssue, type Passport, type Segment, type Ticket, type VisaStage } from '../shared/travel.ts';
 import { badRequest, notFound, nowIso } from './util.ts';
 import {
   controlAccount,
@@ -52,6 +53,11 @@ export interface BookingRow {
   entry_id: number | null;
   notes: string | null;
   rates: string | null;
+  segments: string | null;
+  tickets: string | null;
+  passports: string | null;
+  visa_status: VisaStage | null;
+  visa_status_at: string | null;
   created_by: number | null;
   created_at: string;
   updated_at: string;
@@ -174,17 +180,36 @@ function baseValues(sql: Sql, entryId: number) {
   return { priceBase: -revenue, costBase: cost };
 }
 
+/** A list for a JSON column: null when empty. */
+const listJson = (xs: unknown[] | null | undefined) => (xs && xs.length ? JSON.stringify(xs) : null);
+const readList = <T>(s: string | null): T[] => (s ? (JSON.parse(s) as T[]) : []);
+
+/** The trip columns for a save: what was sent, or (left out) what the booking had. */
+function tripColumns(input: BookingInput, b?: BookingRow) {
+  const keep = <K extends 'segments' | 'tickets' | 'passports'>(k: K) =>
+    input[k] === undefined ? (b ? b[k] : null) : listJson(input[k]);
+  const visa = input.service !== 'visa' ? null : input.visaStatus ?? (b?.service === 'visa' ? b.visa_status : null) ?? 'received';
+  return {
+    segments: keep('segments'),
+    tickets: keep('tickets'),
+    passports: keep('passports'),
+    visaStatus: visa,
+    visaStatusAt: visa === null ? null : visa === b?.visa_status ? b.visa_status_at : nowIso(),
+  };
+}
+
 export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
   return sql.tx(() => {
     validate(sql, ctx, input);
     const number = sql.next(ctx.companyId, 'booking');
     const now = nowIso();
+    const trip = tripColumns(input);
     const { id } = sql.run(
       `INSERT INTO bookings
          (company_id, number, date, service, customer_id, supplier_id, description, passengers, reference,
           travel_date, return_date, price, price_currency, cost, cost_currency, price_base, cost_base,
-          agent_id, notes, rates, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
+          agent_id, notes, rates, segments, tickets, passports, visa_status, visa_status_at, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ctx.companyId,
       number,
       input.date,
@@ -203,6 +228,11 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       input.agentId ?? ctx.userId,
       input.notes,
       ratesJson(sql, ctx.companyId, input),
+      trip.segments,
+      trip.tickets,
+      trip.passports,
+      trip.visaStatus,
+      trip.visaStatusAt,
       ctx.userId,
       now,
       now,
@@ -230,11 +260,13 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
     validate(sql, ctx, input);
     if (b.entry_id) reverseEntry(sql, ctx, b.entry_id, `Booking ${'B-' + b.number} edited`);
     const posted = postSale(sql, ctx, id, input);
+    const trip = tripColumns(input, b);
     sql.run(
       `UPDATE bookings SET
          date = ?, service = ?, customer_id = ?, supplier_id = ?, description = ?, passengers = ?, reference = ?,
          travel_date = ?, return_date = ?, price = ?, price_currency = ?, cost = ?, cost_currency = ?,
-         price_base = ?, cost_base = ?, agent_id = ?, notes = ?, rates = ?, entry_id = ?, updated_at = ?
+         price_base = ?, cost_base = ?, agent_id = ?, notes = ?, rates = ?, entry_id = ?,
+         segments = ?, tickets = ?, passports = ?, visa_status = ?, visa_status_at = ?, updated_at = ?
        WHERE id = ?`,
       input.date,
       input.service,
@@ -255,6 +287,11 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       input.notes,
       ratesJson(sql, ctx.companyId, input),
       posted.entryId,
+      trip.segments,
+      trip.tickets,
+      trip.passports,
+      trip.visaStatus,
+      trip.visaStatusAt,
       nowIso(),
       id,
     );
@@ -393,6 +430,10 @@ export interface BookingFilters {
   supplierId?: number;
   agentId?: number;
   status?: 'active' | 'void' | 'all';
+  /** For passport warnings (YYYY-MM-DD). */
+  today?: string;
+  /** Visas at this stage, or 'open' for those still being worked on. */
+  visa?: VisaStage | 'open';
   q?: string;
   limit?: number;
   offset?: number;
@@ -409,6 +450,8 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
   if (f.agentId) (where.push('b.agent_id = ?'), params.push(f.agentId));
   const status = f.status ?? 'active';
   if (status !== 'all') (where.push('b.status = ?'), params.push(status));
+  if (f.visa === 'open') where.push(`b.service = 'visa' AND b.visa_status IN ('received', 'submitted', 'approved')`);
+  else if (f.visa) (where.push(`b.service = 'visa' AND b.visa_status = ?`), params.push(f.visa));
   if (f.q) {
     const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
     where.push(`(b.passengers LIKE ? ESCAPE '\\' OR b.reference LIKE ? ESCAPE '\\' OR b.description LIKE ? ESCAPE '\\'
@@ -421,8 +464,9 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
     LEFT JOIN users u ON u.id = b.agent_id
     WHERE ${where.join(' AND ')}`;
 
-  const rows = sql.all(
+  const listed = sql.all<{ passports: string | null; travelDate: string | null; status: string } & Record<string, unknown>>(
     `SELECT b.id, b.number, b.date, b.service, b.status, b.description, b.passengers, b.reference,
+            b.visa_status AS visaStatus, b.passports,
             b.travel_date AS travelDate, b.price, b.price_currency AS priceCurrency, b.cost, b.cost_currency AS costCurrency,
             b.refunded_price AS refundedPrice, b.refunded_cost AS refundedCost,
             (b.price_base - b.refunded_price_base) - (b.cost_base - b.refunded_cost_base) AS profitBase,
@@ -436,6 +480,12 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
     Math.min(f.limit ?? 100, 500),
     f.offset ?? 0,
   );
+  // A warning for a current booking whose passport won't do for the trip; the passports themselves stay on the booking.
+  const day = f.today ?? new Date().toISOString().slice(0, 10);
+  const rows = listed.map(({ passports, ...r }) => ({
+    ...r,
+    passportIssue: r.status === 'active' ? worstPassportIssue(readList<Passport>(passports), r.travelDate, day) : null,
+  }));
 
   const count = sql.get<{ n: number; profit: number | null }>(
     `SELECT COUNT(*) AS n,
@@ -459,7 +509,7 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
   return { rows, count: count.n, profitBase: count.profit ?? 0, totals };
 }
 
-export function bookingDetail(sql: Sql, companyId: number, id: number) {
+export function bookingDetail(sql: Sql, companyId: number, id: number, today = new Date().toISOString().slice(0, 10)) {
   const b = getBooking(sql, companyId, id);
   const customer = getParty(sql, companyId, b.customer_id);
   const supplier = b.supplier_id ? getParty(sql, companyId, b.supplier_id) : null;
@@ -517,6 +567,11 @@ export function bookingDetail(sql: Sql, companyId: number, id: number) {
       profitBase: b.price_base - b.refunded_price_base - (b.cost_base - b.refunded_cost_base),
       notes: b.notes,
       rates: storedRates(b),
+      segments: readList<Segment>(b.segments),
+      tickets: readList<Ticket>(b.tickets),
+      passports: readList<Passport>(b.passports).map((p) => ({ ...p, issue: passportIssue(p.expiry, b.travel_date, today) })),
+      visaStatus: b.visa_status,
+      visaStatusAt: b.visa_status_at,
       customerId: b.customer_id,
       supplierId: b.supplier_id,
       agentId: b.agent_id,
@@ -530,4 +585,14 @@ export function bookingDetail(sql: Sql, companyId: number, id: number) {
     vouchers,
     entries: entries.map((e) => ({ ...e, lines: lines.filter((l) => l.entryId === e.id) })),
   };
+}
+
+/** Move a visa application to its next stage (or any stage): no money changes. */
+export function setVisaStage(sql: Sql, ctx: Ctx, id: number, stage: VisaStage) {
+  const b = getBooking(sql, ctx.companyId, id);
+  if (b.service !== 'visa') throw badRequest('Only visa bookings have a visa stage.');
+  if (b.status === 'void') throw badRequest('This booking is void.');
+  if (b.visa_status === stage) return b;
+  sql.run(`UPDATE bookings SET visa_status = ?, visa_status_at = ?, updated_at = ? WHERE id = ?`, stage, nowIso(), nowIso(), id);
+  return { ...b, visa_status: stage };
 }

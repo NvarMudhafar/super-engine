@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VISA_STAGES } from '../shared/travel.ts';
 import { CURRENCY_CODES, PLANS, ROLES, SERVICE_KEYS, SUBSCRIPTION_METHODS } from '../shared/domain.ts';
 import { badRequest, isIsoDate } from './util.ts';
 
@@ -67,6 +68,27 @@ export const tokenInput = loginInput.extend({ device: z.string().trim().min(1).m
 
 /* ------------------------------------------------------------ bookings */
 
+/* The trip beyond the sale. Left out (as older apps send it), a field keeps what
+   the booking has; null clears it. */
+const segment = z.object({
+  airline: z.string().regex(/^[A-Z0-9]{2}$/, 'must be an airline code such as TK'),
+  flight: z.string().regex(/^\d{1,4}$/, 'must be a flight number'),
+  cls: z.string().regex(/^[A-Z]$/).nullable(),
+  date: isoDate,
+  from: z.string().regex(/^[A-Z]{3}$/, 'must be an airport code such as EBL'),
+  to: z.string().regex(/^[A-Z]{3}$/, 'must be an airport code such as IST'),
+  depart: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+  arrive: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+  nextDay: z.boolean(),
+});
+const ticket = z.object({ number: z.string().trim().min(1).max(20), passenger: z.string().trim().max(120).nullable() });
+const passport = z.object({
+  name: z.string().trim().max(120),
+  number: z.string().trim().max(30),
+  nationality: z.string().trim().max(3).nullable(),
+  expiry: isoDate.nullable(),
+});
+
 export const bookingInput = z.object({
   date: isoDate,
   service: z.enum(SERVICE_KEYS),
@@ -85,8 +107,17 @@ export const bookingInput = z.object({
   notes: text(2000),
   /** The rate the sale was agreed at, as units of each currency per 1 USD. */
   rates: z.record(z.string(), z.number().positive('must be more than zero').max(1e9)).nullish(),
+  segments: z.array(segment).max(16).nullish(),
+  tickets: z.array(ticket).max(60).nullish(),
+  passports: z.array(passport).max(60).nullish(),
+  visaStatus: z.enum(VISA_STAGES).nullish(),
 });
 export type BookingInput = z.output<typeof bookingInput>;
+
+export const visaStageInput = z.object({ status: z.enum(VISA_STAGES) });
+
+/** A reservation as copied from Amadeus, Galileo or Sabre. */
+export const pnrInput = z.object({ text: z.string().max(20_000), date: isoDate.optional() });
 
 export const refundInput = z.object({
   date: isoDate,

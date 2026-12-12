@@ -1,3 +1,4 @@
+import type { Passport, PassportIssue, Segment, Ticket, VisaStage } from '../../shared/travel.ts';
 import type { Currency, Permission, Plan, Role, VoucherType } from '../../shared/domain.ts';
 import type { Balances, Rates } from './format.ts';
 
@@ -119,6 +120,9 @@ export interface BookingRow {
   supplierName: string | null;
   agentId: number | null;
   agentName: string | null;
+  visaStatus: VisaStage | null;
+  /** The worst problem with this trip's passports, if any. */
+  passportIssue: PassportIssue | null;
 }
 
 export interface BookingList {
@@ -161,6 +165,11 @@ export interface BookingDetail {
     notes: string | null;
     /** The rate the sale was agreed at (units per 1 USD), if one was recorded. */
     rates: Partial<Record<Currency, number>> | null;
+    segments: Segment[];
+    tickets: Ticket[];
+    passports: (Passport & { issue: PassportIssue | null })[];
+    visaStatus: VisaStage | null;
+    visaStatusAt: string | null;
     customerId: number;
     supplierId: number | null;
     agentId: number | null;

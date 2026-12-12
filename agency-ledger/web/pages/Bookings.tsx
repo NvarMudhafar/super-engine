@@ -7,6 +7,7 @@ import { useSession } from '../lib/session.tsx';
 import type { BookingList, BookingRow } from '../lib/types.ts';
 import { Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { t, tp } from '../lib/i18n.tsx';
+import { VISA_STAGE_LABELS, VISA_STAGES } from '../../shared/travel.ts';
 
 export function BookingsPage() {
   const { me, can } = useSession();
@@ -15,6 +16,7 @@ export function BookingsPage() {
   const to = query.get('to') ?? me.today;
   const service = query.get('service') ?? '';
   const status = query.get('status') ?? 'active';
+  const visa = query.get('visa') ?? '';
   const [search, setSearch] = useState(query.get('q') ?? '');
   const [limit, setLimit] = useState(100);
 
@@ -25,7 +27,7 @@ export function BookingsPage() {
   }, [search]);
 
   const q = query.get('q') ?? '';
-  const list = useQuery<BookingList>(`/bookings${qs({ from, to, service, status, q, limit })}`);
+  const list = useQuery<BookingList>(`/bookings${qs({ from, to, service, status, visa: service === 'visa' ? visa : '', q, limit })}`);
   const finance = can('finance.view');
 
   return (
@@ -53,6 +55,20 @@ export function BookingsPage() {
             ))}
           </select>
         </div>
+        {service === 'visa' && (
+          <div className="field">
+            <label htmlFor="bk-visa">{t("Visa stage")}</label>
+            <select id="bk-visa" className="select" value={visa} onChange={(e) => setQuery({ visa: e.target.value || null })}>
+              <option value="">{t("All stages")}</option>
+              <option value="open">{t("Still in progress")}</option>
+              {VISA_STAGES.map((st) => (
+                <option key={st} value={st}>
+                  {t(VISA_STAGE_LABELS[st])}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="bk-status">{t("Status")}</label>
           <select id="bk-status" className="select" value={status} onChange={(e) => setQuery({ status: e.target.value === 'active' ? null : e.target.value })}>
@@ -142,13 +158,22 @@ export function BookingTable({
               <td>
                 <div>{b.description || '—'}</div>
                 <div className="cell-sub">
-                  {[pax.length ? `${pax[0]}${pax.length > 1 ? ` +${pax.length - 1}` : ''}` : null, b.reference, b.travelDate ? `travels ${date(b.travelDate, true)}` : null]
+                  {[pax.length ? `${pax[0]}${pax.length > 1 ? ` +${pax.length - 1}` : ''}` : null, b.reference, b.travelDate ? t('travels {date}', { date: date(b.travelDate, true) }) : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
-                {(b.status === 'void' || b.refundedPrice > 0) && (
-                  <div style={{ marginTop: 4 }}>
-                    {b.status === 'void' ? <Badge tone="bad">{t("Deleted")}</Badge> : <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                {(b.status === 'void' || b.refundedPrice > 0 || b.visaStatus || b.passportIssue) && (
+                  <div className="row" style={{ marginTop: 4, gap: 6 }}>
+                    {b.status === 'void' && <Badge tone="bad">{t("Deleted")}</Badge>}
+                    {b.status !== 'void' && b.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                    {b.status !== 'void' && b.visaStatus && (
+                      <Badge tone={b.visaStatus === 'rejected' ? 'bad' : b.visaStatus === 'delivered' ? 'good' : 'info'}>{t(VISA_STAGE_LABELS[b.visaStatus])}</Badge>
+                    )}
+                    {b.passportIssue && (
+                      <Badge tone={b.passportIssue === 'ends' ? 'bad' : 'warn'}>
+                        {b.passportIssue === 'ends' ? t("Passport ends before travel") : t("Passport under 6 months")}
+                      </Badge>
+                    )}
                   </div>
                 )}
               </td>

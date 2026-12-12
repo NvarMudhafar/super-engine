@@ -8,10 +8,12 @@ import type { PartySummary } from '../lib/types.ts';
 import { BalanceList, Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
+import { whatsAppLink } from '../lib/whatsapp.ts';
 
 const TABS = [
   { key: 'profit', label: 'Profit', pro: false },
   { key: 'balances', label: 'Who owes what', pro: false },
+  { key: 'aging', label: 'How long it’s owed', pro: false },
   { key: 'pnl', label: 'Detailed profit & loss', pro: true },
   { key: 'sales', label: 'Sales analysis', pro: true },
   { key: 'trial', label: 'Trial balance', pro: true },
@@ -34,6 +36,7 @@ export function ReportsPage() {
       </div>
       {tab === 'profit' && <SimpleProfit />}
       {tab === 'balances' && <WhoOwesWhat />}
+      {tab === 'aging' && <DebtAge />}
       {tab === 'pnl' && <ProfitAndLoss />}
       {tab === 'sales' && <Sales />}
       {tab === 'trial' && <TrialBalance />}
@@ -581,5 +584,110 @@ function TrialBalance() {
         </Card>
       )}
     </>
+  );
+}
+
+/* ------------------------------------------------------------- debt age */
+
+interface Aging {
+  today: string;
+  buckets: [number, number, number];
+  rows: { partyId: number; name: string; phone: string | null; currency: Currency; total: number; buckets: [number, number, number, number]; oldest: string; days: number }[];
+  totals: Record<string, { total: number; buckets: [number, number, number, number] }>;
+}
+
+const AGE_HEADS = ['0–30 days', '31–60 days', '61–90 days', 'Over 90 days'];
+
+/** What each customer owes, by how long: the oldest is what to chase first. */
+function DebtAge() {
+  const { me } = useSession();
+  const q = useQuery<Aging>('/reports/aging');
+  if (q.error) return <ErrorNote error={q.error} />;
+  if (!q.data) return <Loading />;
+  const { rows, totals } = q.data;
+  const cell = (amount: number, currency: Currency, k: number) => (
+    <td key={k} className={`num ${amount && k === 3 ? 'neg' : ''}`} style={amount && k === 2 ? { color: 'var(--warn)' } : undefined}>
+      {amount ? money(amount, currency) : '—'}
+    </td>
+  );
+  const remind = (r: Aging['rows'][number]) =>
+    whatsAppLink(
+      r.phone,
+      t('Hello {name}, a friendly reminder from {agency}: {amount} is still outstanding on your account. Thank you!', {
+        name: r.name,
+        agency: me.company.name,
+        amount: money(r.total, r.currency),
+      }),
+    );
+  return (
+    <div className="stack">
+      <div className="filters no-print" style={{ marginBottom: 0 }}>
+        <span className="muted">{t("What customers owe, by how long since the sale. Payments count against their oldest bookings first.")}</span>
+        <span className="spacer" />
+        <PrintButton />
+      </div>
+      <Card flush>
+        {rows.length === 0 ? (
+          <Empty title={t("All settled")} />
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t("Customer")}</th>
+                  {AGE_HEADS.map((h) => (
+                    <th key={h} className="num">
+                      {t(h)}
+                    </th>
+                  ))}
+                  <th className="num">{t("Total")}</th>
+                  <th className="no-print" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const link = remind(r);
+                  return (
+                    <tr key={`${r.partyId}-${r.currency}`}>
+                      <td>
+                        <Link to={`/customers/${r.partyId}`} className="cell-main">
+                          {r.name}
+                        </Link>
+                        <div className="cell-sub">{t('Oldest unpaid: {date} ({n} days)', { date: date(r.oldest, true), n: r.days })}</div>
+                      </td>
+                      {r.buckets.map((x, k) => cell(x, r.currency, k))}
+                      <td className="num" style={{ fontWeight: 650 }}>
+                        {money(r.total, r.currency)}
+                      </td>
+                      <td className="right no-print">
+                        {link && (
+                          <a className="btn sm" href={link} target="_blank" rel="noreferrer">
+                            {t("WhatsApp reminder")}
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                {(Object.entries(totals) as [Currency, Aging['totals'][string]][]).map(([cur, tot]) => (
+                  <tr key={cur} className="total">
+                    <td>{t('Total in {currency}', { currency: cur })}</td>
+                    {tot.buckets.map((x, k) => (
+                      <td key={k} className="num">
+                        {x ? money(x, cur) : '—'}
+                      </td>
+                    ))}
+                    <td className="num">{money(tot.total, cur)}</td>
+                    <td className="no-print" />
+                  </tr>
+                ))}
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
