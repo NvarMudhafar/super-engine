@@ -77,6 +77,19 @@ extension APIClient {
         try await fetch("/bookings/\(id)")
     }
 
+    /// A reservation pasted from Amadeus, Galileo or Sabre, read into what a
+    /// booking needs. `date` places dates without a year (the booking's date).
+    public func readPnr(_ text: String, date: String? = nil) async throws -> PnrResult {
+        struct Body: Encodable { let text: String; let date: String? }
+        return try await send("POST", "/pnr", body: Body(text: text, date: date))
+    }
+
+    /// Move a visa application to another stage (no money changes).
+    public func setVisaStage(bookingId: Int, _ stage: String) async throws {
+        struct Body: Encodable { let status: String }
+        try await send("POST", "/bookings/\(bookingId)/visa", body: Body(status: stage), as: Ignored.self)
+    }
+
     /// Customers or suppliers, with what each owes (or is owed).
     /// Customers or suppliers, each with its balances. Every one is listed,
     /// new or settled ones included; `owingOnly` keeps just those with a

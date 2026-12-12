@@ -1189,4 +1189,5 @@ export const AR: Record<string, string> = {
   "61–90 days": "61–90 يوماً",
   "Over 90 days": "أكثر من 90 يوماً",
   "Oldest unpaid: {date} ({n} days)": "أقدم مبلغ غير مدفوع: {date} (منذ {n} يوماً)",
+  "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "انسخ الحجز من Amadeus أو Galileo أو Sabre، ثم اضغط «لصق» (Paste).",
 };

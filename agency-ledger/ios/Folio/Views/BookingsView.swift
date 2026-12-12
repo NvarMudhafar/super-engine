@@ -194,6 +194,15 @@ struct BookingDetailView: View {
                     ShareDocumentButton(title: model.t("Invoice"), systemImage: "doc.text") {
                         Documents.invoice(d, company: me.company, model.localizer)
                     }
+                    // For the travellers: the itinerary, or a hotel or travel voucher.
+                    if let title = Documents.travelDocumentTitle(d.booking.service) {
+                        let flight = d.booking.service == "flight" || d.booking.service == "change"
+                        ShareDocumentButton(title: model.t(title), systemImage: flight ? "airplane" : "bed.double") {
+                            flight
+                                ? Documents.itinerary(d, company: me.company, today: me.today, model.localizer)
+                                : Documents.travelVoucher(d, company: me.company, today: me.today, model.localizer)
+                        }
+                    }
                 }
                 if canRefund {
                     Button { sheet = .refund } label: { Label(model.t("Refund"), systemImage: "arrow.uturn.backward") }
@@ -238,7 +247,10 @@ struct BookingDetailView: View {
             }
         }
         if !b.isActive, let reason = b.voidReason { ErrorNote(message: model.t("Deleted: {reason}", ["reason": reason])) }
+        if b.isActive { passportWarnings(b) }
         actionBar(d)
+        if b.service == "visa", let stage = b.visaStatus { visaStage(b, stage) }
+        if !(b.segments ?? []).isEmpty || !(b.tickets ?? []).isEmpty || !(b.passports ?? []).isEmpty { travelDetails(b) }
         Card {
             DetailRow(label: model.t("Customer"), value: d.customer.name)
             if let phone = d.customer.phone { DetailRow(label: model.t("Phone"), value: phone) }
@@ -307,6 +319,83 @@ struct BookingDetailView: View {
             }
             .buttonStyle(ActionTileStyle(language: model.language, tint: Folio.overdue))
             .padding(.top, 10)
+        }
+    }
+
+    /// A passport that ends before the trip, or less than six months after it starts.
+    @ViewBuilder
+    private func passportWarnings(_ b: BookingDetail.Booking) -> some View {
+        let issues = (b.passports ?? []).filter { $0.issue != nil }
+        if !issues.isEmpty {
+            let ends = issues.contains { $0.issue == "ends" }
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(issues, id: \.self) { p in
+                    Text(model.t(p.issue == "ends" ? "{name}’s passport ends on {date}, before the trip." : "{name}’s passport ends on {date}, less than 6 months after the trip starts.",
+                                 ["name": p.name, "date": model.date(p.expiry)]))
+                }
+            }
+            .font(.folio(14, .medium, model.language))
+            .foregroundStyle(ends ? Folio.overdue : Folio.collect)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(ends ? Folio.overdueSoft : Folio.collectSoft, in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
+    /// Where the visa application is; anyone who sells can move it on.
+    private func visaStage(_ b: BookingDetail.Booking, _ stage: String) -> some View {
+        Card {
+            HStack {
+                Text(model.t("Visa application")).font(.folio(15, .semibold, model.language))
+                Spacer()
+                if b.isActive, model.canWrite, model.can("bookings.write") {
+                    Menu {
+                        Picker(model.t("Visa stage"), selection: Binding(get: { stage }, set: { new in Task { await moveVisa(b.id, to: new) } })) {
+                            ForEach(VisaStage.all, id: \.self) { Text(model.t(VisaStage.label($0))).tag($0) }
+                        }
+                    } label: {
+                        Label(model.t(VisaStage.label(stage)), systemImage: "chevron.up.chevron.down")
+                            .font(.folio(14, .semibold, model.language))
+                    }
+                } else {
+                    StatusBadge(text: model.t(VisaStage.label(stage)), tone: stage == "rejected" ? .overdue : stage == "delivered" ? .paid : .neutral)
+                }
+            }
+            if let since = b.visaStatusAt {
+                Text(model.t("Since {date}", ["date": model.date(String(since.prefix(10)))]))
+                    .font(.folio(12, .regular, model.language))
+                    .foregroundStyle(Folio.muted)
+            }
+        }
+    }
+
+    private func moveVisa(_ bookingId: Int, to stage: String) async {
+        do {
+            try await model.client.setVisaStage(bookingId: bookingId, stage)
+            model.changedHere()
+            model.saved(model.t("Visa stage: {stage}", ["stage": model.t(VisaStage.label(stage))]))
+            await load()
+        } catch {
+            self.error = model.handle(error)
+        }
+    }
+
+    /// Flights, tickets and passports, as the PNR (or the website) gave them.
+    private func travelDetails(_ b: BookingDetail.Booking) -> some View {
+        Card {
+            Text(model.t("Travel details")).font(.folio(15, .semibold, model.language))
+            ForEach(b.segments ?? [], id: \.self) { s in FlightRow(segment: s) }
+            ForEach(b.tickets ?? [], id: \.self) { t in
+                DetailRow(label: model.t("Ticket"), value: t.number + (t.passenger.map { " · \($0)" } ?? ""))
+            }
+            ForEach(b.passports ?? [], id: \.self) { p in
+                VStack(alignment: .leading, spacing: 4) {
+                    DetailRow(label: p.name, value: [p.number, p.expiry.map { model.t("ends {date}", ["date": model.date($0)]) }].compactMap { $0 }.joined(separator: " · "))
+                    if let issue = p.issue {
+                        StatusBadge(text: model.t(issue == "ends" ? "Ends before travel" : "Under 6 months at travel"), tone: issue == "ends" ? .overdue : .collect)
+                    }
+                }
+            }
         }
     }
 

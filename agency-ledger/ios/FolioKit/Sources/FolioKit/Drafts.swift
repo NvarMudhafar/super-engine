@@ -81,6 +81,10 @@ public struct BookingDraft: Equatable, Sendable {
     public var notes = ""
     /// Rates agreed for this sale; a currency left out uses today's rate.
     public var agreedRates: Rates = [:]
+    /// From a pasted PNR (BookingDraft.apply); nil keeps what the booking has.
+    public var segments: [Segment]? = nil
+    public var tickets: [Ticket]? = nil
+    public var passports: [Passport]? = nil
 
     /// A new booking: today, a flight, in dollars when the agency uses them, sold by you.
     public static func new(today: String, company: Company, userId: Int, service: String = "flight", customer: PartyRef? = nil) -> BookingDraft {
@@ -168,7 +172,8 @@ public struct BookingDraft: Equatable, Sendable {
             description: description, passengers: passengers, reference: reference,
             travelDate: travelDate, returnDate: hints.ret == nil ? nil : returnDate,
             price: price, priceCurrency: priceCurrency, cost: cost, costCurrency: costCurrency,
-            agentId: agentId, notes: notes, rates: saleRates(today: today, enabled: enabled)
+            agentId: agentId, notes: notes, rates: saleRates(today: today, enabled: enabled),
+            segments: segments, tickets: tickets, passports: passports
         )
     }
 }

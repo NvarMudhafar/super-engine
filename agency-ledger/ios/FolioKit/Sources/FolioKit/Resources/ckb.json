@@ -185,6 +185,7 @@
  "Copied": "کۆپی کرا",
  "Copy": "کۆپی",
  "Copy the reservation from Amadeus, Galileo or Sabre and paste it here. Folio fills in the passengers, flights, dates, PNR, tickets and passports it finds.": "حجزەکە لە Amadeus، Galileo یان Sabre کۆپی بکە و لێرە دایبنێ. فۆلیۆ ئەو گەشتیار، فڕین، بەروار، PNR، بلیت و پاسپۆرتانەی دەیدۆزێتەوە پڕ دەکاتەوە.",
+ "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "حجزەکە لە Amadeus، Galileo یان Sabre کۆپی بکە، پاشان دوگمەی دانان (Paste) دابگرە.",
  "Cost": "تێچوو",
  "Cost ({currency})": "تێچوو ({currency})",
  "Cost currency": "دراوی تێچوو",

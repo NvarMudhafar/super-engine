@@ -158,6 +158,19 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         #expect(await failing(500, "not json") == .server(status: 500, message: "Request failed (500).", code: nil))
     }
 
+    @Test func aPastedPnrIsReadByTheServerAndAVisaMovesOn() async throws {
+        let transport = ScriptedTransport([.answer(200, pnrJSON), .answer(200, #"{"visaStatus":"submitted"}"#)])
+        let api = client(transport)
+        let p = try await api.readPnr("RP/EBL… 1.ALI/MOHAMMAD MR", date: "2026-12-12")
+        #expect(p.locator == "7XQK2L")
+        #expect(transport.sent[0].url?.path == "/api/pnr")
+        let body = String(data: transport.sent[0].httpBody ?? Data(), encoding: .utf8) ?? ""
+        #expect(body.contains(#""date":"2026-12-12""#) && body.contains("ALI\/MOHAMMAD"))
+        try await api.setVisaStage(bookingId: 9, "submitted")
+        #expect(transport.sent[1].url?.path == "/api/bookings/9/visa")
+        #expect(String(data: transport.sent[1].httpBody ?? Data(), encoding: .utf8) == #"{"status":"submitted"}"#)
+    }
+
     @Test func signingInKeepsTheTokenAndSigningOutForgetsIt() async throws {
         let transport = ScriptedTransport([.answer(201, #"{"token":"new-token","expiresAt":"2027-03-05T00:00:00Z"}"#), .answer(200, #"{"ok":true}"#)])
         let api = client(transport, token: nil)

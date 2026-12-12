@@ -1,0 +1,118 @@
+import Foundation
+import Testing
+@testable import FolioKit
+
+/// A booking with the trip beyond the sale, as the server sends it.
+func tripBookingJSON(service: String = "flight") -> String {
+    bookingJSON().replacingOccurrences(of: #""service":"flight""#, with: #""service":"\#(service)""#)
+        .replacingOccurrences(of: #""createdAt":"2026-12-01T09:00:00Z""#, with: #"""
+        "createdAt":"2026-12-01T09:00:00Z",
+        "segments":[{"airline":"TK","flight":"789","cls":"Y","date":"2026-12-20","from":"EBL","to":"IST","depart":"03:10","arrive":"05:30","nextDay":false},
+                    {"airline":"TK","flight":"788","cls":"Y","date":"2026-12-27","from":"IST","to":"EBL","depart":"20:50","arrive":"00:50","nextDay":true}],
+        "tickets":[{"number":"235-2401234567","passenger":"Aram Ali"}],
+        "passports":[{"name":"Aram Ali","number":"A1234567","nationality":"IRQ","expiry":"2027-03-01","issue":"short"}],
+        "visaStatus":null,"visaStatusAt":null
+        """#)
+}
+
+let pnrJSON = """
+{"locator":"7XQK2L","passengers":["MOHAMMAD ALI","FATIMA ALI"],
+ "segments":[{"airline":"TK","flight":"789","cls":"Y","date":"2027-01-15","from":"EBL","to":"IST","depart":"03:10","arrive":"05:30","nextDay":false}],
+ "tickets":[{"number":"235-2401234567","passenger":"MOHAMMAD ALI"}],
+ "passports":[{"name":"MOHAMMAD ALI","number":"A12345678","nationality":"IRQ","expiry":"2027-03-15"}],
+ "description":"EBL → IST, Turkish Airlines","travelDate":"2027-01-15","returnDate":null}
+"""
+
+@Suite struct TripsTests {
+    let company: Company
+
+    init() throws {
+        company = try decode(companyJSON)
+    }
+
+    @Test func aBookingCarriesItsFlightsTicketsAndPassports() throws {
+        let d = try decode(tripBookingJSON(), as: BookingDetail.self)
+        #expect(d.booking.segments?.count == 2)
+        #expect(d.booking.segments?[1].nextDay == true)
+        #expect(d.booking.tickets?.first?.number == "235-2401234567")
+        #expect(d.booking.passports?.first?.issue == "short")
+        // An older server's booking still reads, with none of it.
+        let old = try decode(bookingJSON(), as: BookingDetail.self)
+        #expect(old.booking.segments == nil && old.booking.visaStatus == nil)
+    }
+
+    @Test func aPastedPnrFillsTheDraftAndRidesWithTheBooking() throws {
+        let p = try decode(pnrJSON, as: PnrResult.self)
+        #expect(!p.isEmpty)
+        var draft = BookingDraft.new(today: "2026-12-12", company: company, userId: 1)
+        draft.description = "typed before"
+        draft.apply(p)
+        #expect(draft.passengers == "MOHAMMAD ALI\nFATIMA ALI")
+        #expect(draft.reference == "7XQK2L")
+        #expect(draft.description == "EBL → IST, Turkish Airlines")
+        #expect(draft.travelDate == "2027-01-15")
+        #expect(draft.returnDate == nil)
+        #expect(draft.segments?.count == 1)
+        #expect(draft.passports?.first?.expiry == "2027-03-15")
+        // Nothing found leaves the draft as it was.
+        let empty = try decode(#"{"locator":null,"passengers":[],"segments":[],"tickets":[],"passports":[],"description":"","travelDate":null,"returnDate":null}"#, as: PnrResult.self)
+        #expect(empty.isEmpty)
+    }
+
+    @Test func tripFieldsAreSentOnlyWhenThereAreSome() throws {
+        let p = try decode(pnrJSON, as: PnrResult.self)
+        var input = BookingInput(date: "2026-12-12", service: "flight", customerId: 3, supplierId: nil, description: "", passengers: "",
+                                 reference: "", travelDate: nil, returnDate: nil, price: 50000, priceCurrency: .USD, cost: 0,
+                                 costCurrency: .USD, agentId: nil, notes: "", rates: [:])
+        let plain = String(data: try JSONEncoder().encode(input), encoding: .utf8)!
+        // Left out, so an edit from the phone keeps flights and passports added on the website.
+        #expect(!plain.contains("segments") && !plain.contains("tickets") && !plain.contains("passports"))
+        input.segments = p.segments
+        input.tickets = p.tickets
+        input.passports = p.passports
+        let full = String(data: try JSONEncoder().encode(input), encoding: .utf8)!
+        #expect(full.contains(#""segments":[{"#))
+        #expect(full.contains(#""number":"A12345678""#))
+        #expect(!full.contains("issue"), "the server's warning is never sent back")
+    }
+
+    @Test func theItineraryHasPassengersTicketsAndFlightsButNoPrices() throws {
+        let d = try decode(tripBookingJSON(), as: BookingDetail.self)
+        let doc = Documents.itinerary(d, company: company, today: "2026-12-12", .load(.en))
+        #expect(doc.title == "ITINERARY")
+        #expect(doc.meta.first == "PNR X7K2PQ")
+        #expect(doc.total == nil)
+        guard case let .table(pax) = doc.blocks[0], case let .table(flights) = doc.blocks[1] else {
+            Issue.record("expected the passengers, then the flights")
+            return
+        }
+        #expect(pax.rows.map { $0.cells[0] } == ["Aram Ali", "Shno Aziz"])
+        #expect(pax.rows[0].cells[1].contains("235-2401234567"))
+        #expect(pax.rows[1].cells[1] == "—")
+        #expect(flights.rows.count == 2)
+        #expect(flights.rows[1].cells[5].contains("00:50 +1"))
+        #expect(flights.rows[0].details == ["Turkish Airlines · Class Y"])
+        let all = doc.blocks.description + doc.meta.joined()
+        #expect(!all.contains("450.00"), "no prices on a traveller's document")
+        #expect(Documents.travelDocumentTitle("flight") == "Itinerary")
+        #expect(Documents.travelDocumentTitle("visa") == nil)
+    }
+
+    @Test func aHotelVoucherHasTheStayAndTheNights() throws {
+        let d = try decode(tripBookingJSON(service: "hotel"), as: BookingDetail.self)
+        let doc = Documents.travelVoucher(d, company: company, today: "2026-12-12", .load(.en))
+        #expect(doc.title == "HOTEL VOUCHER")
+        guard case let .fields(fields) = doc.blocks[0] else {
+            Issue.record("expected fields")
+            return
+        }
+        let byLabel = Dictionary(uniqueKeysWithValues: fields.map { ($0.label, $0.value) })
+        #expect(byLabel["Guests"] == "Aram Ali, Shno Aziz")
+        #expect(byLabel["Nights"] == "7")
+        #expect(byLabel["Confirmation number"]?.contains("X7K2PQ") == true)
+        #expect(Documents.travelDocumentTitle("hotel") == "Hotel voucher")
+        // In Kurdish too.
+        let ku = Documents.travelVoucher(d, company: company, today: "2026-12-12", .load(.ckb))
+        #expect(ku.title != "HOTEL VOUCHER")
+    }
+}

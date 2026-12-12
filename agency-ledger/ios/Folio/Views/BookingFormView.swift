@@ -19,6 +19,9 @@ struct BookingFormView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var key = APIClient.newIdempotencyKey()
+    /// What reading a pasted PNR found, or why it found nothing.
+    @State private var pnrNote: String?
+    @State private var pnrBusy = false
 
     var body: some View {
         NavigationStack {
@@ -87,6 +90,42 @@ struct BookingFormView: View {
                 OptionalDateRow(label: model.t(hints.travel), iso: binding(\.travelDate, default: nil))
                 if let ret = hints.ret {
                     OptionalDateRow(label: model.t(ret), iso: binding(\.returnDate, default: nil), from: d.travelDate)
+                }
+            }
+
+            // Flights: paste the reservation and the booking fills itself in.
+            if d.service == "flight" || d.service == "change" {
+                Section {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(model.t("Paste a PNR")).font(.folio(15, .semibold, model.language))
+                            Text(model.t("Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste."))
+                                .font(.folio(12, .regular, model.language))
+                                .foregroundStyle(Folio.muted)
+                        }
+                        Spacer()
+                        if pnrBusy {
+                            ProgressView()
+                        } else {
+                            // The system's own Paste button: no "Allow Paste" question.
+                            PasteButton(payloadType: String.self) { strings in
+                                guard let text = strings.first else { return }
+                                Task { @MainActor in await readPnr(text) }
+                            }
+                            .buttonBorderShape(.capsule)
+                            .tint(Folio.action)
+                        }
+                    }
+                    if let pnrNote {
+                        Text(pnrNote)
+                            .font(.folio(13, .medium, model.language))
+                            .foregroundStyle(d.segments == nil ? Folio.muted : Folio.profit)
+                    }
+                    if let segments = d.segments, !segments.isEmpty {
+                        ForEach(segments, id: \.self) { s in
+                            FlightRow(segment: s)
+                        }
+                    }
                 }
             }
 
@@ -217,6 +256,30 @@ struct BookingFormView: View {
         draft = d
     }
 
+    /// The server reads the paste (the same reader as the website's) and the draft takes what it found.
+    private func readPnr(_ text: String) async {
+        pnrBusy = true
+        defer { pnrBusy = false }
+        do {
+            let p = try await model.client.readPnr(text, date: draft?.date)
+            guard !p.isEmpty else {
+                pnrNote = model.t("Nothing found yet. Paste the whole reservation, as the system shows it.")
+                return
+            }
+            draft?.apply(p)
+            let found = [
+                p.locator.map { model.t("PNR {ref}", ["ref": $0]) },
+                p.passengers.isEmpty ? nil : model.tp("{n} passenger", "{n} passengers", p.passengers.count),
+                p.segments.isEmpty ? nil : model.tp("{n} flight", "{n} flights", p.segments.count),
+                p.tickets.isEmpty ? nil : model.tp("{n} ticket", "{n} tickets", p.tickets.count),
+                p.passports.isEmpty ? nil : model.tp("{n} passport", "{n} passports", p.passports.count),
+            ].compactMap { $0 }
+            pnrNote = model.t("Found: {what}", ["what": found.joined(separator: " · ")])
+        } catch {
+            self.error = model.handle(error)
+        }
+    }
+
     private func save() async {
         guard let draft, let me = model.me else { return }
         if let problem = draft.problem {
@@ -237,5 +300,26 @@ struct BookingFormView: View {
             self.error = model.handle(error)
             key = model.keyAfter(error, key)
         }
+    }
+}
+
+/// One flight: "15 Jan · TK 789 · EBL → IST · 03:10 – 05:30 +1".
+struct FlightRow: View {
+    @Environment(AppModel.self) private var model
+    let segment: Segment
+
+    var body: some View {
+        HStack {
+            Text(model.date(segment.date, short: true))
+                .font(.folio(13, .medium, model.language))
+                .frame(minWidth: 56, alignment: .leading)
+            Text(verbatim: "\(segment.airline) \(segment.flight)").font(.amount(13, .semibold))
+            Spacer()
+            Text(verbatim: "\(segment.from) → \(segment.to)").font(.amount(13))
+            Text(verbatim: [segment.depart, segment.arrive.map { $0 + (segment.nextDay ? " +1" : "") }].compactMap { $0 }.joined(separator: " – "))
+                .font(.amount(12))
+                .foregroundStyle(Folio.muted)
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }

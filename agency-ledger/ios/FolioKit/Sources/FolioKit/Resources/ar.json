@@ -185,6 +185,7 @@
  "Copied": "تم النسخ",
  "Copy": "نسخ",
  "Copy the reservation from Amadeus, Galileo or Sabre and paste it here. Folio fills in the passengers, flights, dates, PNR, tickets and passports it finds.": "انسخ الحجز من Amadeus أو Galileo أو Sabre والصقه هنا. يملأ فوليو ما يجده من مسافرين ورحلات وتواريخ ورقم الحجز (PNR) والتذاكر والجوازات.",
+ "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "انسخ الحجز من Amadeus أو Galileo أو Sabre، ثم اضغط «لصق» (Paste).",
  "Cost": "الكلفة",
  "Cost ({currency})": "الكلفة ({currency})",
  "Cost currency": "عملة الكلفة",

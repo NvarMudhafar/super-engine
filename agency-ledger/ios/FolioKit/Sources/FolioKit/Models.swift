@@ -195,6 +195,13 @@ public struct BookingDetail: Decodable, Sendable {
         public let supplierId: Int?
         public let agentId: Int?
         public let createdAt: String?
+        // The trip beyond the sale (older servers: nil).
+        public let segments: [Segment]?
+        public let tickets: [Ticket]?
+        public let passports: [Passport]?
+        /// Visas: received, submitted, approved, rejected or delivered.
+        public let visaStatus: String?
+        public let visaStatusAt: String?
         // Owners and accountants only:
         public let cost: Int?
         public let refundedCost: Int?
@@ -346,11 +353,17 @@ public struct BookingInput: Encodable, Sendable, Equatable {
     public var notes: String
     /// The rates the sale was made at (always sent, agreed or today's).
     public var rates: Rates
+    /// From a pasted PNR. Left nil, they're not sent, and the booking keeps
+    /// what it has (flights or passports added on the website stay).
+    public var segments: [Segment]? = nil
+    public var tickets: [Ticket]? = nil
+    public var passports: [Passport]? = nil
 
     // Nulls are sent as null, so an edit can clear a supplier or a date.
     enum CodingKeys: String, CodingKey {
         case date, service, customerId, supplierId, description, passengers, reference, travelDate, returnDate
         case price, priceCurrency, cost, costCurrency, agentId, notes, rates
+        case segments, tickets, passports
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -371,6 +384,9 @@ public struct BookingInput: Encodable, Sendable, Equatable {
         try c.encode(agentId, forKey: .agentId)
         try c.encode(notes, forKey: .notes)
         try c.encode(rates, forKey: .rates)
+        try c.encodeIfPresent(segments, forKey: .segments)
+        try c.encodeIfPresent(tickets, forKey: .tickets)
+        try c.encodeIfPresent(passports, forKey: .passports)
     }
 }
 

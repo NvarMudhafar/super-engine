@@ -1184,4 +1184,5 @@ export const CKB: Record<string, string> = {
   "61–90 days": "61–90 ڕۆژ",
   "Over 90 days": "زیاتر لە 90 ڕۆژ",
   "Oldest unpaid: {date} ({n} days)": "کۆنترینی نەدراو: {date} ({n} ڕۆژ)",
+  "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "حجزەکە لە Amadeus، Galileo یان Sabre کۆپی بکە، پاشان دوگمەی دانان (Paste) دابگرە.",
 };
