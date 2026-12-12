@@ -1965,7 +1965,8 @@ label.btn.disabled {
 }
 .passport-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) 1fr 160px auto;
+  /* The same columns on every row, warning or not, so they line up. */
+  grid-template-columns: minmax(130px, 1.3fr) minmax(120px, 1fr) 170px 190px;
   gap: 8px;
   align-items: center;
   margin-bottom: 6px;

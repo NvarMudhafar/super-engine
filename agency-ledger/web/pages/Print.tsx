@@ -342,7 +342,7 @@ export function PrintItinerary({ id }: { id: number }) {
           <thead>
             <tr>
               <th>{t("Passenger")}</th>
-              <th>{t("Ticket")}</th>
+              <th className="num">{t("Ticket")}</th>
             </tr>
           </thead>
           <tbody>

@@ -349,5 +349,19 @@ export async function seedDemo(
     companyId,
     companyId,
   )!;
+  // Visas move on as they would have: handed over after three weeks, approved
+  // or submitted in the last few, the newest just received.
+  sql.run(
+    `UPDATE bookings SET visa_status = CASE
+        WHEN date < ? THEN 'delivered'
+        WHEN date < ? THEN 'approved'
+        WHEN date < ? THEN 'submitted'
+        ELSE 'received' END
+      WHERE company_id = ? AND service = 'visa'`,
+    addDays(t, -21),
+    addDays(t, -10),
+    addDays(t, -4),
+    companyId,
+  );
   return { companyId, ownerId, bookings: counts.b, vouchers: counts.v };
 }
