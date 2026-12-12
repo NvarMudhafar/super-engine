@@ -61,6 +61,18 @@ formal written Arabic of Iraqi offices, with their words: قاصة, زبون, م
   The profit appears as you type. Passenger names, PNR and travel dates sit on
   the same screen; the booking date, sales agent and notes fold away. Each
   booking shows **Paid**, **Part paid** or **Not paid yet**.
+- **Paste a PNR**: on a flight, copy the reservation from Amadeus, Galileo or
+  Sabre and paste it. The booking fills itself in: passengers, route and
+  airline, dates, the PNR, ticket numbers (with their passenger) and passports
+  from SSR DOCS. The flights are kept with the booking. No airline contract or
+  API: it reads the text (`shared/pnr.ts`; `POST /api/pnr` for the app).
+- **Passports**: number and expiry for each passenger (typed, or from the
+  PNR). A booking warns when one ends before the trip or less than six months
+  after it starts, in the list and on the booking, and the first screen lists
+  the trips in the next four months that need a look.
+- **Visa stages**: a visa booking moves from received to submitted, approved
+  or rejected, and delivered, with one tap on the booking (anyone who sells).
+  The list filters by stage; the first screen counts those still in hand.
 - **An exchange rate per sale**: one quiet line under the price shows today's
   dollar rate, and **Change** sets the rate agreed with the customer. The
   booking's profit, any refund on it, and a later dinar payment for it all use
@@ -87,9 +99,13 @@ formal written Arabic of Iraqi offices, with their words: قاصة, زبون, م
   wallets, supplier payments, office expenses, and exchanging dollars and dinars.
 - **Profit report** in plain terms: sales, minus what you paid suppliers, minus
   office expenses, equals profit, with a breakdown by service. Plus **who owes
-  what**.
+  what**, and **how long it's owed**: each customer's debt in 0–30, 31–60,
+  61–90 and over 90 days (payments settle the oldest first), with a WhatsApp
+  reminder for each.
 - **Invoices, receipts and statements** that print or save as PDF, with the
-  agency's own logo (Settings → Company).
+  agency's own logo (Settings → Company). For the travellers, with no prices:
+  an **itinerary** for flights (passengers and tickets, flights, PNR) and a
+  **hotel voucher**, or a voucher for packages, Umrah, transport and cover.
 - **Export to Excel** (Settings, for the owner and accountant): bookings,
   customers, suppliers and every money movement as CSV files, with headers in
   the reader's language, amounts as plain numbers and the currency beside them

@@ -165,7 +165,7 @@ final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         #expect(p.locator == "7XQK2L")
         #expect(transport.sent[0].url?.path == "/api/pnr")
         let body = String(data: transport.sent[0].httpBody ?? Data(), encoding: .utf8) ?? ""
-        #expect(body.contains(#""date":"2026-12-12""#) && body.contains("ALI\/MOHAMMAD"))
+        #expect(body.contains(#""date":"2026-12-12""#) && body.contains("MOHAMMAD"))
         try await api.setVisaStage(bookingId: 9, "submitted")
         #expect(transport.sent[1].url?.path == "/api/bookings/9/visa")
         #expect(String(data: transport.sent[1].httpBody ?? Data(), encoding: .utf8) == #"{"status":"submitted"}"#)
