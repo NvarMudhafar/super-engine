@@ -637,7 +637,8 @@ function DebtAge() {
                   <th>{t("Customer")}</th>
                   {AGE_HEADS.map((h) => (
                     <th key={h} className="num">
-                      {t(h)}
+                      {/* "0–30" keeps its order inside Kurdish and Arabic. */}
+                      {t(h).replace(/\d+–\d+/, (range) => ltr(range))}
                     </th>
                   ))}
                   <th className="num">{t("Total")}</th>

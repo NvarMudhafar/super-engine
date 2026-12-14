@@ -5,7 +5,7 @@
 **Record a booking once. Know its profit, who owes you and what you owe — in dollars
 and dinars — before the customer leaves the counter.**
 
-- Sorani: **یەک جار حجزەکە تۆمار بکە. پێش ئەوەی کڕیار لە پێشخان بڕوات، قازانجەکەی،
+- Sorani: **یەک جار حجزەکە تۆمار بکە. پێش ئەوەی کڕیار بڕوات، قازانجەکەی،
   ئەوەی کێ قەرزارتە و ئەوەی تۆ قەرزاری کێیت بزانە — بە دۆلار و دینار.**
 - Arabic: **سجّل الحجز مرة واحدة. اعرف ربحه، ومن عليه لك، وما عليك — بالدولار والدينار —
   قبل أن يغادر الزبون الكاونتر.**
@@ -38,7 +38,7 @@ the older «… ڕێک.»; use «لە جێی خۆیدا» everywhere.
 | --- | --- | --- |
 | **Know where you stand.** · بزانە لە کوێ وەستاویت. · اعرف أين تقف. | The brand idea in three words; strong for campaigns | Campaign line, ads, demo invitations |
 | **Your daftar, done right.** · دەفتەرەکەت، بە دروستی. · دفترك، كما يجب. | Speaks to the incumbent habit with respect | Social, launch posts, flyers |
-| **Profit at the counter.** · قازانج لە پێشخانەوە. · الربح عند الكاونتر. | The sharpest product truth; easy to prove in a demo | Feature headline, video titles |
+| **Profit at the counter.** · قازانجەکە هەر ئەو کاتە دەبینیت. · الربح عند الكاونتر. | The sharpest product truth; easy to prove in a demo. In Sorani, never «پێشخان»: it reads as a translation (owner's review, December 2026) | Feature headline, video titles |
 | **Dollars and dinars, never mixed.** · دۆلار و دینار، هەرگیز تێکەڵ نابن. · الدولار والدينار، لا يختلطان أبداً. | Owns the dual-currency fact | Feature headline, explainer |
 | **The account book for travel agencies.** | Category line, plain and ownable | Descriptor in ads and bios |
 

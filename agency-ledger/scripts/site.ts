@@ -108,7 +108,7 @@ const TEXT = {
     owe: 'Customers owe you',
     ages: ['0–30 days', '31–60 days', '61–90 days', 'Over 90 days'],
     reminder: 'WhatsApp reminder',
-    reminderText: 'Hello Karwan, a friendly reminder from Demo Travel: {amount} is still due for booking B-1042. Thank you.',
+    reminderText: 'Hello Karwan, a friendly reminder from {agency}: {amount} is still due for booking {ref}. Thank you.',
     invoice: 'Invoice',
     billTo: 'Karwan Aziz',
     paidSoFar: 'Paid so far',
@@ -194,12 +194,12 @@ const TEXT = {
     before: ['قازانج کۆتایی مانگ دەزانرێت، ئەگەر بزانرێت', 'دۆلار و دینار بە دەست پێکەوە کۆ دەکرێنەوە', 'قەرزی کڕیاران لە دەفتەرێک، هی دابینکەران لە دەفتەرێکی تر', 'پسووڵە بە دەست یان لە Word دەنووسرێت', 'یان هەموو کەس هەموو شت دەبینێت، یان کەس هیچ نابینێت'],
     afterT: 'بە فۆلیۆ',
     after: ['قازانجی هەر حجزێک، هەر کە پاشەکەوتی دەکەیت', 'دۆلار هەر دۆلارە، دینار هەر دینارە، بەو نرخەی ڕێکەوتوون', 'باڵانسی هەموو کڕیار و دابینکەرێک لە یەک لیستدا', 'پسووڵەی A4 بە لۆگۆی خۆت، بە سێ زمان', 'هەرکەس تەنها ئەوە دەبینێت کە ڕۆڵەکەی ڕێگەی پێدەدات'],
-    featuresH: 'دروستکراوە بۆ پێشخان، نەک بۆ ژمێریار',
+    featuresH: 'بۆ کاری ڕۆژانەی نووسینگەکەت دروستکراوە',
     rows: [
-      ['قازانج لە پێشخانەوە', 'قازانجی هەر حجزێک لە کاتی نووسیندا دەردەکەوێت.', 'هەر حجزێک ئەوەی کڕیار دەیدات و ئەوەی بۆت تێدەچێت لەخۆ دەگرێت. فۆلیۆ بۆ هەر ڕۆژ، هەر مانگ و هەر خزمەتگوزارییەک کۆی دەکاتەوە، بۆ ئەوەی بزانیت کام بلیت، ڤیزا و پاکێج بەڕاستی قازانج دەکەن.'],
-      ['دۆلار و دینار', 'دۆلار هەر دۆلارە، دینار هەر دینارە.', 'باڵانسی هەر دراوێک جیایە، بەو نرخەی بەڕاستی ڕێکەوتوون. کڕیار دەتوانێت پارەی بلیتێکی دۆلاری بە دینار بدات و تا دینارێک ورد حساب دەکرێت. فۆلیۆ هەرگیز دۆلار و دینار پێکەوە کۆ ناکاتەوە.'],
-      ['کێ قەرزارتە', 'هەموو قەرزێک، تەمەنەکەی، و بیرخستنەوە بە یەک دەست لێدان.', 'ببینە هەر کڕیارێک چەندی قەرزە و بۆ چەند ماوەیە: 0–30، 31–60، 61–90 و زیاتر لە 90 ڕۆژ. ڕاستەوخۆ لە لیستەکەوە بیرخستنەوەیەکی ڕێزدارانە یان کەشف حسابێک بە زمانی خۆی بە واتسئاپ بنێرە.'],
-      ['ناوی خۆت لەسەر کاغەزەکە', 'پسووڵە و ڤاوچەر کە کڕیارەکانت متمانەی پێدەکەن.', 'پسووڵە، وەسڵ، کەشف حساب، خشتەی گەشت و ڤاوچەری هۆتێلی A4 بە لۆگۆ و ڕەنگی نووسینگەکەت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
+      ['قازانجی هەر حجزێک', 'قازانجەکە هەر ئەو کاتە دەبینیت.', 'کە حجزێک تۆمار دەکەیت، نرخی فرۆشتن و تێچووەکەی دەنووسیت و فۆلیۆ یەکسەر قازانجەکەت پیشان دەدات. پاشان بۆ هەر ڕۆژ، مانگ و خزمەتگوزارییەک کۆی دەکاتەوە، بۆ ئەوەی بزانیت کام بلیت، ڤیزا یان پاکێج زیاتر قازانج دەکات.'],
+      ['دۆلار و دینار', 'دۆلار و دینار تێکەڵ نابن.', 'هەر دراوێک حسابی جیای خۆی هەیە، بەو نرخەی لەگەڵ کڕیار ڕێککەوتوویت. کڕیار دەتوانێت پارەی بلیتێکی دۆلاری بە دینار بدات و حسابەکە تا دوایین دینار ڕاست دەبێت.'],
+      ['قەرزەکان', 'بزانە کێ قەرزارتە و لە کەیەوە.', 'قەرزی هەر کڕیارێک بەپێی ماوەکەی دەبینیت: 0–30، 31–60، 61–90 و زیاتر لە 90 ڕۆژ. بە یەک دەست لێدان بیرخستنەوەیەکی ڕێزدارانە یان کەشف حساب بە واتسئاپ بنێرە.'],
+      ['پسووڵە و ڤاوچەر', 'پسووڵە بە ناو و لۆگۆی نووسینگەکەت.', 'پسووڵە، وەسڵ، کەشف حساب، خشتەی گەشت و ڤاوچەری هۆتێل بە قەبارەی A4، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
     ],
     customerPaid: ckb('Customer paid'),
     customer: 'شیلان کەریم',
@@ -211,7 +211,7 @@ const TEXT = {
     owe: ckb('Customers owe you'),
     ages: [ckb('0–30 days'), ckb('31–60 days'), ckb('61–90 days'), ckb('Over 90 days')],
     reminder: ckb('WhatsApp reminder'),
-    reminderText: 'سڵاو کاک کاروان، بیرخستنەوەیەکی دۆستانە لە Demo Travel: هێشتا {amount} لەسەر حجزی B-1042 ماوە. سوپاس.',
+    reminderText: 'سڵاو کاک کاروان، بیرخستنەوەیەکی دۆستانەیە لە {agency}: هێشتا {amount} لەسەر حجزی {ref} ماوە. سوپاس.',
     invoice: ckb('Invoice'),
     billTo: 'کاروان عەزیز',
     paidSoFar: ckb('Paid so far'),
@@ -230,7 +230,7 @@ const TEXT = {
     ],
     howH: 'سێ هەنگاو لە ڕۆژێکدا',
     steps: [
-      ['حجزەکە تۆمار بکە', 'کڕیارەکە، بلیت، ڤیزا یان هۆتێلەکە، ئەوەی دەیدات و ئەوەی بۆت تێدەچێت. خولەکێک لە پێشخان، لەسەر کۆمپیوتەر یان مۆبایل.'],
+      ['حجزەکە تۆمار بکە', 'کڕیارەکە، بلیت، ڤیزا یان هۆتێلەکە، ئەوەی دەیدات و ئەوەی بۆت تێدەچێت. تەنها خولەکێک، لەسەر کۆمپیوتەر یان مۆبایل.'],
       ['پسووڵەکە چاپ بکە یان بینێرە', 'پسووڵەیەکی A4 بە کوردی، عەرەبی یان ئینگلیزی، هەر کە پاشەکەوتت کرد ئامادەیە.'],
       ['پارە وەربگرە و حساب پاک بکەرەوە', 'ئەوەی کڕیاران دەیدەن تۆمار بکە، پارەی دابینکەرانت بدە، و ڕۆژەکە بەو پارەیە دابخە کە بەڕاستی لە قاسەکەدایە.'],
     ],
@@ -247,7 +247,7 @@ const TEXT = {
     faqH: 'ئەو پرسیارانەی نووسینگەکان دەیکەن',
     faq: [
       ['دەفتەرەکەم باش کار دەکات. بۆچی بیگۆڕم؟', 'دەفتەرەکەت تا ئێرە هێنایت. بەڵام دەتوانێت ئێستا قازانجی ئەم مانگەت پێ بڵێت؟ لە ماوەی تاقیکردنەوەی بەخۆڕاییدا حجزەکانی دوێنێ لە فۆلیۆدا تۆمار بکە و ببینە.'],
-      ['ژمێریارم هەیە.', 'بیهێڵەرەوە. فۆلیۆ تۆماری ڕێک و پێکی لە پێشخانەوە دەداتێ، و پلانی پرۆ دەفتەری ڕۆژانە و میزانی پێداچوونەوەشی تێدایە. کۆتایی مانگەکەی کورتتر دەبێت.'],
+      ['ژمێریارم هەیە.', 'بیهێڵەرەوە. فۆلیۆ هەموو تۆمارەکانی بە ڕێکوپێکی دەداتێ، و پلانی پرۆ دەفتەری ڕۆژانە و میزانی پێداچوونەوەشی تێدایە. کۆتایی مانگەکەی کورتتر دەبێت.'],
       ['کارمەندەکانم قازانجەکەم دەبینن؟', 'نەخێر. فرۆشیاران هەرگیز تێچوو، قازانج یان باڵانسی دابینکەران نابینن. سێرڤەرەکە هەرگیز بۆیان نانێرێت.'],
       ['بەڕاستی بە کوردی و عەرەبییە؟', 'هەموو شاشەیەک، پسووڵەیەک و کەشف حسابێک، بە کوردیی سۆرانی، عەرەبیی عێراقی یان ئینگلیزی، بە ژمارەکانی 0–9.'],
       ['ئەگەر بمەوێت واز بهێنم؟', 'هەر کاتێک لە ڕێکخستنەکانەوە هەموو شتێک بۆ Excel دەربهێنە. داتاکانت هی خۆتن.'],
@@ -314,7 +314,7 @@ const TEXT = {
     owe: ar('Customers owe you'),
     ages: [ar('0–30 days'), ar('31–60 days'), ar('61–90 days'), ar('Over 90 days')],
     reminder: ar('WhatsApp reminder'),
-    reminderText: 'مرحباً كاروان، تذكير ودّي من Demo Travel: ما زال مبلغ {amount} مستحقاً على الحجز B-1042. شكراً لكم.',
+    reminderText: 'مرحباً كاروان، تذكير ودّي من {agency}: ما زال مبلغ {amount} مستحقاً على الحجز {ref}. شكراً لكم.',
     invoice: ar('Invoice'),
     billTo: 'كاروان عزيز',
     paidSoFar: ar('Paid so far'),
@@ -400,6 +400,9 @@ const DASH = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true" focusable
 /** The tagline, broken only between its phrases (after each comma), never inside one. */
 const phrases = (s: string) => s.split(/(?<=[,،]) /).map((part) => `<span class="nb">${esc(part)}</span>`).join(' ');
 
+/** Number ranges (0–30) keep their order inside Kurdish and Arabic. */
+const ranges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r}</bdi>`);
+
 /** Text that must read left to right inside Kurdish and Arabic: amounts, codes, numbers. */
 const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
 
@@ -463,9 +466,9 @@ function rowPictures(L: typeof TEXT.en): string[] {
   const owes = `<div class="vis stack" aria-hidden="true">
 <figure class="paper">
 <div class="paper-head"><div><strong>${esc(L.owe)}</strong></div><strong class="owed">${ltr(usd(14953.45))}</strong></div>
-<ul class="ages">${ages.map((n, i) => `<li><span>${esc(L.ages[i])}</span><span class="age-bar"><i class="a${i}" style="width:${Math.round((n / most) * 100)}%"></i></span><b>${ltr(usd(n))}</b></li>`).join('')}</ul>
+<ul class="ages">${ages.map((n, i) => `<li><span>${ranges(esc(L.ages[i]))}</span><span class="age-bar"><i class="a${i}" style="width:${Math.round((n / most) * 100)}%"></i></span><b>${ltr(usd(n))}</b></li>`).join('')}</ul>
 </figure>
-<figure class="bubble"><span class="bubble-label">${icon('reminder')}${esc(L.reminder)}</span><p>${fill(L.reminderText, { amount: usd(412) })}</p></figure>
+<figure class="bubble"><span class="bubble-label">${icon('reminder')}${esc(L.reminder)}</span><p>${fill(L.reminderText, { agency: 'Demo Travel', amount: usd(412), ref: 'B-1042' })}</p></figure>
 </div>`;
 
   const invoice = `<figure class="vis paper invoice" aria-hidden="true">
@@ -576,7 +579,7 @@ ${head(lang, L, home)}
 ${L.rows
   .map(
     ([kicker, h, p], i) => `<article class="row">
-<div class="row-copy"><p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${esc(p)}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
+<div class="row-copy"><p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${ranges(esc(p))}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
 ${pictures[i]}
 </article>`,
   )
@@ -816,7 +819,8 @@ nav.main a:hover{color:var(--teal)}
 .kicker{margin:0 0 12px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
 [dir=rtl] .kicker{text-transform:none;letter-spacing:0;font-size:15px}
 .row-copy h3{font-size:clamp(24px,2.4vw,32px);line-height:1.2;font-weight:800;letter-spacing:-.015em;margin-bottom:14px;text-wrap:balance}
-[dir=rtl] .row-copy h3{line-height:1.6}
+[dir=rtl] .row-copy h3{font-size:clamp(22px,2vw,27px);font-weight:700;line-height:1.65}
+[dir=rtl] .row-copy>p:not(.kicker){font-size:16px;line-height:1.9}
 .row-copy>p:not(.kicker){margin:0 0 18px;font-size:17px;line-height:1.65;color:var(--muted);max-width:520px}
 .more{font-weight:800;text-decoration:none;font-size:15px}
 .more:hover{text-decoration:underline}
