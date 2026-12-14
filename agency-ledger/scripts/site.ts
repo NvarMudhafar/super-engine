@@ -18,6 +18,7 @@
  * requests.
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { PLAN_FEATURES, PLANS, type Plan } from '../shared/domain.ts';
 import { CKB } from '../web/lib/ckb.ts';
@@ -400,6 +401,12 @@ const DASH = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true" focusable
 /** The tagline, broken only between its phrases (after each comma), never inside one. */
 const phrases = (s: string) => s.split(/(?<=[,،]) /).map((part) => `<span class="nb">${esc(part)}</span>`).join(' ');
 
+/**
+ * A file's address carries a stamp of its contents (site.css?v=…), so a browser
+ * that kept an older copy (Instagram's did) fetches the new one after a change.
+ */
+const version = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+
 /** Number ranges (0–30) keep their order inside Kurdish and Arabic. */
 const ranges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r}</bdi>`);
 
@@ -439,9 +446,9 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/${lang === 'en' ? 'manrope' : 'noto-kufi-arabic'}.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css">
-<script src="/count.js" defer></script>
-<script src="/page.js" defer></script>`;
+<link rel="stylesheet" href="/site.css?v=${version(CSS)}">
+<script src="/count.js?v=${version(COUNT_JS)}" defer></script>
+<script src="/page.js?v=${version(PAGE_JS)}" defer></script>`;
 }
 
 /** The pictures beside the four feature rows, drawn from the demo agency's figures. */
@@ -673,7 +680,7 @@ function notFoundPage(): string {
 <title>Not found · Folio</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/site.css?v=${version(CSS)}">
 </head>
 <body>
 <main class="wrap missing">

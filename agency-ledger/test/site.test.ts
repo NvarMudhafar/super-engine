@@ -52,7 +52,8 @@ test('every link on the site goes somewhere', () => {
     for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (url.startsWith('#')) assert.ok(ids.has(url.slice(1)), `${page}: no #${url.slice(1)} on the page`);
       else if (url.startsWith('/')) {
-        const file = site(url.endsWith('/') ? `${url}index.html` : url);
+        const path = url.split('?')[0];
+        const file = site(path.endsWith('/') ? `${path}index.html` : path);
         assert.ok(existsSync(file) && statSync(file).isFile(), `${page}: ${url} is not in site/`);
       } else assert.match(url, /^(https:\/\/(folioiraq\.com|app\.folioiraq\.com|wa\.me)\/|mailto:|tel:)/, `${page}: unexpected link ${url}`);
     }

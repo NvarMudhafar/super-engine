@@ -156,7 +156,7 @@ test('emails are off without settings, and a failed one never stops a sign-up', 
 test('the home page counts visits only on folioiraq.com, and Caddy passes /hit to the app', () => {
   const root = join(import.meta.dirname, '..');
   const page = readFileSync(join(root, 'site/index.html'), 'utf8');
-  assert.match(page, /<script src="\/count\.js" defer><\/script>/);
+  assert.match(page, /<script src="\/count\.js\?v=[0-9a-f]{10}" defer><\/script>/);
   const js = readFileSync(join(root, 'site/count.js'), 'utf8');
   assert.match(js, /folioiraq\\\.com\$/);
   assert.doesNotMatch(js, /document\.cookie|localStorage|sessionStorage/);

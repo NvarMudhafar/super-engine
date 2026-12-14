@@ -324,6 +324,9 @@ $site {
 	}
 	@assets path /fonts/* /img/* /og.png /favicon.svg /apple-touch-icon.png
 	header @assets Cache-Control "public, max-age=604800"
+	# Pages, the stylesheet and scripts: always ask whether there's a newer copy.
+	@fresh path / /ckb/ /ar/ *.html *.css *.js
+	header @fresh Cache-Control "no-cache"
 	# The visit counter (site/count.js): counted by the app, no cookies.
 	handle /hit {
 		rewrite * /api/site/hit?{query}
