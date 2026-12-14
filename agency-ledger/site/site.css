@@ -17,8 +17,6 @@ bdi{unicode-bidi:isolate}
 h1,h2,h3{margin:0}
 [dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0!important}
 .route{font-weight:700;letter-spacing:.06em;font-family:Manrope,sans-serif;white-space:nowrap}
-.fno{display:inline-block;font:700 13px/1 Manrope,sans-serif;letter-spacing:.06em;color:var(--teal);margin-bottom:12px}
-.kicker .fno{margin:0;padding:4px 8px;border-radius:6px;background:var(--mint)}
 
 /* Header: stays in reach while the page scrolls. */
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
@@ -48,8 +46,7 @@ nav.main a:hover{color:var(--teal)}
 
 /* Hero: a teal page of the account book, ruled, with the one fold. */
 .hero{padding-block:12px 40px}
-.panel{--f:72px;position:relative;background-color:var(--teal);background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--teal-dark) 39px 40px),linear-gradient(to right,transparent 0 47px,var(--teal-dark) 47px 48px,transparent 48px);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(36px,5.5vw,72px) clamp(24px,5.5vw,72px) 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:end;overflow:hidden}
-[dir=rtl] .panel{background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--teal-dark) 39px 40px),linear-gradient(to left,transparent 0 47px,var(--teal-dark) 47px 48px,transparent 48px)}
+.panel{--f:72px;position:relative;background:var(--teal);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(36px,5.5vw,72px) clamp(24px,5.5vw,72px) 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:end;overflow:hidden}
 .fold{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%);transform-origin:top;animation:fold .24s var(--ease) .2s both}
 @keyframes fold{from{transform:scaleY(0)}}
 .fold.small{--f:24px;animation:none}
@@ -266,7 +263,7 @@ nav.main a:hover{color:var(--teal)}
 @keyframes reveal-side{from{opacity:0;translate:-36px 0}}
 @keyframes reveal-side-rtl{from{opacity:0;translate:36px 0}}
 @keyframes drift{to{translate:0 -36px}}
-.section>h2,.section>.sub,.section>.fno,.side,.row-copy,.tile,.steps li,.plan,.pays,.fine,.faq details,.demo>div,.services h2{animation:reveal linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
+.section>h2,.section>.sub,.side,.row-copy,.tile,.steps li,.plan,.pays,.fine,.faq details,.demo>div,.services h2{animation:reveal linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
 .row .vis{animation:reveal-side linear both;animation-timeline:view();animation-range:entry 5% cover 32%}
 .row:nth-of-type(odd) .vis{animation-name:reveal-side-rtl}
 [dir=rtl] .row .vis{animation-name:reveal-side-rtl}

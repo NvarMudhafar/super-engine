@@ -6,7 +6,7 @@
  *
  * Built on the brand kit (brand-kit/BRAND.md, platform/06-messaging.md,
  * 07-voice.md, 08-identity.md): numbers are the hero, one fold per surface, the
- * double rule under the figure that matters, F·0x numbers, route strings and
+ * double rule under the figure that matters, route strings and
  * real screens from the demo agency. The server's web front (Caddy) serves
  * site/ straight from the current release, so `sudo folio update` publishes a
  * change. Edit this file, never site/; test/site.test.ts fails while the two
@@ -401,8 +401,6 @@ const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
 /** Escape a sentence, then put isolated left-to-right values in its {slots}. */
 const fill = (s: string, values: Record<string, string>) => esc(s).replace(/\{(\w+)\}/g, (_, k: string) => ltr(values[k]));
 
-/** A folio number, F·01: always Latin, always left to right. */
-const folioNo = (n: number) => `<span class="fno" dir="ltr">F·${String(n).padStart(2, '0')}</span>`;
 
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const iqd = (n: number) => `${n.toLocaleString('en-US')} IQD`;
@@ -557,7 +555,6 @@ ${head(lang, L, home)}
 </section>
 
 <section id="why" class="wrap section">
-${folioNo(1)}
 <h2>${esc(L.whyH)}</h2>
 <p class="sub">${esc(L.whyP)}</p>
 <div class="compare">
@@ -572,7 +569,7 @@ ${folioNo(1)}
 ${L.rows
   .map(
     ([kicker, h, p], i) => `<article class="row">
-<div class="row-copy"><p class="kicker">${folioNo(i + 2)}<span>${esc(kicker)}</span></p><h3>${esc(h)}</h3><p>${esc(p)}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
+<div class="row-copy"><p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${esc(p)}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
 ${pictures[i]}
 </article>`,
   )
@@ -697,8 +694,6 @@ bdi{unicode-bidi:isolate}
 h1,h2,h3{margin:0}
 [dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0!important}
 .route{font-weight:700;letter-spacing:.06em;font-family:Manrope,sans-serif;white-space:nowrap}
-.fno{display:inline-block;font:700 13px/1 Manrope,sans-serif;letter-spacing:.06em;color:var(--teal);margin-bottom:12px}
-.kicker .fno{margin:0;padding:4px 8px;border-radius:6px;background:var(--mint)}
 
 /* Header: stays in reach while the page scrolls. */
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
@@ -728,8 +723,7 @@ nav.main a:hover{color:var(--teal)}
 
 /* Hero: a teal page of the account book, ruled, with the one fold. */
 .hero{padding-block:12px 40px}
-.panel{--f:72px;position:relative;background-color:var(--teal);background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--teal-dark) 39px 40px),linear-gradient(to right,transparent 0 47px,var(--teal-dark) 47px 48px,transparent 48px);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(36px,5.5vw,72px) clamp(24px,5.5vw,72px) 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:end;overflow:hidden}
-[dir=rtl] .panel{background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--teal-dark) 39px 40px),linear-gradient(to left,transparent 0 47px,var(--teal-dark) 47px 48px,transparent 48px)}
+.panel{--f:72px;position:relative;background:var(--teal);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(36px,5.5vw,72px) clamp(24px,5.5vw,72px) 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:end;overflow:hidden}
 .fold{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%);transform-origin:top;animation:fold .24s var(--ease) .2s both}
 @keyframes fold{from{transform:scaleY(0)}}
 .fold.small{--f:24px;animation:none}
@@ -946,7 +940,7 @@ nav.main a:hover{color:var(--teal)}
 @keyframes reveal-side{from{opacity:0;translate:-36px 0}}
 @keyframes reveal-side-rtl{from{opacity:0;translate:36px 0}}
 @keyframes drift{to{translate:0 -36px}}
-.section>h2,.section>.sub,.section>.fno,.side,.row-copy,.tile,.steps li,.plan,.pays,.fine,.faq details,.demo>div,.services h2{animation:reveal linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
+.section>h2,.section>.sub,.side,.row-copy,.tile,.steps li,.plan,.pays,.fine,.faq details,.demo>div,.services h2{animation:reveal linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
 .row .vis{animation:reveal-side linear both;animation-timeline:view();animation-range:entry 5% cover 32%}
 .row:nth-of-type(odd) .vis{animation-name:reveal-side-rtl}
 [dir=rtl] .row .vis{animation-name:reveal-side-rtl}
