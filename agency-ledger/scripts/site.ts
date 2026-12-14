@@ -1,12 +1,15 @@
 /**
- * Folio's home page at https://folioiraq.com, in English (/) and Kurdish (/ckb/):
+ * Folio's home page at https://folioiraq.com, in English (/), Kurdish (/ckb/)
+ * and Arabic (/ar/):
  *
- *   npm run site     → site/  (index.html, ckb/index.html, site.css, fonts, icons…)
+ *   npm run site     → site/  (index.html, ckb/index.html, ar/index.html, site.css, fonts, pictures…)
  *
- * The layout is the "Website" artboard of the Folio Applications design. The
- * server's web front (Caddy) serves site/ straight from the current release,
- * so `sudo folio update` publishes a change; `sudo folio site DOMAIN` turns it
- * on once. Edit this file, never site/; test/site.test.ts fails while the two
+ * Built on the brand kit (brand-kit/BRAND.md, platform/06-messaging.md,
+ * 07-voice.md, 08-identity.md): numbers are the hero, one fold per surface, the
+ * double rule under the figure that matters, F·0x numbers, route strings and
+ * real screens from the demo agency. The server's web front (Caddy) serves
+ * site/ straight from the current release, so `sudo folio update` publishes a
+ * change. Edit this file, never site/; test/site.test.ts fails while the two
  * disagree, or when a price or a plan here no longer matches the app.
  *
  * Plain HTML and one stylesheet: no scripts, no outside requests, nothing to
@@ -49,40 +52,75 @@ function ar(en: string): string {
   return a;
 }
 
+/** The brand-kit icon for each line of the services strip and each tile. */
+type Icon = 'flight' | 'ticket-change' | 'visa' | 'hotel' | 'umrah' | 'package' | 'transport' | 'insurance' | 'wallet' | 'bank' | 'statement' | 'invoice' | 'reminder' | 'exchange' | 'other' | 'cash';
+const SERVICE_ICONS: Icon[] = ['flight', 'ticket-change', 'visa', 'hotel', 'umrah', 'package', 'transport', 'insurance'];
+const TILE_ICONS: Icon[] = ['flight', 'invoice', 'visa', 'insurance', 'wallet', 'bank', 'other', 'statement'];
+
 const TEXT = {
   en: {
     title: 'Folio · Accounting for travel agencies',
     description: `The account book built for travel agencies in Kurdistan and Iraq: bookings, profit, who owes you and what you owe suppliers, in dollars and dinars, in Arabic, Kurdish or English. ${TRIAL_DAYS} days free.`,
     homeLabel: 'Folio home',
+    navLabel: 'Sections',
     navFeatures: 'Features',
     navHow: 'How it works',
     navPricing: 'Pricing',
+    navFaq: 'Questions',
     signIn: 'Sign in',
     startShort: 'Start free trial',
-    h1: 'Every ticket, every dinar, in balance.',
-    tagline: 'Folio is the account book built for travel agencies in Kurdistan and Iraq. Record a booking once and see your profit, who owes you and what you owe suppliers, in dollars and dinars, in Arabic, Kurdish or English.',
+    eyebrow: 'Accounting for travel agencies in Kurdistan and Iraq',
+    h1: 'Know the profit before the customer leaves.',
+    lead: 'Record each booking once. Folio shows its profit, who owes you and what you owe every supplier, in dollars and dinars kept apart, in Kurdish, Arabic or English.',
     start: 'Start your free trial',
     demo: 'Book a free demo',
-    trialNote: `${TRIAL_DAYS} days free. No card, nothing to install.`,
-    cardTitle: 'Today',
-    cardSub: 'Two bookings, both paid',
+    trust: [`${TRIAL_DAYS} days free, no card`, 'Unlimited staff', 'We set it up at your counter'],
+    phoneAlt: 'Folio on iPhone: this month’s sales and profit, what customers owe and the cash you have',
+    oneTicket: 'Profit on one ticket',
+    price: 'Price',
+    cost: 'Cost',
+    servicesH: 'One book for everything you sell',
+    services: ['Flight tickets', 'Ticket changes', 'Visas', 'Hotels', 'Umrah & Hajj', 'Packages', 'Transport', 'Insurance'],
+    whyH: '“What did you earn yesterday?”',
+    whyP: 'Most agencies here keep the answer in a daftar or a spreadsheet and find out weeks later. Folio answers it before you close for the day.',
+    beforeT: 'With a daftar or Excel',
+    before: ['Profit known at the end of the month, if at all', 'Dollars and dinars added up by hand', 'Customer debts in one notebook, suppliers in another', 'Invoices written by hand or in Word', 'Everyone sees everything, or no one sees anything'],
+    afterT: 'With Folio',
+    after: ['Profit on every booking, the moment you save it', 'Dollars stay dollars, dinars stay dinars, at the rate you agreed', 'Every customer and supplier balance in one list', 'A4 invoices with your logo, in three languages', 'Each person sees only what their role allows'],
+    featuresH: 'Built around the counter, not the accountant',
+    rows: [
+      ['Profit at the counter', 'Every booking shows its profit as you type.', 'Each booking holds what the customer pays and what it costs you. Folio adds it up per day, per month and per service, so you see which tickets, visas and packages really earn.'],
+      ['Dollars and dinars', 'Dollars stay dollars. Dinars stay dinars.', 'A balance in each currency, at the rate you actually agreed. A customer can pay for a dollar ticket in dinars and it settles exactly, to the dinar. Folio never adds the two together.'],
+      ['Who owes you', 'Every debt, how old it is, and a reminder in one tap.', 'See what each customer owes and for how long: 0–30, 31–60, 61–90 and over 90 days. Send a polite WhatsApp reminder or a statement in their language, straight from the list.'],
+      ['Your name on the paper', 'Invoices and vouchers your customers trust.', 'A4 invoices, receipts, statements, itineraries and hotel vouchers with your logo and colour, in Kurdish, Arabic or English. Cost and profit never appear on them.'],
+    ],
+    // The pictures beside each row: the demo agency's own figures.
+    customerPaid: 'Customer paid',
+    customer: 'Shilan Karim',
+    bookingLine: 'Ticket',
+    paidInDinars: 'Paid in dinars',
+    dollarRate: 'Dollar rate',
+    leftToPay: 'Left to pay',
     paid: 'Paid',
-    colBooking: 'Booking',
-    colPrice: 'Price',
-    colCost: 'Cost',
-    colProfit: 'Profit',
-    rowTicket: 'Ticket',
-    rowVisa: 'Visa · Turkey',
-    cardFoot: 'Profit, known at once',
-    featuresH: 'Built for how agencies here really work',
-    featuresP: 'Not general accounting with a travel tab. Everything in Folio starts from a ticket, a visa, a hotel night or an Umrah package, and no accounting knowledge is needed.',
-    features: [
-      ['Profit the moment you sell', 'Every booking holds what the customer pays and what it costs you, so its profit is there before the customer leaves the counter.'],
-      ['Dollars and dinars side by side', 'Dollar and dinar balances stay apart, at the exchange rate you actually use. A customer can pay in dinars for a booking priced in dollars, and both stay exact.'],
-      ['What you owe every supplier', 'Each airline, hotel and visa supplier has its own balance and statement. Pay them from any cash box, bank account or wallet and the balance follows.'],
-      ['Who owes you, at a glance', 'Every customer’s balance in one list, and a statement ready to print or save as a PDF to send on WhatsApp.'],
-      ['Invoices that print right', 'A4 invoices, receipts and statements with your agency’s logo, name and details, in Arabic, Kurdish or English. Costs and profit never appear on them.'],
-      ['Every change on record', 'Separate logins for the owner, accountants and sales agents, each seeing only what their role allows, and a record of who did what.'],
+    owe: 'Customers owe you',
+    ages: ['0–30 days', '31–60 days', '61–90 days', 'Over 90 days'],
+    reminder: 'WhatsApp reminder',
+    reminderText: 'Hello Karwan, a friendly reminder from Demo Travel: {amount} is still due for booking B-1042. Thank you.',
+    invoice: 'Invoice',
+    billTo: 'Karwan Aziz',
+    paidSoFar: 'Paid so far',
+    madeWith: 'Made with folioiraq.com',
+    tradeH: 'Made for the travel trade',
+    tradeP: 'The everyday jobs of an Iraqi agency, already in the book.',
+    tiles: [
+      ['Paste a PNR', 'Copy a reservation from Amadeus, Galileo or Sabre and paste it. Passengers, flights, dates, tickets and passports fill themselves in.'],
+      ['Itineraries and hotel vouchers', 'An itinerary for flights and a hotel voucher for your travellers, with no prices, ready to print or send.'],
+      ['Visa stages', 'Every visa moves from received to submitted, approved and delivered, so you always know whose passport is where.'],
+      ['Passport warnings', 'Folio warns you when a passport ends before the trip or within six months of it, before the customer reaches the airport.'],
+      ['Cash, bank and wallets', 'Every cash box, bank account and FIB, FastPay or ZainCash wallet, each in its own currency. Close the day with what is really in the drawer.'],
+      ['What you owe suppliers', 'What you owe every ticketing agent, hotel and visa office, with a statement for each.'],
+      ['Everyone sees only what they should', 'Separate sign-ins for the owner, accountants and sales agents. Agents never see cost or profit, and every change is on record.'],
+      ['iPhone and any computer', 'The same books in the iPhone app and the browser. Export everything to Excel any time: your data is yours.'],
     ],
     howH: 'Three steps a day',
     steps: [
@@ -98,9 +136,22 @@ const TEXT = {
     perYear: ['or', 'a year: two months free'],
     feature: (f: string) => f,
     pricingNote: 'Prices are per agency, with unlimited staff.',
+    paysH: 'One ticket pays for the month.',
+    paysP: '{plan} is {price} a month for the whole agency. The profit on one ticket, like {profit} on {route}, covers it twice.',
+    faqH: 'Questions agencies ask',
+    faq: [
+      ['My daftar works fine. Why change?', 'It got you this far. But can it tell you this month’s profit right now? Put yesterday’s tickets into Folio during the free trial and see.'],
+      ['I already have an accountant.', 'Keep them. Folio gives them clean entries from the counter, and Pro adds the journal and the trial balance. Their month end gets shorter.'],
+      ['Will my staff see my profit?', 'No. Sales agents never see cost, profit or supplier balances. The server never sends it to them.'],
+      ['Is it really in Kurdish and Arabic?', 'Every screen, invoice and statement, in Sorani Kurdish, Iraqi Arabic or English, with the digits 0–9.'],
+      ['What if I want to leave?', 'Export everything to Excel from Settings, any time. Your data is yours.'],
+      ['How do I pay?', 'Monthly or yearly, by FIB, FastPay, ZainCash, bank transfer or cash. A year costs ten months.'],
+    ],
+    tagline: 'Every ticket, every dinar, in balance.',
     demoH: 'See your agency’s profit today.',
     demoP: 'A free 20-minute demo at your agency or on a video call. Message us and we will set it up.',
     whatsapp: 'Message us on WhatsApp',
+    whatsappShort: 'WhatsApp',
     whatsappText: 'Hello, I would like a demo of Folio.',
     footerLine: 'Folio · Accounting for travel agencies',
     footerOther: 'ژمێریاری بۆ نووسینگەکانی گەشت و گوزار',
@@ -114,35 +165,64 @@ const TEXT = {
     title: 'فۆلیۆ · ژمێریاری بۆ نووسینگەکانی گەشت و گوزار',
     description: `دەفتەری حساباتی تایبەت بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق: حجز، قازانج، کێ قەرزارتە و تۆ قەرزاری کێیت، بە دۆلار و دینار، بە کوردی، عەرەبی یان ئینگلیزی. ${TRIAL_DAYS} ڕۆژ بەخۆڕایی.`,
     homeLabel: 'سەرەتای فۆلیۆ',
+    navLabel: 'بەشەکان',
     navFeatures: 'تایبەتمەندییەکان',
     navHow: 'چۆن کار دەکات',
     navPricing: 'نرخەکان',
+    navFaq: 'پرسیارەکان',
     signIn: ckb('Sign in'),
     startShort: 'تاقیکردنەوەی بەخۆڕایی',
-    h1: 'هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.',
-    tagline: 'فۆلیۆ دەفتەری حساباتی تایبەتە بە نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق. هەر حجزێک یەک جار تۆمار بکە و قازانجەکەت ببینە، کێ قەرزارتە و تۆ چەندت قەرزی دابینکەرانە، بە دۆلار و دینار، بە کوردی، عەرەبی یان ئینگلیزی.',
+    eyebrow: 'ژمێریاری بۆ نووسینگەکانی گەشت و گوزار لە کوردستان و عێراق',
+    h1: 'پێش ئەوەی کڕیار بڕوات، قازانجەکە بزانە.',
+    lead: 'هەر حجزێک یەک جار تۆمار بکە. فۆلیۆ قازانجەکەی، کێ قەرزارتە و تۆ چەند قەرزاری هەر دابینکەرێکیت نیشان دەدات، بە دۆلار و دینار بە جیا، بە کوردی، عەرەبی یان ئینگلیزی.',
     start: 'بەخۆڕایی تاقیی بکەرەوە',
     demo: 'داوای نمایشێکی بەخۆڕایی بکە',
-    trialNote: ckb('{n} days free. No card, nothing to install.').replace('{n}', String(TRIAL_DAYS)),
-    cardTitle: 'ئەمڕۆ',
-    cardSub: 'دوو حجز، هەردووکیان پارەیان دراوە',
+    trust: [`${TRIAL_DAYS} ڕۆژ بەخۆڕایی، بێ کارتی بانکی`, 'کارمەندی بێسنوور', 'لە نووسینگەکەت بۆت ڕێکدەخەین'],
+    phoneAlt: 'فۆلیۆ لەسەر ئایفۆن: فرۆش و قازانجی ئەم مانگە، قەرزی کڕیاران و پارەی بەردەستت',
+    oneTicket: 'قازانجی یەک بلیت',
+    price: ckb('Price'),
+    cost: ckb('Cost'),
+    servicesH: 'یەک دەفتەر بۆ هەموو ئەو شتانەی دەیفرۆشیت',
+    services: [ckb('Flight tickets'), ckb('Ticket changes'), ckb('Visa'), ckb('Hotel'), ckb('Umrah & Hajj'), ckb('Package'), ckb('Transport'), ckb('Insurance')],
+    whyH: '«دوێنێ چەندت قازانج کرد؟»',
+    whyP: 'زۆربەی نووسینگەکانی ئێرە وەڵامەکەیان لە دەفتەرێک یان Excel دایە و چەند هەفتەیەک دواتر دەیزانن. فۆلیۆ پێش داخستنی نووسینگە وەڵامت دەداتەوە.',
+    beforeT: 'بە دەفتەر یان Excel',
+    before: ['قازانج کۆتایی مانگ دەزانرێت، ئەگەر بزانرێت', 'دۆلار و دینار بە دەست پێکەوە کۆ دەکرێنەوە', 'قەرزی کڕیاران لە دەفتەرێک، هی دابینکەران لە دەفتەرێکی تر', 'پسووڵە بە دەست یان لە Word دەنووسرێت', 'یان هەموو کەس هەموو شت دەبینێت، یان کەس هیچ نابینێت'],
+    afterT: 'بە فۆلیۆ',
+    after: ['قازانجی هەر حجزێک، هەر کە پاشەکەوتی دەکەیت', 'دۆلار هەر دۆلارە، دینار هەر دینارە، بەو نرخەی ڕێکەوتوون', 'باڵانسی هەموو کڕیار و دابینکەرێک لە یەک لیستدا', 'پسووڵەی A4 بە لۆگۆی خۆت، بە سێ زمان', 'هەرکەس تەنها ئەوە دەبینێت کە ڕۆڵەکەی ڕێگەی پێدەدات'],
+    featuresH: 'دروستکراوە بۆ پێشخان، نەک بۆ ژمێریار',
+    rows: [
+      ['قازانج لە پێشخانەوە', 'قازانجی هەر حجزێک لە کاتی نووسیندا دەردەکەوێت.', 'هەر حجزێک ئەوەی کڕیار دەیدات و ئەوەی بۆت تێدەچێت لەخۆ دەگرێت. فۆلیۆ بۆ هەر ڕۆژ، هەر مانگ و هەر خزمەتگوزارییەک کۆی دەکاتەوە، بۆ ئەوەی بزانیت کام بلیت، ڤیزا و پاکێج بەڕاستی قازانج دەکەن.'],
+      ['دۆلار و دینار', 'دۆلار هەر دۆلارە، دینار هەر دینارە.', 'باڵانسی هەر دراوێک جیایە، بەو نرخەی بەڕاستی ڕێکەوتوون. کڕیار دەتوانێت پارەی بلیتێکی دۆلاری بە دینار بدات و تا دینارێک ورد حساب دەکرێت. فۆلیۆ هەرگیز دۆلار و دینار پێکەوە کۆ ناکاتەوە.'],
+      ['کێ قەرزارتە', 'هەموو قەرزێک، تەمەنەکەی، و بیرخستنەوە بە یەک دەست لێدان.', 'ببینە هەر کڕیارێک چەندی قەرزە و بۆ چەند ماوەیە: 0–30، 31–60، 61–90 و زیاتر لە 90 ڕۆژ. ڕاستەوخۆ لە لیستەکەوە بیرخستنەوەیەکی ڕێزدارانە یان کەشف حسابێک بە زمانی خۆی بە واتسئاپ بنێرە.'],
+      ['ناوی خۆت لەسەر کاغەزەکە', 'پسووڵە و ڤاوچەر کە کڕیارەکانت متمانەی پێدەکەن.', 'پسووڵە، وەسڵ، کەشف حساب، خشتەی گەشت و ڤاوچەری هۆتێلی A4 بە لۆگۆ و ڕەنگی نووسینگەکەت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
+    ],
+    customerPaid: ckb('Customer paid'),
+    customer: 'شیلان کەریم',
+    bookingLine: ckb('Ticket'),
+    paidInDinars: 'بە دینار دراوە',
+    dollarRate: ckb('Dollar rate'),
+    leftToPay: ckb('Left to pay'),
     paid: ckb('Paid'),
-    colBooking: ckb('Booking'),
-    colPrice: ckb('Price'),
-    colCost: ckb('Cost'),
-    colProfit: ckb('Profit'),
-    rowTicket: 'بلیت',
-    rowVisa: 'ڤیزا · تورکیا',
-    cardFoot: 'قازانجەکە یەکسەر دەزانیت',
-    featuresH: 'دروستکراوە بۆ ئەو شێوەیەی نووسینگەکانی ئێرە بەڕاستی کار دەکەن',
-    featuresP: 'ژمێریارییەکی گشتی نییە کە بەشێکی گەشتی پێوە زیاد کرابێت. هەموو شتێک لە فۆلیۆدا لە بلیتێک، ڤیزایەک، شەوێکی هۆتێل یان پاکێجێکی عومرەوە دەست پێدەکات، و پێویست بە زانیاری ژمێریاری ناکات.',
-    features: [
-      ['قازانج هەر لەو کاتەی دەیفرۆشیت', 'هەر حجزێک ئەوەی کڕیار دەیدات و ئەوەی بۆ تۆ تێدەچێت لەخۆ دەگرێت، بۆیە قازانجەکەی پێش ئەوەی کڕیار بڕوات ئامادەیە.'],
-      ['دۆلار و دینار لە تەنیشت یەک', 'باڵانسی دۆلار و دینار جیا دەمێننەوە، بەو نرخی ئاڵوگۆڕەی بەڕاستی بەکاری دەهێنیت. کڕیار دەتوانێت بە دینار پارەی حجزێک بدات کە نرخەکەی بە دۆلارە، و هەردووکیان ورد دەمێننەوە.'],
-      ['قەرزی هەموو دابینکەرێکت', 'هەر کۆمپانیایەکی فڕۆکە، هۆتێل و ڤیزا باڵانس و کەشف حسابی خۆی هەیە. لە هەر قاسە، حسابی بانکی یان جزدانێکەوە پارەیان بدە و باڵانسەکە لەگەڵیدا دەگۆڕێت.'],
-      ['کێ قەرزارتە، بە یەک سەیرکردن', 'باڵانسی هەموو کڕیارێک لە یەک لیستدا، و کەشف حسابێک ئامادە بۆ چاپکردن یان پاشەکەوتکردن وەک PDF بۆ ناردن بە واتسئاپ.'],
-      ['پسووڵەی ڕێک بۆ چاپ', 'پسووڵە، وەسڵ و کەشف حسابی A4 بە لۆگۆ، ناو و زانیارییەکانی نووسینگەکەت، بە کوردی، عەرەبی یان ئینگلیزی. تێچوو و قازانج هەرگیز لەسەریان دەرناکەون.'],
-      ['هەموو گۆڕانکارییەک تۆمار دەکرێت', 'چوونەژوورەوەی جیا بۆ خاوەن، ژمێریار و فرۆشیاران، هەریەکەیان تەنها ئەوە دەبینێت کە ڕۆڵەکەی ڕێگەی پێدەدات، لەگەڵ تۆمارێک لەوەی کێ چی کرد.'],
+    owe: ckb('Customers owe you'),
+    ages: [ckb('0–30 days'), ckb('31–60 days'), ckb('61–90 days'), ckb('Over 90 days')],
+    reminder: ckb('WhatsApp reminder'),
+    reminderText: 'سڵاو کاک کاروان، بیرخستنەوەیەکی دۆستانە لە Demo Travel: هێشتا {amount} لەسەر حجزی B-1042 ماوە. سوپاس.',
+    invoice: ckb('Invoice'),
+    billTo: 'کاروان عەزیز',
+    paidSoFar: ckb('Paid so far'),
+    madeWith: 'بە folioiraq.com دروستکراوە',
+    tradeH: 'دروستکراوە بۆ کاری گەشت و گوزار',
+    tradeP: 'کارە ڕۆژانەکانی نووسینگەیەکی عێراقی، هەر لە ئێستاوە لە دەفتەرەکەدان.',
+    tiles: [
+      [ckb('Paste a PNR'), 'حجزێک لە Amadeus، Galileo یان Sabre کۆپی بکە و دایبنێ. گەشتیاران، فڕینەکان، بەروارەکان، بلیتەکان و پاسپۆرتەکان خۆیان پڕ دەبنەوە.'],
+      ['خشتەی گەشت و ڤاوچەری هۆتێل', 'خشتەی گەشت بۆ فڕین و ڤاوچەری هۆتێل بۆ گەشتیارەکانت، بێ نرخ، ئامادەی چاپ یان ناردن.'],
+      ['قۆناغەکانی ڤیزا', 'هەر ڤیزایەک لە وەرگیراوەوە بۆ پێشکەشکراو، پەسەندکراو و ڕادەستکراو دەڕوات، بۆیە هەمیشە دەزانیت پاسپۆرتی کێ لە کوێیە.'],
+      ['ئاگاداری پاسپۆرت', 'فۆلیۆ ئاگادارت دەکاتەوە کاتێک پاسپۆرتێک پێش گەشتەکە یان لە ماوەی شەش مانگدا بەسەر دەچێت، پێش ئەوەی کڕیار بگاتە فڕۆکەخانە.'],
+      ['قاسە، بانک و جزدان', 'هەر قاسە، حسابی بانکی و جزدانێکی FIB، FastPay یان ZainCash، هەریەکە بە دراوی خۆی. ڕۆژەکە بەو پارەیە دابخە کە بەڕاستی لە قاسەکەدایە.'],
+      ['قەرزی دابینکەران', 'ئەوەی قەرزاری هەر بریکارێکی بلیت، هۆتێل و نووسینگەیەکی ڤیزایت، لەگەڵ کەشف حسابێک بۆ هەریەکەیان.'],
+      ['هەرکەس تەنها ئەوە دەبینێت کە پێویستە', 'چوونەژوورەوەی جیا بۆ خاوەن، ژمێریار و فرۆشیاران. فرۆشیاران هەرگیز تێچوو و قازانج نابینن، و هەموو گۆڕانکارییەک تۆمار دەکرێت.'],
+      ['ئایفۆن و هەر کۆمپیوتەرێک', 'هەمان دەفتەر لە ئەپی ئایفۆن و لە وێبگەڕدا. هەر کاتێک بتەوێت هەموو شتێک بۆ Excel دەربهێنە: داتاکانت هی خۆتن.'],
     ],
     howH: 'سێ هەنگاو لە ڕۆژێکدا',
     steps: [
@@ -158,9 +238,22 @@ const TEXT = {
     perYear: ['یان', 'لە ساڵێکدا: دوو مانگ خۆڕایی'],
     feature: ckb,
     pricingNote: 'نرخەکان بۆ هەر نووسینگەیەکن، لەگەڵ کارمەندی بێسنوور.',
+    paysH: 'یەک بلیت پارەی مانگەکە دەداتەوە.',
+    paysP: 'پلانی {plan} مانگانە {price}ـە بۆ هەموو نووسینگەکە. قازانجی یەک بلیت، وەک {profit} لەسەر {route}، دوو جار پارەکەی دەداتەوە.',
+    faqH: 'ئەو پرسیارانەی نووسینگەکان دەیکەن',
+    faq: [
+      ['دەفتەرەکەم باش کار دەکات. بۆچی بیگۆڕم؟', 'دەفتەرەکەت تا ئێرە هێنایت. بەڵام دەتوانێت ئێستا قازانجی ئەم مانگەت پێ بڵێت؟ لە ماوەی تاقیکردنەوەی بەخۆڕاییدا حجزەکانی دوێنێ لە فۆلیۆدا تۆمار بکە و ببینە.'],
+      ['ژمێریارم هەیە.', 'بیهێڵەرەوە. فۆلیۆ تۆماری ڕێک و پێکی لە پێشخانەوە دەداتێ، و پلانی پرۆ دەفتەری ڕۆژانە و میزانی پێداچوونەوەشی تێدایە. کۆتایی مانگەکەی کورتتر دەبێت.'],
+      ['کارمەندەکانم قازانجەکەم دەبینن؟', 'نەخێر. فرۆشیاران هەرگیز تێچوو، قازانج یان باڵانسی دابینکەران نابینن. سێرڤەرەکە هەرگیز بۆیان نانێرێت.'],
+      ['بەڕاستی بە کوردی و عەرەبییە؟', 'هەموو شاشەیەک، پسووڵەیەک و کەشف حسابێک، بە کوردیی سۆرانی، عەرەبیی عێراقی یان ئینگلیزی، بە ژمارەکانی 0–9.'],
+      ['ئەگەر بمەوێت واز بهێنم؟', 'هەر کاتێک لە ڕێکخستنەکانەوە هەموو شتێک بۆ Excel دەربهێنە. داتاکانت هی خۆتن.'],
+      ['چۆن پارە بدەم؟', 'مانگانە یان ساڵانە بە FIB، FastPay، ZainCash، گواستنەوەی بانکی یان کاش. ساڵێک نرخی دە مانگ دەکات.'],
+    ],
+    tagline: 'هەموو بلیتێک، هەموو دینارێک، لە جێی خۆیدا.',
     demoH: 'هەر ئەمڕۆ قازانجی نووسینگەکەت ببینە.',
     demoP: 'نمایشێکی بەخۆڕایی 20 خولەکی لە نووسینگەکەت یان بە پەیوەندی ڤیدیۆیی. نامەمان بۆ بنێرە و ڕێکی دەخەین.',
     whatsapp: 'لە واتسئاپ نامەمان بۆ بنێرە',
+    whatsappShort: ckb('WhatsApp'),
     whatsappText: 'سڵاو، حەز دەکەم نمایشێکی فۆلیۆ ببینم.',
     footerLine: 'فۆلیۆ · ژمێریاری بۆ نووسینگەکانی گەشت و گوزار',
     footerOther: 'Accounting for travel agencies',
@@ -174,35 +267,64 @@ const TEXT = {
     title: 'فوليو · حسابات مكاتب السفر والسياحة',
     description: `دفتر الحسابات المصمَّم لمكاتب السفر والسياحة في العراق: الحجوزات والأرباح، وما لك على الزبائن وما عليك للمجهّزين، بالدولار والدينار، بالعربية أو الكوردية أو الإنجليزية. ${TRIAL_DAYS} يوماً مجاناً.`,
     homeLabel: 'الصفحة الرئيسية لفوليو',
+    navLabel: 'الأقسام',
     navFeatures: 'المزايا',
     navHow: 'طريقة العمل',
     navPricing: 'الأسعار',
+    navFaq: 'الأسئلة',
     signIn: ar('Sign in'),
     startShort: 'جرّبه مجاناً',
-    h1: 'كل تذكرة، كل دينار، في مكانه.',
-    tagline: 'فوليو دفتر حسابات مصمَّم لمكاتب السفر والسياحة في العراق. سجّل الحجز مرة واحدة واعرف ربحك، وما لك على الزبائن، وما عليك للمجهّزين، بالدولار والدينار، بالعربية أو الكوردية أو الإنجليزية.',
+    eyebrow: 'حسابات مكاتب السفر والسياحة في العراق',
+    h1: 'اعرف الربح قبل أن يغادر الزبون.',
+    lead: 'سجّل كل حجز مرة واحدة. يُظهر لك فوليو ربحه، ومن عليه لك، وما عليك لكل مجهّز، بالدولار والدينار كلٌّ على حدة، بالعربية أو الكوردية أو الإنجليزية.',
     start: ar('Start your free trial'),
     demo: 'اطلب عرضاً مجانياً',
-    trialNote: ar('{n} days free. No card, nothing to install.').replace('{n}', String(TRIAL_DAYS)),
-    cardTitle: 'اليوم',
-    cardSub: 'حجزان، وكلاهما مدفوع',
+    trust: [`${TRIAL_DAYS} يوماً مجاناً، بلا بطاقة`, 'موظفون بلا حدود', 'نجهّزه لك في مكتبك'],
+    phoneAlt: 'فوليو على الآيفون: مبيعات هذا الشهر وربحه، وديون الزبائن، والنقد الموجود لديك',
+    oneTicket: 'ربح تذكرة واحدة',
+    price: ar('Price'),
+    cost: ar('Cost'),
+    servicesH: 'دفتر واحد لكل ما تبيعه',
+    services: [ar('Flight tickets'), ar('Ticket changes'), 'الفيز', 'الفنادق', ar('Umrah & Hajj'), 'البكجات', ar('Transport'), 'التأمين'],
+    whyH: '«كم ربحت أمس؟»',
+    whyP: 'أغلب المكاتب هنا تحتفظ بالجواب في دفتر أو ملف Excel وتعرفه بعد أسابيع. فوليو يجيبك قبل أن تغلق المكتب.',
+    beforeT: 'بالدفتر أو Excel',
+    before: ['الربح يُعرف آخر الشهر، إن عُرف', 'الدولار والدينار يُجمعان باليد', 'ديون الزبائن في دفتر، والمجهّزون في دفتر آخر', 'الفواتير تُكتب باليد أو في Word', 'إما أن يرى الجميع كل شيء، أو لا يرى أحد شيئاً'],
+    afterT: 'مع فوليو',
+    after: ['ربح كل حجز لحظة حفظه', 'الدولار يبقى دولاراً والدينار ديناراً، بالسعر المتفق عليه', 'رصيد كل زبون ومجهّز في قائمة واحدة', 'فواتير A4 بشعارك، بثلاث لغات', 'كل شخص يرى ما يسمح به دوره فقط'],
+    featuresH: 'مصمَّم للكاونتر، لا للمحاسب',
+    rows: [
+      ['الربح عند الكاونتر', 'ربح كل حجز يظهر وأنت تكتب.', 'كل حجز يتضمّن ما يدفعه الزبون وكلفته عليك. ويجمعه فوليو لكل يوم وكل شهر وكل خدمة، فتعرف أي التذاكر والفيز والبكجات تربح فعلاً.'],
+      ['الدولار والدينار', 'الدولار يبقى دولاراً. والدينار ديناراً.', 'رصيد منفصل لكل عملة، بالسعر الذي اتفقتم عليه فعلاً. يستطيع الزبون أن يدفع ثمن تذكرة مسعّرة بالدولار بالدينار، فيُسدَّد الحساب بدقة حتى آخر دينار. ولا يجمع فوليو العملتين أبداً.'],
+      ['من عليه لك', 'كل دين، وعمره، وتذكير بلمسة واحدة.', 'اعرف كم على كل زبون ومنذ متى: 0–30 و31–60 و61–90 وأكثر من 90 يوماً. أرسل تذكيراً لطيفاً أو كشف حساب بلغته عبر الواتساب، مباشرة من القائمة.'],
+      ['اسمك على الورق', 'فواتير وفاوتشرات يثق بها زبائنك.', 'فواتير ووصولات وكشوف حساب وخطوط سير وفاوتشرات فنادق بحجم A4 بشعار مكتبك ولونه، بالعربية أو الكوردية أو الإنجليزية. الكلفة والربح لا يظهران عليها أبداً.'],
+    ],
+    customerPaid: ar('Customer paid'),
+    customer: 'شيلان كريم',
+    bookingLine: ar('Ticket'),
+    paidInDinars: 'دُفع بالدينار',
+    dollarRate: ar('Dollar rate'),
+    leftToPay: ar('Left to pay'),
     paid: ar('Paid'),
-    colBooking: ar('Booking'),
-    colPrice: ar('Price'),
-    colCost: ar('Cost'),
-    colProfit: ar('Profit'),
-    rowTicket: 'تذكرة',
-    rowVisa: 'فيزا · تركيا',
-    cardFoot: 'الربح يظهر فوراً',
-    featuresH: 'مصمَّم على طريقة عمل المكاتب هنا',
-    featuresP: 'ليس برنامج محاسبة عاماً أُضيف إليه قسم للسفر. كل شيء في فوليو يبدأ من تذكرة أو فيزا أو ليلة فندق أو بكج عمرة، ولا يحتاج إلى خبرة محاسبية.',
-    features: [
-      ['الربح لحظة البيع', 'كل حجز يتضمّن ما يدفعه الزبون وكلفته عليك، فيظهر ربحه قبل أن يغادر الزبون المكتب.'],
-      ['الدولار والدينار جنباً إلى جنب', 'تبقى أرصدة الدولار والدينار منفصلة، بسعر الصرف الذي تتعامل به فعلاً. ويستطيع الزبون أن يدفع بالدينار عن حجز سعره بالدولار، ويبقى الحسابان دقيقين.'],
-      ['ما عليك لكل مجهّز', 'لكل شركة طيران وفندق ومكتب فيز رصيد وكشف حساب خاص به. ادفع له من أي قاصة أو حساب مصرفي أو محفظة، فيتحدّث الرصيد تلقائياً.'],
-      ['ما لك على الزبائن بنظرة واحدة', 'رصيد كل زبون في قائمة واحدة، وكشف حساب جاهز للطباعة أو للحفظ كملف PDF وإرساله عبر الواتساب.'],
-      ['فواتير تُطبع كما يجب', 'فواتير ووصولات وكشوف حساب بحجم A4 بشعار مكتبك واسمه وبياناته، بالعربية أو الكوردية أو الإنجليزية. الكلفة والربح لا يظهران عليها أبداً.'],
-      ['كل تعديل مسجَّل', 'دخول منفصل للمالك والمحاسبين وموظفي المبيعات، يرى كلٌّ منهم ما يسمح به دوره فقط، مع سجل يبيّن مَن فعل ماذا.'],
+    owe: ar('Customers owe you'),
+    ages: [ar('0–30 days'), ar('31–60 days'), ar('61–90 days'), ar('Over 90 days')],
+    reminder: ar('WhatsApp reminder'),
+    reminderText: 'مرحباً كاروان، تذكير ودّي من Demo Travel: ما زال مبلغ {amount} مستحقاً على الحجز B-1042. شكراً لكم.',
+    invoice: ar('Invoice'),
+    billTo: 'كاروان عزيز',
+    paidSoFar: ar('Paid so far'),
+    madeWith: 'صُنع بواسطة folioiraq.com',
+    tradeH: 'مصمَّم لعمل السفر والسياحة',
+    tradeP: 'أعمال المكتب العراقي اليومية، موجودة في الدفتر من الآن.',
+    tiles: [
+      [ar('Paste a PNR'), 'انسخ الحجز من Amadeus أو Galileo أو Sabre والصقه. تُملأ أسماء المسافرين والرحلات والتواريخ والتذاكر والجوازات تلقائياً.'],
+      ['خط سير الرحلة وفاوتشر الفندق', 'خط سير للرحلات وفاوتشر للفندق لمسافريك، بلا أسعار، جاهز للطباعة أو الإرسال.'],
+      ['مراحل الفيزا', 'تنتقل كل فيزا من الاستلام إلى التقديم فالموافقة فالتسليم، فتعرف دائماً أين جواز كل زبون.'],
+      ['تنبيهات الجواز', 'ينبّهك فوليو إذا كان الجواز ينتهي قبل السفر أو خلال ستة أشهر منه، قبل أن يصل الزبون إلى المطار.'],
+      ['القاصة والمصرف والمحافظ', 'كل قاصة وحساب مصرفي ومحفظة FIB أو FastPay أو ZainCash، كلٌّ بعملته. أغلق اليوم بالمبلغ الموجود فعلاً في القاصة.'],
+      ['ما عليك للمجهّزين', 'ما عليك لكل وكيل تذاكر وفندق ومكتب فيز، مع كشف حساب لكل منهم.'],
+      ['كلٌّ يرى ما يخصّه فقط', 'دخول منفصل للمالك والمحاسبين وموظفي المبيعات. موظفو المبيعات لا يرون الكلفة ولا الربح، وكل تعديل مسجَّل.'],
+      ['الآيفون وأي حاسوب', 'الدفاتر نفسها في تطبيق الآيفون وفي المتصفح. صدّر كل شيء إلى Excel متى شئت: بياناتك ملكك.'],
     ],
     howH: 'ثلاث خطوات في اليوم',
     steps: [
@@ -218,9 +340,22 @@ const TEXT = {
     perYear: ['أو', 'سنوياً: شهران مجاناً'],
     feature: ar,
     pricingNote: 'الأسعار لكل مكتب، مع عدد غير محدود من الموظفين.',
+    paysH: 'تذكرة واحدة تغطي الشهر.',
+    paysP: 'الباقة {plan} بسعر {price} شهرياً للمكتب كله. ربح تذكرة واحدة، مثل {profit} على {route}، يغطيها مرتين.',
+    faqH: 'أسئلة تطرحها المكاتب',
+    faq: [
+      ['دفتري يكفيني. لماذا أغيّره؟', 'أوصلك دفترك إلى هنا. لكن هل يخبرك الآن بربح هذا الشهر؟ سجّل حجوزات أمس في فوليو خلال التجربة المجانية وانظر بنفسك.'],
+      ['عندي محاسب.', 'احتفظ به. فوليو يعطيه قيوداً مرتّبة من الكاونتر، والباقة الاحترافية تضيف دفتر اليومية وميزان المراجعة. فيصبح إغلاق الشهر أقصر.'],
+      ['هل سيرى موظفيّ أرباحي؟', 'لا. موظفو المبيعات لا يرون الكلفة ولا الربح ولا أرصدة المجهّزين، فالخادم لا يرسلها إليهم أصلاً.'],
+      ['هل هو بالعربية والكوردية فعلاً؟', 'كل شاشة وفاتورة وكشف حساب، بالعربية العراقية أو الكوردية السورانية أو الإنجليزية، بالأرقام 0–9.'],
+      ['وإذا أردت التوقف؟', 'صدّر كل شيء إلى Excel من الإعدادات متى شئت. بياناتك ملكك.'],
+      ['كيف أدفع؟', 'شهرياً أو سنوياً عبر FIB أو FastPay أو ZainCash أو بتحويل مصرفي أو نقداً. السنة بسعر عشرة أشهر.'],
+    ],
+    tagline: 'كل تذكرة، كل دينار، في مكانه.',
     demoH: 'اعرف ربح مكتبك اليوم.',
     demoP: 'عرض مجاني لمدة 20 دقيقة في مكتبك أو عبر مكالمة فيديو. راسلنا ونرتّب لك الموعد.',
     whatsapp: 'راسلنا على الواتساب',
+    whatsappShort: ar('WhatsApp'),
     whatsappText: 'مرحباً، أودّ مشاهدة عرض لفوليو.',
     footerLine: 'فوليو · حسابات مكاتب السفر والسياحة',
     footerOther: 'Accounting for travel agencies',
@@ -244,13 +379,33 @@ function logo(file: string, cls: string): string {
     .replace('<svg ', `<svg class="${cls}" aria-hidden="true" focusable="false" `);
 }
 
+/** A service or money icon from the brand kit (24-px grid, 1.75-px stroke, currentColor). */
+function icon(name: Icon): string {
+  return readFileSync(join(root, 'brand-kit/icons', `icon-${name}.svg`), 'utf8')
+    .trim()
+    .replace(/<title>[^<]*<\/title>/, '')
+    .replace(/ role="img"/, '')
+    .replace(/ width="24" height="24"/, '')
+    .replace('<svg ', '<svg class="ico" aria-hidden="true" focusable="false" ');
+}
+
 const CHECK = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const DASH = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 /** The tagline, broken only between its phrases (after each comma), never inside one. */
 const phrases = (s: string) => s.split(/(?<=[,،]) /).map((part) => `<span class="nb">${esc(part)}</span>`).join(' ');
 
-/** Text that must read left to right inside Kurdish: amounts, codes, numbers. */
+/** Text that must read left to right inside Kurdish and Arabic: amounts, codes, numbers. */
 const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
+
+/** Escape a sentence, then put isolated left-to-right values in its {slots}. */
+const fill = (s: string, values: Record<string, string>) => esc(s).replace(/\{(\w+)\}/g, (_, k: string) => ltr(values[k]));
+
+/** A folio number, F·01: always Latin, always left to right. */
+const folioNo = (n: number) => `<span class="fno" dir="ltr">F·${String(n).padStart(2, '0')}</span>`;
+
+const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const iqd = (n: number) => `${n.toLocaleString('en-US')} IQD`;
 
 function head(lang: Lang, L: typeof TEXT.en, path: string): string {
   const url = SITE + path;
@@ -280,21 +435,65 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <link rel="stylesheet" href="/site.css">`;
 }
 
+/** The pictures beside the four feature rows, drawn from the demo agency's figures. */
+function rowPictures(L: typeof TEXT.en): string[] {
+  const profit = `<figure class="vis figure-card" aria-hidden="true">
+<p class="label">${esc(L.oneTicket)}</p>
+<p class="big" dir="ltr">+$44<small>.00</small></p>
+<div class="figure-foot"><span class="route" dir="ltr">EBL → IST</span><span>${esc(L.price)} <b>${ltr(usd(412))}</b> · ${esc(L.cost)} <b>${ltr(usd(368))}</b></span></div>
+</figure>`;
+
+  const dinars = `<figure class="vis paper" aria-hidden="true">
+<div class="paper-head"><div><strong>${esc(L.customerPaid)}</strong><span>${esc(L.customer)}</span></div><span class="chip paid">${esc(L.paid)}</span></div>
+<dl class="lines">
+<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(150))}</dd></div>
+<div><dt>${esc(L.paidInDinars)}</dt><dd>${ltr(iqd(219000))}</dd></div>
+<div><dt>${esc(L.dollarRate)}</dt><dd>${ltr('1,460')}</dd></div>
+<div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(0))}</dd></div>
+</dl>
+</figure>`;
+
+  // What the demo agency's customers owe, by age; the four add up to the phone's $14,953.45.
+  const ages = [6120, 4380, 2700, 1753.45];
+  const most = Math.max(...ages);
+  const owes = `<div class="vis stack" aria-hidden="true">
+<figure class="paper">
+<div class="paper-head"><div><strong>${esc(L.owe)}</strong></div><strong class="owed">${ltr(usd(14953.45))}</strong></div>
+<ul class="ages">${ages.map((n, i) => `<li><span>${esc(L.ages[i])}</span><span class="age-bar"><i class="a${i}" style="width:${Math.round((n / most) * 100)}%"></i></span><b>${ltr(usd(n))}</b></li>`).join('')}</ul>
+</figure>
+<figure class="bubble"><span class="bubble-label">${icon('reminder')}${esc(L.reminder)}</span><p>${fill(L.reminderText, { amount: usd(412) })}</p></figure>
+</div>`;
+
+  const invoice = `<figure class="vis paper invoice" aria-hidden="true">
+<div class="fold small"></div>
+<div class="inv-top"><span class="agency">Demo Travel &amp; Tourism</span><span class="inv-no">${esc(L.invoice)} ${ltr('B-1042')}</span></div>
+<p class="bill">${esc(L.billTo)}</p>
+<dl class="lines">
+<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(412))}</dd></div>
+<div><dt>${esc(L.paidSoFar)}</dt><dd>${ltr(usd(262))}</dd></div>
+<div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(150))}</dd></div>
+</dl>
+<p class="credit">${esc(L.madeWith)}</p>
+</figure>`;
+
+  return [profit, dinars, owes, invoice];
+}
+
 function homePage(lang: Lang): string {
   const L = TEXT[lang];
-  const other: Lang = lang === 'en' ? 'ckb' : 'en';
+  // The tagline in the other languages, in the footer (no Kurdish letters on the Arabic page).
+  const others = (['en', 'ckb', 'ar'] as Lang[]).filter((l) => l !== lang && !(lang === 'ar' && l === 'ckb'));
   const home = HOME[lang];
   const appQuery = lang === 'en' ? '' : `?lang=${lang}`;
   const signup = `${APP}/signup${appQuery}`;
   const signin = `${APP}/${appQuery}`;
   const wa = `https://wa.me/${WHATSAPP_DIGITS}?text=${encodeURIComponent(L.whatsappText)}`;
-  const brand = lang === 'ckb' ? logo('folio-sorani-first-positive.svg', 'logo sorani') : logo('folio-horizontal-positive.svg', 'logo');
+  const brand = { en: logo('folio-horizontal-positive.svg', 'logo'), ckb: logo('folio-sorani-first-positive.svg', 'logo sorani'), ar: logo('folio-arabic-first-positive.svg', 'logo sorani') }[lang];
   const names: Record<Lang, string> = { ckb: 'کوردی', ar: 'عربي', en: 'English' };
   const langLinks = (['ckb', 'ar', 'en'] as Lang[])
     .map((l) => (l === lang ? `<span aria-current="page">${names[l]}</span>` : `<a href="${HOME[l]}" lang="${l}" hreflang="${l}">${names[l]}</a>`))
     .join('');
-  const usd = (n: number) => `$${n.toFixed(2)}`;
-  const iqd = (n: number) => `${n.toLocaleString('en-US')} IQD`;
+  const pictures = rowPictures(L);
 
   const plans = PLANS.map((p) => {
     const featured = p === 'basic';
@@ -315,13 +514,15 @@ ${featured ? '<div class="fold small" aria-hidden="true"></div>\n' : ''}<h3>${es
 ${head(lang, L, home)}
 </head>
 <body>
-<header class="top wrap">
+<header class="bar">
+<div class="top wrap">
 <a class="home" href="${home}" aria-label="${esc(L.homeLabel)}">${brand}</a>
-<nav class="main" aria-label="${esc(L.navFeatures)}"><a href="#features">${esc(L.navFeatures)}</a><a href="#how">${esc(L.navHow)}</a><a href="#pricing">${esc(L.navPricing)}</a></nav>
+<nav class="main" aria-label="${esc(L.navLabel)}"><a href="#features">${esc(L.navFeatures)}</a><a href="#how">${esc(L.navHow)}</a><a href="#pricing">${esc(L.navPricing)}</a><a href="#faq">${esc(L.navFaq)}</a></nav>
 <div class="actions">
 <span class="langs">${langLinks}</span>
 <a class="signin" href="${signin}">${esc(L.signIn)}</a>
 <a class="btn solid" href="${signup}">${esc(L.startShort)}</a>
+</div>
 </div>
 </header>
 
@@ -330,34 +531,60 @@ ${head(lang, L, home)}
 <div class="panel">
 <div class="fold" aria-hidden="true"></div>
 <div class="pitch">
-<h1>${phrases(L.h1)}</h1>
-<p class="other" lang="${other}" dir="${other === 'en' ? 'ltr' : 'rtl'}">${phrases(TEXT[other].h1)}</p>
-<p class="lead">${esc(L.tagline)}</p>
+<p class="eyebrow">${esc(L.eyebrow)}</p>
+<h1>${esc(L.h1)}</h1>
+<p class="lead">${esc(L.lead)}</p>
 <div class="ctas">
 <a class="btn big light" href="${signup}">${esc(L.start)}</a>
 <a class="btn big ghost" href="#demo">${esc(L.demo)}</a>
 </div>
-<p class="note">${esc(L.trialNote)}</p>
+<ul class="trust">${L.trust.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join('')}</ul>
 </div>
-<figure class="card" aria-label="${esc(L.cardTitle)}">
-<div class="card-head"><div><strong>${esc(L.cardTitle)}</strong><span>${esc(L.cardSub)}</span></div><span class="badge">${esc(L.paid)}</span></div>
-<table>
-<thead><tr><th scope="col">${esc(L.colBooking)}</th><th scope="col">${esc(L.colPrice)}</th><th scope="col">${esc(L.colCost)}</th><th scope="col">${esc(L.colProfit)}</th></tr></thead>
-<tbody>
-<tr><th scope="row">${esc(L.rowTicket)} · ${ltr('EBL → IST')}</th><td>${ltr(usd(412))}</td><td>${ltr(usd(368))}</td><td class="profit">${ltr('+' + usd(44))}</td></tr>
-<tr><th scope="row">${esc(L.rowVisa)}</th><td>${ltr(iqd(150000))}</td><td>${ltr(iqd(125000))}</td><td class="profit">${ltr('+' + iqd(25000))}</td></tr>
-</tbody>
-</table>
-<div class="card-foot"><span>${esc(L.cardFoot)}</span><strong>${ltr(`+${usd(44)} · +${iqd(25000)}`)}</strong></div>
+<div class="show">
+<div class="phone"><img src="/img/phone-home-${lang}.webp" width="320" height="657" alt="${esc(L.phoneAlt)}" fetchpriority="high"></div>
+<figure class="float" aria-hidden="true">
+<p class="label">${esc(L.oneTicket)}</p>
+<p class="big" dir="ltr">+$44.00</p>
+<p class="small"><span class="route" dir="ltr">EBL → IST</span> · ${esc(L.price)} ${ltr(usd(412))} · ${esc(L.cost)} ${ltr(usd(368))}</p>
 </figure>
+</div>
 </div>
 </section>
 
-<section id="features" class="wrap section">
-<h2>${esc(L.featuresH)}</h2>
-<p class="sub">${esc(L.featuresP)}</p>
+<section class="services wrap" aria-labelledby="services-h">
+<h2 id="services-h">${esc(L.servicesH)}</h2>
+<ul>${L.services.map((s, i) => `<li>${icon(SERVICE_ICONS[i])}<span>${esc(s)}</span></li>`).join('')}</ul>
+</section>
+
+<section id="why" class="wrap section">
+${folioNo(1)}
+<h2>${esc(L.whyH)}</h2>
+<p class="sub">${esc(L.whyP)}</p>
+<div class="compare">
+<article class="side before"><h3>${esc(L.beforeT)}</h3><ul>${L.before.map((t) => `<li>${DASH}<span>${esc(t)}</span></li>`).join('')}</ul></article>
+<article class="side after"><h3>${esc(L.afterT)}</h3><ul>${L.after.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join('')}</ul></article>
+</div>
+</section>
+
+<section id="features" class="band">
+<div class="wrap section">
+<h2 class="center">${esc(L.featuresH)}</h2>
+${L.rows
+  .map(
+    ([kicker, h, p], i) => `<article class="row">
+<div class="row-copy">${folioNo(i + 2)}<p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${esc(p)}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
+${pictures[i]}
+</article>`,
+  )
+  .join('\n')}
+</div>
+</section>
+
+<section id="trade" class="wrap section">
+<h2>${esc(L.tradeH)}</h2>
+<p class="sub">${esc(L.tradeP)}</p>
 <div class="grid">
-${L.features.map(([h, p]) => `<article class="tile"><h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('\n')}
+${L.tiles.map(([h, p], i) => `<article class="tile">${icon(TILE_ICONS[i])}<h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('\n')}
 </div>
 </section>
 
@@ -377,17 +604,32 @@ ${L.steps.map(([h, p], i) => `<li><span class="num">${i + 1}</span><h3>${esc(h)}
 ${plans}
 </div>
 <p class="fine">${esc(L.pricingNote)}</p>
+<aside class="pays">
+<p class="pays-figure" dir="ltr">+$44.00</p>
+<div><h3>${esc(L.paysH)}</h3><p>${fill(L.paysP, { plan: L.plan.basic, price: `$${PRICES.basic}`, profit: '+' + usd(44), route: 'EBL → IST' })}</p></div>
+</aside>
+</section>
+
+<section id="faq" class="band">
+<div class="wrap section narrow">
+<h2>${esc(L.faqH)}</h2>
+<div class="faq">
+${L.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
+</div>
+</div>
 </section>
 
 <section id="demo" class="dark">
 <div class="wrap demo">
 <div>
+<p class="sign">${phrases(L.tagline)}</p>
 <h2>${esc(L.demoH)}</h2>
 <p>${esc(L.demoP)}</p>
 </div>
 <div class="ctas">
 <a class="btn big light" href="${esc(wa)}">${esc(L.whatsapp)}</a>
 <a class="btn big ghost" href="tel:+${WHATSAPP_DIGITS}">${ltr(WHATSAPP)}</a>
+<a class="btn big ghost" href="${signup}">${esc(L.start)}</a>
 </div>
 </div>
 </section>
@@ -396,10 +638,12 @@ ${plans}
 <footer class="foot wrap">
 ${logo('folio-horizontal-positive.svg', 'logo small')}
 <span>${esc(L.footerLine)}</span>
-<span lang="${other}">${esc(L.footerOther)}</span>
+${others.map((o) => `<span lang="${o}" dir="${o === 'en' ? 'ltr' : 'rtl'}">${esc(TEXT[o].tagline)}</span>`).join('\n')}
 <nav class="links" aria-label="Folio"><a href="${signin}">${esc(L.signIn)}</a><a href="${APP}/terms" hreflang="en">${esc(L.terms)}</a><a href="${APP}/privacy" hreflang="en">${esc(L.privacy)}</a><a href="mailto:${EMAIL}">${ltr(EMAIL)}</a></nav>
 <span class="copy">${ltr('© 2026')} ${{ en: 'Folio', ckb: 'فۆلیۆ', ar: 'فوليو' }[lang]}</span>
 </footer>
+
+<div class="stick" aria-hidden="true"><a class="btn solid" href="${signup}" tabindex="-1">${esc(L.startShort)}</a><a class="btn outline" href="${esc(wa)}" tabindex="-1">${esc(L.whatsappShort)}</a></div>
 </body>
 </html>
 `;
@@ -433,21 +677,29 @@ function notFoundPage(): string {
 const CSS = `/* Written by scripts/site.ts: edit that, then npm run site. */
 @font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:'Noto Kufi Arabic';src:url(/fonts/noto-kufi-arabic.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--bg:#F5F7F6;--ink:#0B2A27;--muted:#4E6461;--teal:#0C5E57;--teal-dark:#0A4A45;--mint:#DCEFE9;--line:#D5DEDB;--hair:#E6ECEA;--apricot:#F0956A;--deep:#0B2A27}
+:root{color-scheme:light;--bg:#F5F7F6;--ink:#0B2A27;--muted:#4E6461;--teal:#0C5E57;--teal-dark:#0A4A45;--mint:#DCEFE9;--line:#D5DEDB;--hair:#E6ECEA;--apricot:#F0956A;--apricot-700:#A6532C;--apricot-100:#FDECE3;--deep:#0B2A27;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums lining-nums}
 [lang=ckb],[lang=ar]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
+[lang=en]{font-family:Manrope,'Noto Kufi Arabic',sans-serif}
 [dir=rtl] body,body[dir=rtl]{line-height:1.8}
 a{color:var(--teal)}a:hover{color:var(--teal-dark)}
-a:focus-visible{outline:3px solid var(--apricot);outline-offset:2px;border-radius:6px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--apricot);outline-offset:2px;border-radius:6px}
 bdi{unicode-bidi:isolate}
+[dir=ltr]{unicode-bidi:isolate}
 .nb{white-space:nowrap}
 .wrap{max-width:1200px;margin:0 auto;padding-inline:24px}
 h1,h2,h3{margin:0}
 [dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0!important}
+.route{font-weight:700;letter-spacing:.06em;font-family:Manrope,sans-serif;white-space:nowrap}
+.fno{display:inline-block;font:700 13px/1 Manrope,sans-serif;letter-spacing:.06em;color:var(--teal);margin-bottom:12px}
 
-.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding-block:20px}
+/* Header: stays in reach while the page scrolls. */
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
+@supports (animation-timeline:scroll()){.bar{animation:barline linear both;animation-timeline:scroll();animation-range:0 80px}}
+@keyframes barline{to{border-bottom-color:var(--line)}}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding-block:14px}
 .home{display:block;line-height:0}
 .logo{height:34px;width:auto;display:block}
 .logo.sorani{height:40px}
@@ -461,99 +713,233 @@ nav.main a:hover{color:var(--teal)}
 .langs [aria-current]{color:var(--muted)}
 .signin{font-size:15px;font-weight:700;text-decoration:none}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:700;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:700;text-align:center;transition:background-color .16s var(--ease),transform .16s var(--ease)}
+.btn:active{transform:translateY(1px)}
 .btn.solid{background:var(--teal);color:#fff}.btn.solid:hover{background:var(--teal-dark);color:#fff}
 .btn.outline{border:1.5px solid var(--teal);color:var(--teal)}.btn.outline:hover{background:var(--mint)}
-.btn.big{min-height:50px;padding:0 26px;font-size:16px}
+.btn.big{min-height:52px;padding:0 28px;font-size:16px}
 .btn.light{background:#fff;color:var(--teal);font-weight:800}.btn.light:hover{background:var(--mint);color:var(--teal-dark)}
-.btn.ghost{border:1px solid var(--mint);color:#fff}.btn.ghost:hover{background:rgba(255,255,255,.1);color:#fff}
+.btn.ghost{border:1px solid var(--mint);color:#fff}.btn.ghost:hover{background:var(--teal-dark);color:#fff}
 
-.hero{padding-block:16px 72px}
-.panel{--f:72px;position:relative;background:var(--teal);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(32px,6vw,72px);display:flex;flex-wrap:wrap;gap:48px;align-items:center}
-.fold{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%)}
-.fold.small{--f:24px}
-.pitch{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:20px}
-.hero h1{font-size:clamp(40px,5vw,64px);line-height:1.04;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
-[dir=rtl] .hero h1{font-size:clamp(30px,3.6vw,46px);line-height:1.5;text-wrap:pretty}
-.other{margin:0;font-size:20px;line-height:1.7;color:var(--mint)}
-html[dir=ltr] .other{text-align:left}html[dir=rtl] .other{text-align:right}
-.lead{margin:0;font-size:19px;line-height:1.6;max-width:560px}
+/* Hero: a teal page of the account book, ruled, with the one fold. */
+.hero{padding-block:12px 40px}
+.panel{--f:72px;position:relative;background-color:var(--teal);background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--teal-dark) 39px 40px),linear-gradient(to right,transparent 0 47px,var(--teal-dark) 47px 48px,transparent 48px);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(36px,5.5vw,72px) clamp(24px,5.5vw,72px) 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:end;overflow:hidden}
+[dir=rtl] .panel{background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--teal-dark) 39px 40px),linear-gradient(to left,transparent 0 47px,var(--teal-dark) 47px 48px,transparent 48px)}
+.fold{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%);transform-origin:top;animation:fold .24s var(--ease) .2s both}
+@keyframes fold{from{transform:scaleY(0)}}
+.fold.small{--f:24px;animation:none}
+.pitch{display:flex;flex-direction:column;gap:20px;padding-bottom:clamp(36px,5.5vw,72px);align-self:center}
+.eyebrow{margin:0;display:inline-flex;align-self:flex-start;align-items:center;gap:8px;background:var(--teal-dark);color:var(--mint);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+.hero h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+[dir=rtl] .hero h1{font-size:clamp(32px,4vw,52px);line-height:1.45;text-wrap:balance}
+.lead{margin:0;font-size:19px;line-height:1.6;max-width:560px;color:#fff}
 .ctas{display:flex;flex-wrap:wrap;gap:12px}
-.note{margin:0;font-size:14px;color:var(--mint)}
+.trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;font-weight:600;color:var(--mint)}
+.trust li{display:flex;gap:6px;align-items:center}
+.trust .tick{width:18px;height:18px;margin:0;color:var(--apricot)}
+.show{position:relative;display:flex;justify-content:center;min-width:0}
+.phone{width:min(320px,100%);background:var(--deep);border-radius:46px 46px 0 0;padding:12px 12px 0;box-shadow:0 -8px 40px rgba(11,42,39,.35)}
+.phone img{display:block;width:100%;height:auto;border-radius:36px 36px 0 0;aspect-ratio:320/520;object-fit:cover;object-position:top}
+.float{position:absolute;inset-inline-start:max(0px,calc(50% - 300px));bottom:56px;margin:0;background:#fff;color:var(--ink);border-radius:14px;padding:16px 20px;box-shadow:0 16px 40px rgba(11,42,39,.28);min-width:230px;animation:rise .5s var(--ease) .35s both}
+.float .label{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
+.float .big{margin:2px 0 0;font-size:40px;line-height:1.1;font-weight:800;color:var(--teal);letter-spacing:-.02em;padding-bottom:6px;border-bottom:4px double var(--teal);text-align:left}
+.float .small{margin:8px 0 0;font-size:13px;color:var(--muted);white-space:nowrap}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
 
-.card{flex:1 1 360px;min-width:0;margin:0;background:#fff;color:var(--ink);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums;box-shadow:0 12px 32px rgba(11,42,39,.18)}
-.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.card-head div{display:flex;flex-direction:column}
-.card-head strong{font-size:18px;font-weight:800}
-.card-head div span{font-size:14px;color:var(--muted)}
-.badge{background:var(--mint);color:var(--teal);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
-.card table{width:100%;border-collapse:collapse;font-size:14px}
-.card th,.card td{padding:8px 0;border-bottom:1px solid var(--hair);text-align:end;font-weight:500}
-.card th:first-child{text-align:start;padding-inline-end:8px}
-.card td{padding-inline-start:8px;white-space:nowrap}
-.card thead th{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom-color:var(--line)}
-[dir=rtl] .card thead th{letter-spacing:0;font-size:13px}
-.card .profit{font-weight:800;color:var(--teal)}
-.card-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;padding-top:2px}
-.card-foot span{font-size:14px;color:var(--muted)}
-.card-foot strong{font-size:20px;font-weight:800;color:var(--teal)}
+/* What agencies sell. */
+.services{padding-block:8px 72px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
+.services h2{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.services ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.services li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:700}
+[dir=rtl] .services li{padding:7px 10px 7px 14px}
+.ico{width:24px;height:24px;flex:none;color:var(--teal)}
 
-.section{padding-block:0 80px}
-.section h2,.dark h2{font-size:clamp(28px,3vw,40px);line-height:1.15;font-weight:800;letter-spacing:-.02em;margin-bottom:8px;text-wrap:balance}
-[dir=rtl] .section h2,[dir=rtl] .dark h2{line-height:1.5}
-.sub{margin:0 0 32px;font-size:18px;line-height:1.6;color:var(--muted);max-width:660px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
-.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px}
-.tile h3{font-size:19px;line-height:1.35;font-weight:800}
-.tile p,.steps p{margin:0;font-size:16px;line-height:1.6;color:var(--muted)}
+.section{padding-block:0 96px}
+.section h2,.dark h2{font-size:clamp(30px,3.4vw,44px);line-height:1.12;font-weight:800;letter-spacing:-.025em;margin-bottom:10px;text-wrap:balance}
+[dir=rtl] .section h2,[dir=rtl] .dark h2{line-height:1.5;font-size:clamp(26px,2.9vw,38px)}
+.center{text-align:center}
+.sub{margin:0 0 36px;font-size:18px;line-height:1.6;color:var(--muted);max-width:680px}
 
+/* Daftar against Folio. */
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
+.side{border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.side h3{font-size:20px;font-weight:800}
+.side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.side li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.5}
+.before{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.before .tick{color:var(--muted)}
+.after{background:#fff;border:2px solid var(--teal)}
+.after h3{color:var(--teal)}
+.tick{flex:none;width:20px;height:20px;margin-top:2px;color:var(--teal)}
+
+/* Feature rows, each with its picture. */
 .band{background:#fff;border-block:1px solid var(--line)}
-.band .section{padding-block:72px}
+.band .section{padding-block:96px}
+#features h2{margin-bottom:56px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center}
+.row+.row{margin-top:88px}
+.row:nth-of-type(even) .row-copy{order:2}
+.row-copy{display:flex;flex-direction:column;align-items:flex-start}
+.kicker{margin:0 0 6px;font-size:14px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
+[dir=rtl] .kicker{text-transform:none;letter-spacing:0;font-size:15px}
+.row-copy h3{font-size:clamp(24px,2.4vw,32px);line-height:1.2;font-weight:800;letter-spacing:-.015em;margin-bottom:14px;text-wrap:balance}
+[dir=rtl] .row-copy h3{line-height:1.6}
+.row-copy>p:not(.kicker){margin:0 0 18px;font-size:17px;line-height:1.65;color:var(--muted);max-width:520px}
+.more{font-weight:800;text-decoration:none;font-size:15px}
+.more:hover{text-decoration:underline}
+.vis{margin:0}
+.paper{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px}
+.paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.paper-head div{display:flex;flex-direction:column}
+.paper-head strong{font-size:18px;font-weight:800}
+.paper-head span{font-size:14px;color:var(--muted)}
+.chip{border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip.paid{background:var(--mint);color:var(--teal)}
+.lines{margin:0;display:flex;flex-direction:column}
+.lines div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.lines dt{color:var(--muted)}
+.lines dd{margin:0;font-weight:700;white-space:nowrap}
+.lines .total{border-bottom:4px double var(--teal);font-size:17px}
+.lines .total dt{color:var(--ink);font-weight:800}
+.lines .total dd{color:var(--teal);font-weight:800}
+
+.figure-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:clamp(24px,3vw,40px)}
+.figure-card .label{margin:0;font-size:18px;font-weight:700;color:var(--muted)}
+.figure-card .big{margin:0;font-size:clamp(64px,8vw,112px);line-height:1.05;font-weight:800;color:var(--teal);letter-spacing:-.04em;padding-bottom:8px;border-bottom:5px double var(--teal);text-align:left}
+.figure-card .big small{font-size:.42em;letter-spacing:0}
+.figure-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:14px;font-size:15px;color:var(--muted)}
+.figure-foot .route{color:var(--ink)}
+.figure-foot b{color:var(--ink)}
+
+.stack{display:flex;flex-direction:column;gap:14px}
+.owed{color:var(--apricot-700);font-size:20px!important}
+.ages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ages li{display:grid;grid-template-columns:minmax(96px,auto) 1fr auto;align-items:center;gap:12px;font-size:14px}
+.ages li span:first-child{color:var(--muted);white-space:nowrap}
+.ages b{font-weight:700;min-width:84px;text-align:end}
+.age-bar{height:12px;background:var(--hair);border-radius:999px;overflow:hidden;display:flex}
+.age-bar i{display:block;height:100%;border-radius:999px}
+.age-bar .a0{background:#B7DDD3}.age-bar .a1{background:#4FA593}.age-bar .a2{background:#0C5E57}.age-bar .a3{background:#0B2A27}
+.bubble{margin:0;align-self:flex-end;max-width:420px;background:var(--mint);border-radius:18px 18px 4px 18px;padding:14px 18px}
+[dir=rtl] .bubble{align-self:flex-start;border-radius:18px 18px 18px 4px}
+.bubble-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--teal);margin-bottom:4px}
+.bubble-label .ico{width:18px;height:18px}
+.bubble p{margin:0;font-size:15px;line-height:1.6}
+
+.invoice{background:#fff;box-shadow:0 1px 0 var(--line),0 12px 32px rgba(11,42,39,.10);clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);border-start-end-radius:0}
+[dir=rtl] .invoice{border-start-end-radius:14px;border-top-right-radius:0}
+.invoice .fold{--f:24px}
+.inv-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.agency{font-family:Manrope,sans-serif;font-size:18px;font-weight:800}
+.inv-no{font-size:14px;font-weight:700;color:var(--muted)}
+.bill{margin:14px 0 4px;font-size:15px;font-weight:700}
+.credit{margin:18px 0 0;font-size:12px;color:var(--muted);text-align:center}
+
+/* The travel trade. */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:10px;transition:border-color .16s var(--ease)}
+.tile:hover{border-color:var(--teal)}
+.tile .ico{width:40px;height:40px;padding:8px;background:var(--mint);border-radius:10px;margin-bottom:4px}
+.tile h3{font-size:18px;line-height:1.35;font-weight:800}
+.tile p,.steps p{margin:0;font-size:15px;line-height:1.6;color:var(--muted)}
+
 .band h2{margin-bottom:32px}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:32px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:32px;counter-reset:s}
 .steps li{display:flex;flex-direction:column;gap:10px}
-.num{width:44px;height:44px;border-radius:999px;background:var(--mint);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.num{width:48px;height:48px;border-radius:999px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
 .steps h3{font-size:20px;line-height:1.4;font-weight:800}
 
-#pricing{padding-top:80px}
+#pricing{padding-top:96px}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}
 .plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:12px}
 .plan.featured{border:2px solid var(--teal);border-start-end-radius:0;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
 [dir=rtl] .plan.featured{border-start-end-radius:14px;border-top-right-radius:0}
 .plan h3{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+[dir=rtl] .plan h3{font-size:16px}
 .plan.featured h3{color:var(--teal)}
-.price{margin:0;font-size:44px;line-height:1.1;font-weight:800}
+.price{margin:0;font-size:48px;line-height:1.1;font-weight:800}
 .price span{font-size:16px;font-weight:600;color:var(--muted)}
 .year{margin:4px 0 0;font-size:14px;color:var(--muted)}
 .for{margin:0;font-size:16px;color:var(--muted)}
 .plan ul{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
 .plan li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
-.tick{flex:none;width:20px;height:20px;margin-top:2px;color:var(--teal)}
-.plan .btn{align-self:flex-start}
+.plan .btn{align-self:stretch}
 .fine{margin:16px 0 0;font-size:14px;color:var(--muted)}
+.pays{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px;background:var(--mint);border-radius:14px;padding:24px 28px}
+.pays-figure{margin:0;font-size:44px;line-height:1.1;font-weight:800;color:var(--teal);letter-spacing:-.02em;padding-bottom:4px;border-bottom:4px double var(--teal)}
+.pays div{flex:1 1 360px}
+.pays h3{font-size:20px;font-weight:800;margin-bottom:4px}
+.pays p{margin:0;font-size:16px;line-height:1.6;color:var(--ink)}
+
+/* Questions. */
+.narrow{max-width:860px}
+.faq{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:18px;font-weight:800}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';flex:none;width:32px;height:32px;border-radius:999px;background:var(--mint);color:var(--teal);display:flex;align-items:center;justify-content:center;font:800 20px/1 Manrope,sans-serif;transition:transform .16s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 20px;font-size:16px;line-height:1.7;color:var(--muted);max-width:720px}
 
 .dark{background:var(--deep);color:#fff}
-.demo{padding-block:72px;display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:space-between}
-.demo>div:first-child{flex:1 1 420px}
-.demo p{margin:0;font-size:18px;line-height:1.6;color:var(--mint)}
+.demo{padding-block:88px;display:flex;flex-wrap:wrap;gap:28px 48px;align-items:center;justify-content:space-between}
+.demo>div:first-child{flex:1 1 460px}
+.sign{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--apricot)}
+.demo p:not(.sign){margin:0;font-size:18px;line-height:1.6;color:var(--mint)}
+.demo .ctas{flex:0 1 420px}
+.demo .ctas .btn{flex:1 1 100%}
 
-.foot{padding-block:32px 40px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;font-size:14px;color:var(--muted)}
+.foot{padding-block:32px 40px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;font-size:14px;color:var(--muted)}
 .foot .links{display:flex;flex-wrap:wrap;gap:8px 20px}
 .foot .copy{margin-inline-start:auto}
+
+.stick{display:none}
 
 .missing{padding-block:64px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}
 .missing h1{font-size:40px;font-weight:800;margin-top:24px}
 .missing p{margin:0;font-size:18px;color:var(--muted)}
 
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.12s!important;animation-delay:0s!important;transition-duration:.12s!important}
+html{scroll-behavior:auto}
+}
+
+@media (max-width:960px){
+.panel{grid-template-columns:1fr;gap:8px}
+.pitch{padding-bottom:16px}
+.row{grid-template-columns:1fr}
+.row:nth-of-type(even) .row-copy{order:0}
+nav.main{display:none}
+}
 @media (max-width:640px){
-.panel{--f:44px;padding:calc(var(--f) + 12px) 20px 28px;gap:32px}
-.card{padding:16px}
-.card table{font-size:13px}
-.card td{white-space:normal}
-.actions{margin-inline-start:0;width:100%}
-.actions .btn{margin-inline-start:auto}
+html{scroll-padding-top:72px}
+.top{padding-block:10px;gap:10px 14px}
+.logo{height:30px}.logo.sorani{height:34px}
+.actions{gap:10px 14px}
+.actions .btn{display:none}
+.langs{gap:10px}
+.panel{--f:44px;padding:calc(var(--f) + 8px) 20px 0;border-radius:0 0 20px 20px}
+.hero{padding-inline:12px}
 .lead{font-size:17px}
+.ctas .btn{flex:1 1 100%}
+.phone{width:min(270px,82%)}
+.float{inset-inline-start:0;bottom:24px;min-width:0;padding:12px 14px}
+.float .big{font-size:30px}
+.float .small{white-space:normal;max-width:200px}
+.services{padding-bottom:56px}
+.services li{font-size:14px;padding:6px 12px 6px 10px}
+.section{padding-bottom:72px}
+.band .section{padding-block:72px}
+#pricing{padding-top:72px}
+.row+.row{margin-top:64px}
+.paper,.side,.plan{padding:20px}
+.ages li{grid-template-columns:1fr auto;gap:4px 12px}
+.ages .age-bar{grid-column:1/-1;grid-row:2}
 .foot .copy{margin-inline-start:0}
+.foot{padding-bottom:96px}
+.stick{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.stick .btn{flex:1;white-space:nowrap;padding:0 12px;font-size:14px}
+.stick .btn.solid{flex:1.6}
 }
 `;
 
@@ -583,15 +969,19 @@ export function siteFiles(): Record<string, string> {
 }
 
 /**
- * Files copied as they are, site path → source. The other picture, og.png (the
- * 1200×630 preview WhatsApp and Facebook show for a link), is a picture of the
- * hero, made once; replace it by hand if the hero changes.
+ * Files copied as they are, site path → source. The phone pictures are the
+ * iPhone app's home screen from the demo agency (marketing/screenshots), made
+ * small. The other picture, og.png (the 1200×630 preview WhatsApp and Facebook
+ * show for a link), is a picture of the hero; replace it by hand if the hero changes.
  */
 export const COPIED: Record<string, string> = {
   'fonts/manrope.woff2': 'web/brand/fonts/manrope-variable.woff2',
   'fonts/noto-kufi-arabic.woff2': 'web/brand/fonts/noto-kufi-arabic-variable.woff2',
   'favicon.svg': 'public/icons/folio-favicon.svg',
   'apple-touch-icon.png': 'public/icons/folio-app-icon-180.png',
+  'img/phone-home-en.webp': 'marketing/site/phone-home-en.webp',
+  'img/phone-home-ckb.webp': 'marketing/site/phone-home-ckb.webp',
+  'img/phone-home-ar.webp': 'marketing/site/phone-home-ar.webp',
 };
 
 if (import.meta.main) {
