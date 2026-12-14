@@ -18,6 +18,7 @@ h1,h2,h3{margin:0}
 [dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0!important}
 .route{font-weight:700;letter-spacing:.06em;font-family:Manrope,sans-serif;white-space:nowrap}
 .fno{display:inline-block;font:700 13px/1 Manrope,sans-serif;letter-spacing:.06em;color:var(--teal);margin-bottom:12px}
+.kicker .fno{margin:0;padding:4px 8px;border-radius:6px;background:var(--mint)}
 
 /* Header: stays in reach while the page scrolls. */
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
@@ -69,9 +70,33 @@ nav.main a:hover{color:var(--teal)}
 .float .big{margin:2px 0 0;font-size:40px;line-height:1.1;font-weight:800;color:var(--teal);letter-spacing:-.02em;padding-bottom:6px;border-bottom:4px double var(--teal);text-align:left}
 .float .small{margin:8px 0 0;font-size:13px;color:var(--muted);white-space:nowrap}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+@keyframes lift{from{opacity:0;transform:translateY(40px)}}
+.pitch>*{animation:enter .5s var(--ease) both}
+.pitch>:nth-child(2){animation-delay:.06s}.pitch>:nth-child(3){animation-delay:.12s}.pitch>:nth-child(4){animation-delay:.18s}.pitch>:nth-child(5){animation-delay:.24s}
+.phone{animation:lift .7s var(--ease) .1s both}
+.services li{animation:enter .4s var(--ease) both}
+.services li:nth-child(2){animation-delay:.04s}.services li:nth-child(3){animation-delay:.08s}.services li:nth-child(4){animation-delay:.12s}.services li:nth-child(5){animation-delay:.16s}.services li:nth-child(6){animation-delay:.2s}.services li:nth-child(7){animation-delay:.24s}.services li:nth-child(8){animation-delay:.28s}
+.services li{transition:border-color .16s var(--ease),transform .16s var(--ease)}
+.services li:hover{border-color:var(--teal);transform:translateY(-1px)}
+.tile{transition:border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
+.tile:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(11,42,39,.08)}
+.tile .ico{transition:background-color .2s var(--ease),color .2s var(--ease)}
+.tile:hover .ico{background:var(--teal);color:#fff}
+.more span{display:inline-block;transition:transform .16s var(--ease)}
+.more:hover span{transform:translateX(3px)}
+[dir=rtl] .more:hover span{transform:translateX(-3px)}
+.vis{transition:transform .25s var(--ease)}
+.row:hover .vis{transform:translateY(-3px)}
+.plan .fold,.invoice .fold{transform-origin:top;transition:transform .24s var(--ease)}
+.plan.featured:hover .fold,.row:hover .invoice .fold{transform:scaleY(.55)}
+.age-bar i{transform-origin:left;animation:grow .9s var(--ease) .3s both}
+[dir=rtl] .age-bar i{transform-origin:right}
+@keyframes grow{from{transform:scaleX(0)}}
+.faq details[open] p{animation:enter .25s var(--ease) both}
 
 /* What agencies sell. */
-.services{padding-block:8px 72px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
+.services{padding-block:16px 80px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
 .services h2{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .services ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .services li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:700}
@@ -99,12 +124,14 @@ nav.main a:hover{color:var(--teal)}
 /* Feature rows, each with its picture. */
 .band{background:#fff;border-block:1px solid var(--line)}
 .band .section{padding-block:96px}
-#features h2{margin-bottom:56px}
+#features h2{margin-bottom:64px}
+#trade{padding-top:96px}
+#why{padding-top:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center}
 .row+.row{margin-top:88px}
 .row:nth-of-type(even) .row-copy{order:2}
 .row-copy{display:flex;flex-direction:column;align-items:flex-start}
-.kicker{margin:0 0 6px;font-size:14px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
+.kicker{margin:0 0 12px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
 [dir=rtl] .kicker{text-transform:none;letter-spacing:0;font-size:15px}
 .row-copy h3{font-size:clamp(24px,2.4vw,32px);line-height:1.2;font-weight:800;letter-spacing:-.015em;margin-bottom:14px;text-wrap:balance}
 [dir=rtl] .row-copy h3{line-height:1.6}
@@ -136,6 +163,7 @@ nav.main a:hover{color:var(--teal)}
 .figure-foot b{color:var(--ink)}
 
 .stack{display:flex;flex-direction:column;gap:14px}
+.stack .paper{width:100%;margin:0}
 .owed{color:var(--apricot-700);font-size:20px!important}
 .ages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .ages li{display:grid;grid-template-columns:minmax(96px,auto) 1fr auto;align-items:center;gap:12px;font-size:14px}
@@ -144,7 +172,7 @@ nav.main a:hover{color:var(--teal)}
 .age-bar{height:12px;background:var(--hair);border-radius:999px;overflow:hidden;display:flex}
 .age-bar i{display:block;height:100%;border-radius:999px}
 .age-bar .a0{background:#B7DDD3}.age-bar .a1{background:#4FA593}.age-bar .a2{background:#0C5E57}.age-bar .a3{background:#0B2A27}
-.bubble{margin:0;align-self:flex-end;max-width:420px;background:var(--mint);border-radius:18px 18px 4px 18px;padding:14px 18px}
+.bubble{margin:0;align-self:flex-end;max-width:88%;background:var(--mint);border-radius:18px 18px 4px 18px;padding:14px 18px}
 [dir=rtl] .bubble{align-self:flex-start;border-radius:18px 18px 18px 4px}
 .bubble-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--teal);margin-bottom:4px}
 .bubble-label .ico{width:18px;height:18px}
@@ -196,10 +224,12 @@ nav.main a:hover{color:var(--teal)}
 .pays p{margin:0;font-size:16px;line-height:1.6;color:var(--ink)}
 
 /* Questions. */
-.narrow{max-width:860px}
+.faq-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 64px;align-items:start}
+.faq-wrap h2{margin:0}
 .faq{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .faq details{border-bottom:1px solid var(--line)}
-.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:18px;font-weight:800}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:18px;font-weight:800;transition:color .16s var(--ease)}
+.faq summary:hover{color:var(--teal)}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:'+';flex:none;width:32px;height:32px;border-radius:999px;background:var(--mint);color:var(--teal);display:flex;align-items:center;justify-content:center;font:800 20px/1 Manrope,sans-serif;transition:transform .16s var(--ease)}
 .faq details[open] summary::after{transform:rotate(45deg)}
@@ -213,9 +243,12 @@ nav.main a:hover{color:var(--teal)}
 .demo .ctas{flex:0 1 420px}
 .demo .ctas .btn{flex:1 1 100%}
 
-.foot{padding-block:32px 40px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;font-size:14px;color:var(--muted)}
+.foot{padding-block:40px;display:flex;flex-direction:column;gap:20px;font-size:14px;color:var(--muted)}
+.foot-brand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.foot-brand .logo{margin-inline-end:4px}
+.foot-tag{color:var(--muted);opacity:.85}
+.foot-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
 .foot .links{display:flex;flex-wrap:wrap;gap:8px 20px}
-.foot .copy{margin-inline-start:auto}
 
 .stick{display:none}
 
@@ -233,6 +266,7 @@ html{scroll-behavior:auto}
 .pitch{padding-bottom:16px}
 .row{grid-template-columns:1fr}
 .row:nth-of-type(even) .row-copy{order:0}
+.faq-wrap{grid-template-columns:1fr}
 nav.main{display:none}
 }
 @media (max-width:640px){
@@ -247,19 +281,20 @@ html{scroll-padding-top:72px}
 .lead{font-size:17px}
 .ctas .btn{flex:1 1 100%}
 .phone{width:min(270px,82%)}
-.float{inset-inline-start:0;bottom:24px;min-width:0;padding:12px 14px}
-.float .big{font-size:30px}
-.float .small{white-space:normal;max-width:200px}
+.float{inset-inline-start:0;bottom:20px;min-width:0;padding:10px 14px}
+.float .label{font-size:12px}
+.float .big{font-size:26px;border-bottom-width:3px}
+.float .small{display:none}
+.eyebrow{border-radius:12px}
 .services{padding-bottom:56px}
 .services li{font-size:14px;padding:6px 12px 6px 10px}
 .section{padding-bottom:72px}
 .band .section{padding-block:72px}
-#pricing{padding-top:72px}
+#pricing,#trade{padding-top:72px}
 .row+.row{margin-top:64px}
 .paper,.side,.plan{padding:20px}
 .ages li{grid-template-columns:1fr auto;gap:4px 12px}
 .ages .age-bar{grid-column:1/-1;grid-row:2}
-.foot .copy{margin-inline-start:0}
 .foot{padding-bottom:96px}
 .stick{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .stick .btn{flex:1;white-space:nowrap;padding:0 12px;font-size:14px}
