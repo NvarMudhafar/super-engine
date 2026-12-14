@@ -3,8 +3,8 @@
 @font-face{font-family:'Noto Kufi Arabic';src:url(/fonts/noto-kufi-arabic.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--bg:#F5F7F6;--ink:#0B2A27;--muted:#4E6461;--teal:#0C5E57;--teal-dark:#0A4A45;--mint:#DCEFE9;--line:#D5DEDB;--hair:#E6ECEA;--apricot:#F0956A;--apricot-700:#A6532C;--apricot-100:#FDECE3;--deep:#0B2A27;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums lining-nums}
+html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums lining-nums}
 [lang=ckb],[lang=ar]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
 [lang=en]{font-family:Manrope,'Noto Kufi Arabic',sans-serif}
 [dir=rtl] body,body[dir=rtl]{line-height:1.8}
@@ -276,6 +276,8 @@ nav.main a:hover{color:var(--teal)}
 .tile:nth-child(4n+4){animation-range:entry 24% cover 46%}
 .age-bar i{animation:grow linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
 .show{animation:drift linear both;animation-timeline:scroll();animation-range:0 700px}
+/* Stacked rows: rise straight up, so nothing waits beside the screen's edge. */
+@media (max-width:960px){.row .vis,.row:nth-of-type(odd) .vis,[dir=rtl] .row .vis,[dir=rtl] .row:nth-of-type(odd) .vis{animation-name:reveal}}
 }}
 @media (prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.12s!important;animation-delay:0s!important;transition-duration:.12s!important}
