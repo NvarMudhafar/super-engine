@@ -936,6 +936,27 @@ nav.main a:hover{color:var(--teal)}
 .missing h1{font-size:40px;font-weight:800;margin-top:24px}
 .missing p{margin:0;font-size:18px;color:var(--muted)}
 
+/* Scroll: things settle into place as they come into view (a fade and a short rise,
+   with translate so hover transforms still work). Only where the browser ties
+   animations to scrolling and the reader has not asked for less motion;
+   everywhere else the page is simply there. */
+@supports (animation-timeline:view()){
+@media (prefers-reduced-motion:no-preference){
+@keyframes reveal{from{opacity:0;translate:0 28px}}
+@keyframes reveal-side{from{opacity:0;translate:-36px 0}}
+@keyframes reveal-side-rtl{from{opacity:0;translate:36px 0}}
+@keyframes drift{to{translate:0 -36px}}
+.section>h2,.section>.sub,.section>.fno,.side,.row-copy,.tile,.steps li,.plan,.pays,.fine,.faq details,.demo>div,.services h2{animation:reveal linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
+.row .vis{animation:reveal-side linear both;animation-timeline:view();animation-range:entry 5% cover 32%}
+.row:nth-of-type(odd) .vis{animation-name:reveal-side-rtl}
+[dir=rtl] .row .vis{animation-name:reveal-side-rtl}
+[dir=rtl] .row:nth-of-type(odd) .vis{animation-name:reveal-side}
+.tile:nth-child(4n+2),.steps li:nth-child(2),.plan:nth-child(2),.side.after,.faq details:nth-child(even){animation-range:entry 12% cover 34%}
+.tile:nth-child(4n+3),.steps li:nth-child(3){animation-range:entry 18% cover 40%}
+.tile:nth-child(4n+4){animation-range:entry 24% cover 46%}
+.age-bar i{animation:grow linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
+.show{animation:drift linear both;animation-timeline:scroll();animation-range:0 700px}
+}}
 @media (prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.12s!important;animation-delay:0s!important;transition-duration:.12s!important}
 html{scroll-behavior:auto}
