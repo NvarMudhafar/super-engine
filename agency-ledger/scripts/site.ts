@@ -435,11 +435,13 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <meta property="og:locale" content="${{ en: 'en_GB', ckb: 'ckb_IQ', ar: 'ar_IQ' }[lang]}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0C5E57">
+<meta name="color-scheme" content="light only">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/${lang === 'en' ? 'manrope' : 'noto-kufi-arabic'}.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
-<script src="/count.js" defer></script>`;
+<script src="/count.js" defer></script>
+<script src="/page.js" defer></script>`;
 }
 
 /** The pictures beside the four feature rows, drawn from the demo agency's figures. */
@@ -707,7 +709,8 @@ h1,h2,h3{margin:0}
 
 /* Header: stays in reach while the page scrolls. */
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
-@supports (animation-timeline:scroll()){.bar{animation:barline linear both;animation-timeline:scroll();animation-range:0 80px}}
+@media (hover:hover) and (pointer:fine){@supports (animation-timeline:scroll()){.bar{animation:barline linear both;animation-timeline:scroll();animation-range:0 80px}}}
+@media not ((hover:hover) and (pointer:fine)){.bar{border-bottom-color:var(--line)}}
 @keyframes barline{to{border-bottom-color:var(--line)}}
 .top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding-block:14px}
 .home{display:block;line-height:0}
@@ -945,9 +948,10 @@ nav.main a:hover{color:var(--teal)}
 /* Scroll: things settle into place as they come into view (a fade and a short rise,
    with translate so hover transforms still work). Only where the browser ties
    animations to scrolling and the reader has not asked for less motion;
-   everywhere else the page is simply there. */
+   everywhere else the page is simply there. Computers only: phones' in-app
+   browsers (Instagram, Facebook) claim support and then leave things hidden. */
 @supports (animation-timeline:view()){
-@media (prefers-reduced-motion:no-preference){
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
 @keyframes reveal{from{opacity:0;translate:0 28px}}
 @keyframes reveal-side{from{opacity:0;translate:-36px 0}}
 @keyframes reveal-side-rtl{from{opacity:0;translate:36px 0}}
@@ -1051,10 +1055,8 @@ html{scroll-padding-top:72px}
 .stick{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .stick .btn{flex:1;white-space:nowrap;padding:0 12px;font-size:14px}
 .stick .btn.solid{flex:1.6}
-@supports (animation-timeline:scroll()){
-.stick{animation:stickin linear both;animation-timeline:scroll();animation-range:380px 460px}
-@keyframes stickin{from{translate:0 110%;visibility:hidden}}
-}
+.js-stick .stick{translate:0 110%;transition:translate .25s var(--ease)}
+.js-stick .stick.show{translate:0 0}
 }
 `;
 
@@ -1070,6 +1072,21 @@ const COUNT_JS = `// Written by scripts/site.ts. Counts this visit on Folio's ow
   var from = q.get('ref') || q.get('utm_source') || document.referrer || '';
   var url = '/hit?p=' + encodeURIComponent(location.pathname) + '&s=' + encodeURIComponent(from);
   try { fetch(url, { keepalive: true, credentials: 'omit' }).catch(function () {}); } catch (e) {}
+})();
+`;
+
+/** The phone action bar comes in once the hero's own button has scrolled out of view. */
+const PAGE_JS = `// Written by scripts/site.ts. On phones, shows the bottom bar (Start free trial,
+// WhatsApp) once the hero's own button has scrolled out of view.
+(function () {
+  var bar = document.querySelector('.stick');
+  var cta = document.querySelector('.hero .ctas');
+  if (!bar || !cta || !('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('js-stick');
+  new IntersectionObserver(function (entries) {
+    var e = entries[0];
+    bar.classList.toggle('show', !e.isIntersecting && e.boundingClientRect.top < 0);
+  }).observe(cta);
 })();
 `;
 
@@ -1094,6 +1111,7 @@ export function siteFiles(): Record<string, string> {
     '404.html': notFoundPage(),
     'site.css': CSS,
     'count.js': COUNT_JS,
+    'page.js': PAGE_JS,
     'robots.txt': ROBOTS,
     'sitemap.xml': SITEMAP,
   };
