@@ -55,6 +55,7 @@ nav.main a:hover{color:var(--teal)}
 .hero h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
 [dir=rtl] .hero h1{font-size:clamp(32px,4vw,52px);line-height:1.45;text-wrap:balance}
 .lead{margin:0;font-size:19px;line-height:1.6;max-width:560px;color:#fff}
+.lead-short{display:none;margin:0;font-size:17px;line-height:1.55;color:#fff}
 .ctas{display:flex;flex-wrap:wrap;gap:12px}
 .trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;font-weight:600;color:var(--mint)}
 .trust li{display:flex;gap:6px;align-items:center}
@@ -292,26 +293,69 @@ nav.main{display:none}
 @media (max-width:640px){
 html{scroll-padding-top:72px}
 .top{padding-block:10px;gap:10px 14px}
-.logo{height:30px}.logo.sorani{height:34px}
-.actions{gap:10px 14px}
+.top{flex-wrap:nowrap}
+.logo{height:30px}.logo.sorani{height:30px}
+.actions{gap:10px 14px;flex-wrap:nowrap;margin-inline-start:auto}
+.langs [aria-current]{display:none}
+.signin{white-space:nowrap}
 .actions .btn{display:none}
 .langs{gap:10px}
 .panel{--f:44px;padding:calc(var(--f) + 8px) 20px 0;border-radius:0 0 20px 20px}
 .hero{padding-inline:12px}
-.lead{font-size:17px}
+/* First screen: headline, one line of pitch, one button, and the product in view. */
+.pitch{gap:14px;padding-bottom:20px}
+.eyebrow,.lead,.float{display:none}
+.lead-short{display:block}
+.hero h1{font-size:38px}
+[dir=rtl] .hero h1{font-size:30px}
 .ctas .btn{flex:1 1 100%}
-.phone{width:min(270px,82%)}
-.float{inset-inline-start:0;bottom:20px;min-width:0;padding:10px 14px}
-.float .label{font-size:12px}
-.float .big{font-size:26px;border-bottom-width:3px}
-.float .small{display:none}
-.eyebrow{border-radius:12px}
-.services{padding-bottom:56px}
+.hero .btn.ghost{min-height:0;padding:4px 0;border:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.hero .btn.ghost:hover{background:none}
+.trust{font-size:13px;gap:4px 14px}
+[dir=rtl] .trust{font-size:12px;line-height:1.7}
+[dir=rtl] .lead-short{font-size:15px;line-height:1.75}
+.phone{width:min(250px,72%);padding:9px 9px 0;border-radius:36px 36px 0 0}
+.phone img{border-radius:28px 28px 0 0;aspect-ratio:320/400}
+/* Shorter page: no repeated links, compact rows, one alignment. */
+.services{padding-bottom:48px;align-items:flex-start;text-align:start}
+.services ul{justify-content:flex-start}
 .services li{font-size:14px;padding:6px 12px 6px 10px}
-.section{padding-bottom:72px}
-.band .section{padding-block:72px}
-#pricing,#trade{padding-top:72px}
-.row+.row{margin-top:64px}
+.center{text-align:start}
+#features h2{margin-bottom:40px}
+.more{display:none}
+.row-copy>p:not(.kicker){margin-bottom:0}
+.row{gap:24px}
+.figure-card .big{font-size:64px}
+.tile{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;row-gap:4px;padding:16px;align-items:start}
+.tile .ico{grid-row:1/3;margin:0}
+.tile h3{font-size:16px;align-self:center}
+.tile p{font-size:14px;line-height:1.55}
+.grid{gap:10px}
+.steps{gap:24px}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;row-gap:4px}
+.steps .num{width:40px;height:40px;font-size:17px;grid-row:1/3}
+.steps h3{font-size:17px;align-self:center}
+.demo{padding-block:56px}
+.demo .ctas .btn:nth-child(3){display:none}
+.faq summary{font-size:16px;padding:16px 0}
+.sub{font-size:16px;margin-bottom:24px}
+.compare{gap:12px}
+.side{gap:12px}
+.side h3{font-size:18px}
+.side ul{gap:8px}
+.side li{font-size:15px}
+.plan{gap:10px}
+.plan li{font-size:14px}
+.plan ul{gap:6px}
+.price{font-size:40px}
+.pays{padding:20px;gap:8px}
+.pays-figure{display:none}
+.pays h3{font-size:18px}
+.pays p{font-size:15px}
+.section{padding-bottom:64px}
+.band .section{padding-block:64px}
+#pricing,#trade{padding-top:64px}
+.row+.row{margin-top:56px}
 .paper,.side,.plan{padding:20px}
 .ages li{grid-template-columns:1fr auto;gap:4px 12px}
 .ages .age-bar{grid-column:1/-1;grid-row:2}
@@ -319,4 +363,8 @@ html{scroll-padding-top:72px}
 .stick{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .stick .btn{flex:1;white-space:nowrap;padding:0 12px;font-size:14px}
 .stick .btn.solid{flex:1.6}
+@supports (animation-timeline:scroll()){
+.stick{animation:stickin linear both;animation-timeline:scroll();animation-range:380px 460px}
+@keyframes stickin{from{translate:0 110%;visibility:hidden}}
+}
 }
