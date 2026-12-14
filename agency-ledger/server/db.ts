@@ -396,6 +396,26 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE bookings ADD COLUMN visa_status_at TEXT;
   UPDATE bookings SET visa_status = 'delivered', visa_status_at = updated_at WHERE service = 'visa';
   `,
+  /* 14 — visits to the home page, counted without cookies (server/site-stats.ts) */ `
+  CREATE TABLE site_views (
+    day     TEXT NOT NULL,                 -- YYYY-MM-DD (UTC)
+    page    TEXT NOT NULL,                 -- / · /ckb/ · /ar/
+    source  TEXT NOT NULL,                 -- Google, Facebook, Direct… (sourceName)
+    views   INTEGER NOT NULL,
+    PRIMARY KEY (day, page, source)
+  );
+  CREATE TABLE site_visitors (
+    day     TEXT NOT NULL,
+    visitor TEXT NOT NULL,                 -- a hash with that day's salt: meaningless once the salt is gone
+    page    TEXT NOT NULL,                 -- where they arrived
+    source  TEXT NOT NULL,                 -- where they came from
+    PRIMARY KEY (day, visitor)
+  );
+  CREATE TABLE site_salts (
+    day  TEXT PRIMARY KEY,
+    salt TEXT NOT NULL                     -- only today's is kept
+  );
+  `,
 ];
 
 function migrate(sql: Sql) {

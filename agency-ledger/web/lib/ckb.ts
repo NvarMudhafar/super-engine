@@ -1185,4 +1185,23 @@ export const CKB: Record<string, string> = {
   "Over 90 days": "زیاتر لە 90 ڕۆژ",
   "Oldest unpaid: {date} ({n} days)": "کۆنترینی نەدراو: {date} ({n} ڕۆژ)",
   "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "حجزەکە لە Amadeus، Galileo یان Sabre کۆپی بکە، پاشان دوگمەی دانان (Paste) دابگرە.",
+
+  // Platform admin: website visitors
+  "Website visitors · last 30 days": "سەردانکەرانی ماڵپەڕ · 30 ڕۆژی ڕابردوو",
+  "No visits counted yet. Counting starts once the new home page is live.": "هێشتا هیچ سەردانێک نەژمێردراوە. ژماردن دەست پێدەکات کاتێک پەڕەی سەرەکیی نوێ بڵاو دەبێتەوە.",
+  "Visitors": "سەردانکەران",
+  "Page views": "بینینی پەڕەکان",
+  "Sign-ups": "خۆتۆمارکردنەکان",
+  "Visitors who signed up": "ئەو سەردانکەرانەی خۆیان تۆمار کرد",
+  "Visitors each day": "سەردانکەران لە هەر ڕۆژێکدا",
+  "{date}: {visitors} visitors, {signups} sign-ups": "{date}: {visitors} سەردانکەر، {signups} خۆتۆمارکردن",
+  "Darker: a day with a sign-up": "تۆختر: ڕۆژێک کە خۆتۆمارکردنی تێدابووە",
+  "Where they came from": "لە کوێوە هاتوون",
+  "Which page they opened": "کام پەڕەیان کردەوە",
+  "Each visitor counts once a day, with no cookies. Share links as folioiraq.com/?ref=whatsapp to see them here.": "هەر سەردانکەرێک ڕۆژی یەک جار دەژمێردرێت، بێ کووکی. بەستەرەکان وەک folioiraq.com/?ref=whatsapp بڵاو بکەرەوە بۆ ئەوەی لێرە بیانبینیت.",
+  "English page": "پەڕەی ئینگلیزی",
+  "Kurdish page": "پەڕەی کوردی",
+  "Arabic page": "پەڕەی عەرەبی",
+  "Direct": "ڕاستەوخۆ",
+  "AI assistants": "یاریدەدەرانی AI",
 };

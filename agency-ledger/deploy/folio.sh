@@ -322,8 +322,13 @@ $site {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 	}
-	@assets path /fonts/* /og.png /favicon.svg /apple-touch-icon.png
+	@assets path /fonts/* /img/* /og.png /favicon.svg /apple-touch-icon.png
 	header @assets Cache-Control "public, max-age=604800"
+	# The visit counter (site/count.js): counted by the app, no cookies.
+	handle /hit {
+		rewrite * /api/site/hit?{query}
+		reverse_proxy 127.0.0.1:3000
+	}
 	file_server
 	handle_errors {
 		rewrite * /404.html
@@ -358,6 +363,46 @@ cmd_site() {
   say "The home page is on at https://$site (and www.$site sends people there)."
   say "Its DNS must point here: A records for $site and www.$site to this server's address."
   say "HTTPS starts by itself within a minute of that; until then the address won't open."
+}
+
+# Standard input, percent-encoded for a URL (kept off the command line, where ps would show it).
+uri_encode() {
+  "${NODE[@]}" -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => process.stdout.write(encodeURIComponent(s)))'
+}
+
+# folio email ADDRESS: email ADDRESS when a new agency signs up, sent through
+# that Gmail account with an app password (asked here, never shown or logged).
+# folio email off: stop.
+cmd_email() {
+  need_root email
+  local to=${1:-} pw url tmp
+  if [ "$to" = off ]; then
+    sed -i '/^NOTIFY_EMAIL=/d;/^SMTP_URL=/d' "$ENV_FILE"
+    systemctl restart folio
+    say "Sign-up emails are off."
+    return
+  fi
+  [[ $to =~ ^[^@[:space:]]+@[^@[:space:]]+\.[A-Za-z]{2,}$ ]] || die "usage: sudo folio email you@gmail.com   (or: sudo folio email off)"
+  say "Folio will email $to when a new agency signs up, sent from that Gmail account."
+  say "It needs an app password for the account (not its usual password):"
+  say "  myaccount.google.com → Security → 2-Step Verification → App passwords → create one called Folio."
+  read -r -s -p "App password (typing is hidden): " pw
+  echo
+  pw=${pw// /}
+  [ ${#pw} -ge 8 ] || die "that is too short for an app password; nothing changed"
+  url="smtps://$(printf %s "$to" | uri_encode):$(printf %s "$pw" | uri_encode)@smtp.gmail.com:465"
+  tmp=$(mktemp)
+  grep -v -e '^NOTIFY_EMAIL=' -e '^SMTP_URL=' "$ENV_FILE" >"$tmp" || true
+  printf 'NOTIFY_EMAIL=%s\nSMTP_URL=%s\n' "$to" "$url" >>"$tmp"
+  cat "$tmp" >"$ENV_FILE"
+  rm -f "$tmp"
+  if as_app "${NODE[@]}" scripts/test-email.ts; then
+    systemctl restart folio
+    say "Done: check $to for the test email (and its spam folder)."
+  else
+    sed -i '/^NOTIFY_EMAIL=/d;/^SMTP_URL=/d' "$ENV_FILE"
+    die "Gmail did not accept it, so emails stay off. Check the address and make a new app password."
+  fi
 }
 
 # A web terminal at DOMAIN (its own address, so the app's pages can never
@@ -513,6 +558,7 @@ folio rollback                go back to the version before
 folio make-admin EMAIL        give an account the Platform admin page
 folio review-account [--fresh] the sign-in for Apple's App Review: a demo agency, a new password
 folio offsite b2|s3 …         set up encrypted off-site backups (run it alone for details)
+folio email ADDRESS           email ADDRESS (a Gmail) when a new agency signs up; folio email off to stop
 folio env                     change settings (prices, payment details, sign-up…) and restart
 folio site DOMAIN             put the home page (site/) at DOMAIN and www.DOMAIN
 folio terminal on DOMAIN      a web terminal at DOMAIN, behind a password; SSH stops dropping when idle
@@ -534,6 +580,7 @@ case ${1:-help} in
   make-admin) need_root make-admin; shift; as_app "${NODE[@]}" scripts/make-platform-admin.ts "$@" ;;
   review-account) need_root review-account; shift; as_app "${NODE[@]}" scripts/review-account.ts "$@" ;;
   offsite) shift; cmd_offsite "$@" ;;
+  email) shift; cmd_email "$@" ;;
   env) cmd_env ;;
   site) shift; cmd_site "$@" ;;
   terminal) shift; cmd_terminal "$@" ;;

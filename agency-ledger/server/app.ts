@@ -71,6 +71,8 @@ import { LOGO_MAX_BODY, checkLogo, getLogo, setLogo } from './logo.ts';
 import { EXPORTS, exportRows, type ExportName } from './export.ts';
 import { deleteCompany, removeUser } from './erase.ts';
 import { Apns, createNotifier, pushConfigFromEnv, type PushConfig } from './push.ts';
+import { createMailer, mailConfigFromEnv, type MailConfig } from './mail.ts';
+import { recordHit, siteStats } from './site-stats.ts';
 
 export interface Config {
   appName: string;
@@ -90,6 +92,8 @@ export interface Config {
   minIosBuild?: number;
   /** Apple push notifications for the iPhone app; off when absent (see server/push.ts). */
   push?: PushConfig;
+  /** Emails to whoever runs Folio, e.g. a new sign-up; off when absent (see server/mail.ts). */
+  mail?: MailConfig;
 }
 
 /** Bumped when the API changes in a way older apps can't follow. */
@@ -111,6 +115,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: env.TRUST_PROXY === 'true',
     minIosBuild: Number(env.MIN_IOS_BUILD || 0),
     push: pushConfigFromEnv(env),
+    mail: mailConfigFromEnv(env),
   };
 }
 
@@ -273,6 +278,8 @@ export function createApp(sql: Sql, config: Config) {
   const pricesOf = (co: CompanyRow) => agencyPrices(listPrices, priceLock(co), today());
   const app = new Hono<AppEnv>();
   const notifier = createNotifier(sql, config.push ? new Apns(config.push) : null);
+  const mailer = createMailer(config.mail);
+  const hitLimiter = new RateLimiter(120, 60 * 60_000);
   const loginLimiter = new RateLimiter(10, 15 * 60_000);
 
   const passwordIsTemporary = (userId: number) =>
@@ -356,6 +363,22 @@ export function createApp(sql: Sql, config: Config) {
 
   app.get('/api/health', (c) => c.json({ ok: true }));
 
+  // The home page's visit counter (site/count.js, through Caddy's /hit). Always
+  // an empty answer, counted or not, so it tells a caller nothing.
+  app.get('/api/site/hit', (c) => {
+    const ip = clientIp(c);
+    if (hitLimiter.take(`hit:${ip}`)) {
+      recordHit(sql, {
+        page: c.req.query('p') ?? '',
+        source: c.req.query('s') ?? '',
+        ip,
+        userAgent: c.req.header('user-agent') ?? '',
+        day: new Date().toISOString().slice(0, 10),
+      });
+    }
+    return c.body(null, 204);
+  });
+
   app.get('/api/public-config', (c) =>
     c.json({
       appName: config.appName,
@@ -397,6 +420,21 @@ export function createApp(sql: Sql, config: Config) {
       return id;
     });
     startSession(c, userId);
+    mailer
+      ?.send(
+        `New agency on Folio: ${input.companyName}`,
+        [
+          `${input.companyName} just signed up for a ${config.trialDays}-day trial.`,
+          '',
+          `Owner: ${input.name}`,
+          `Email: ${input.email}`,
+          `Currency: ${input.baseCurrency}`,
+          `When: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+          '',
+          'See every agency on the Admin page: https://app.folioiraq.com/admin',
+        ].join('\n'),
+      )
+      .catch(() => {});
     return c.json({ ok: true }, 201);
   });
 
@@ -1294,6 +1332,11 @@ export function createApp(sql: Sql, config: Config) {
   const requireAdmin = (c: C) => {
     if (!c.get('user').is_platform_admin) throw notFound();
   };
+
+  app.get('/api/admin/site', (c) => {
+    requireAdmin(c);
+    return c.json(siteStats(sql, new Date().toISOString().slice(0, 10), 30));
+  });
 
   app.get('/api/admin/companies', (c) => {
     requireAdmin(c);

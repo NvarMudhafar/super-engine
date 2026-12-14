@@ -12,8 +12,10 @@
  * change. Edit this file, never site/; test/site.test.ts fails while the two
  * disagree, or when a price or a plan here no longer matches the app.
  *
- * Plain HTML and one stylesheet: no scripts, no outside requests, nothing to
- * track visitors.
+ * Plain HTML and one stylesheet, plus count.js: a few lines that count a visit
+ * (the page, and where the visitor came from) on our own server, with no
+ * cookies and nothing kept in the browser (server/site-stats.ts). No outside
+ * requests.
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -433,7 +435,8 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/${lang === 'en' ? 'manrope' : 'noto-kufi-arabic'}.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css">`;
+<link rel="stylesheet" href="/site.css">
+<script src="/count.js" defer></script>`;
 }
 
 /** The pictures beside the four feature rows, drawn from the demo agency's figures. */
@@ -1051,6 +1054,21 @@ html{scroll-padding-top:72px}
 }
 `;
 
+/**
+ * The visit counter. Only on folioiraq.com itself (not previews or copies).
+ * A link shared as folioiraq.com/?ref=whatsapp counts as coming from WhatsApp.
+ */
+const COUNT_JS = `// Written by scripts/site.ts. Counts this visit on Folio's own server: the page and
+// where the visitor came from. No cookies, nothing kept in the browser.
+(function () {
+  if (!/(^|\\.)folioiraq\\.com$/.test(location.hostname)) return;
+  var q = new URLSearchParams(location.search);
+  var from = q.get('ref') || q.get('utm_source') || document.referrer || '';
+  var url = '/hit?p=' + encodeURIComponent(location.pathname) + '&s=' + encodeURIComponent(from);
+  try { fetch(url, { keepalive: true, credentials: 'omit' }).catch(function () {}); } catch (e) {}
+})();
+`;
+
 const ROBOTS = `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`;
 const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -1071,6 +1089,7 @@ export function siteFiles(): Record<string, string> {
     'ar/index.html': homePage('ar'),
     '404.html': notFoundPage(),
     'site.css': CSS,
+    'count.js': COUNT_JS,
     'robots.txt': ROBOTS,
     'sitemap.xml': SITEMAP,
   };

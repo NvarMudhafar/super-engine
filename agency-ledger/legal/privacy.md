@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 7 December 2026
+Last updated: 14 December 2026
 
 ## 1. Who is responsible
 
@@ -13,13 +13,14 @@ Last updated: 7 December 2026
 | --- | --- | --- |
 | Account details | Name, email, role; the password stored only as a one-way scrypt hash | To sign people in and give each person the right access |
 | Agency details | Agency name, address, city, phone, email, invoice note, currencies, exchange rates | Shown on invoices, statements and reports |
-| The agency's records | Bookings; customers' and suppliers' names and phone numbers; passenger names, booking references and travel dates; payments, refunds and expenses | This is the service itself |
+| The agency's records | Bookings; customers' and suppliers' names and phone numbers; passenger names, booking references, flights, ticket numbers and travel dates; passport numbers, nationalities and expiry dates when the agency enters them (for example from a pasted PNR); where a visa application is; payments, refunds and expenses | This is the service itself |
 | Sign-in and activity records | When someone signed in, from which device and IP address; who changed what | Security, and so owners can see who did what |
 | Devices | The name an app sign-in gives (e.g. "Aram's iPhone") and when it was last used; a push notification token if notifications are on | The list of signed-in devices, signing out a lost phone, notifications |
 | Subscription payments | Plan, amounts, dates, the payment references you send us | Running your subscription |
 | Messages | What you send us on WhatsApp or by email | Support |
+| Visits to folioiraq.com | Which page was opened and which site or shared link led there, counted per day | To see whether people find the home page |
 
-We do not collect card numbers, passport or ID numbers, location or contacts. Folio runs no analytics, advertising or tracking tools.
+We do not collect card numbers, ID numbers, location or contacts. Visits to the home page are counted on our own server without cookies: a visitor is told apart only within one day, by a code made from their IP address and browser with a key that is thrown away every day, and no IP address is kept. Folio runs no advertising or third-party analytics tools.
 
 ## 3. Where the data is kept
 
@@ -37,6 +38,7 @@ We do not sell or rent personal data. These companies provide parts of the servi
 | Backblaze | Off-site backup storage | Encrypted files only |
 | Apple | Notifications to the iPhone app, only when a person turns them on | The phone's notification token and the notification's text, e.g. "Hawre paid $100.00 · B-12" |
 | Let's Encrypt | HTTPS certificates | The web address only |
+| Google (Gmail) | The email we receive when a new agency signs up | The agency's name, its owner's name and email, and its currency |
 | UptimeRobot and healthchecks.io | Alerts when the site or a backup fails | Whether the site answers and the backup ran; no personal data |
 
 We give data to authorities only when the law requires it, and we tell the agency unless we are forbidden to.
@@ -64,7 +66,7 @@ A closed agency's data leaves the daily backups within 35 days. The monthly arch
 
 ## 7. Cookies, the browser and the iPhone app
 
-- The website sets one cookie: the sign-in cookie, which scripts cannot read and which travels only over HTTPS. There are no advertising or analytics cookies.
+- The website sets one cookie: the sign-in cookie, which scripts cannot read and which travels only over HTTPS. There are no advertising or analytics cookies, and the home page sets none at all.
 - Your browser remembers the language you chose.
 - The iPhone app keeps its sign-in in the phone's Keychain, and the last copy of each screen so it can show it offline. Signing out removes both.
 - Face ID unlocking happens on the phone. Folio never receives face or fingerprint data.

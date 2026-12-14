@@ -1190,4 +1190,23 @@ export const AR: Record<string, string> = {
   "Over 90 days": "أكثر من 90 يوماً",
   "Oldest unpaid: {date} ({n} days)": "أقدم مبلغ غير مدفوع: {date} (منذ {n} يوماً)",
   "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "انسخ الحجز من Amadeus أو Galileo أو Sabre، ثم اضغط «لصق» (Paste).",
+
+  // Platform admin: website visitors
+  "Website visitors · last 30 days": "زوّار الموقع · آخر 30 يوماً",
+  "No visits counted yet. Counting starts once the new home page is live.": "لم تُحسب أي زيارة بعد. يبدأ العدّ عند نشر الصفحة الرئيسية الجديدة.",
+  "Visitors": "الزوّار",
+  "Page views": "مشاهدات الصفحات",
+  "Sign-ups": "التسجيلات",
+  "Visitors who signed up": "الزوّار الذين سجّلوا",
+  "Visitors each day": "الزوّار في كل يوم",
+  "{date}: {visitors} visitors, {signups} sign-ups": "{date}: الزوّار {visitors}، التسجيلات {signups}",
+  "Darker: a day with a sign-up": "الأغمق: يوم فيه تسجيل",
+  "Where they came from": "من أين جاؤوا",
+  "Which page they opened": "أي صفحة فتحوا",
+  "Each visitor counts once a day, with no cookies. Share links as folioiraq.com/?ref=whatsapp to see them here.": "يُحسب كل زائر مرة واحدة في اليوم، بلا كوكيز. شارك الروابط بصيغة folioiraq.com/?ref=whatsapp لتراها هنا.",
+  "English page": "الصفحة الإنجليزية",
+  "Kurdish page": "الصفحة الكوردية",
+  "Arabic page": "الصفحة العربية",
+  "Direct": "مباشر",
+  "AI assistants": "مساعدو الذكاء الاصطناعي",
 };

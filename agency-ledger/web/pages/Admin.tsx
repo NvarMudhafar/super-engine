@@ -78,6 +78,7 @@ export function AdminPage() {
         <Tile label={t("Monthly recurring revenue")} value={`$${s.mrrUsd.toLocaleString('en-US')}`} sub={t("Each paying agency at its own price")} />
         <Tile label={t("Collected this month")} value={money(s.collectedThisMonth, 'USD')} sub={t('{amount} all time', { amount: money(s.collectedTotal, 'USD') })} />
       </div>
+      <SiteVisitors />
       <div className="filters">
         <div className="field grow">
           <label htmlFor="adm-search">{t("Search")}</label>
@@ -230,6 +231,86 @@ export function AdminPage() {
         />
       )}
     </Page>
+  );
+}
+
+interface SiteStats {
+  from: string;
+  to: string;
+  totals: { visitors: number; views: number; signups: number };
+  days: { day: string; visitors: number; views: number; signups: number }[];
+  sources: { source: string; visitors: number }[];
+  pages: { page: string; visitors: number }[];
+}
+
+const PAGE_NAMES: Record<string, string> = { '/': 'English page', '/ckb/': 'Kurdish page', '/ar/': 'Arabic page' };
+/** The server's source names that are words, not a site's own name. */
+const SOURCE_WORDS = new Set(['Direct', 'Other', 'AI assistants']);
+
+/** Visits to the home page (folioiraq.com), counted without cookies (server/site-stats.ts). */
+function SiteVisitors() {
+  const q = useQuery<SiteStats>('/admin/site');
+  if (q.error || !q.data) return null;
+  const { totals, days, sources, pages } = q.data;
+  const most = Math.max(1, ...days.map((d) => d.visitors));
+  // Bars against the longest in each list.
+  const share = (n: number, list: { visitors: number }[]) => `${Math.round((n / Math.max(1, ...list.map((r) => r.visitors))) * 100)}%`;
+  const rate = totals.visitors ? `${((totals.signups / totals.visitors) * 100).toFixed(1)}%` : '—';
+  return (
+    <div className="site-card">
+    <Card title={t('Website visitors · last 30 days')}>
+      {totals.visitors === 0 ? (
+        <p className="muted">{t('No visits counted yet. Counting starts once the new home page is live.')}</p>
+      ) : (
+        <div className="site-stats">
+          <div className="site-figures">
+            <div><span>{t('Visitors')}</span><strong>{totals.visitors.toLocaleString('en-US')}</strong></div>
+            <div><span>{t('Page views')}</span><strong>{totals.views.toLocaleString('en-US')}</strong></div>
+            <div><span>{t('Sign-ups')}</span><strong>{totals.signups.toLocaleString('en-US')}</strong></div>
+            <div><span>{t('Visitors who signed up')}</span><strong>{ltr(rate)}</strong></div>
+          </div>
+          <div className="site-days" role="img" aria-label={t('Visitors each day')}>
+            {days.map((d) => (
+              <span
+                key={d.day}
+                className={d.signups ? 'signed' : undefined}
+                style={{ height: `${Math.max(3, (d.visitors / most) * 100)}%` }}
+                title={t('{date}: {visitors} visitors, {signups} sign-ups', { date: date(d.day, true), visitors: d.visitors, signups: d.signups })}
+              />
+            ))}
+          </div>
+          <div className="site-axis"><span>{date(days[0].day, true)}</span><span className="muted">{t('Darker: a day with a sign-up')}</span><span>{date(days[days.length - 1].day, true)}</span></div>
+          <div className="grid-2">
+            <div>
+              <h3 className="site-h">{t('Where they came from')}</h3>
+              <ul className="site-list">
+                {sources.map((r) => (
+                  <li key={r.source}>
+                    <span>{SOURCE_WORDS.has(r.source) ? t(r.source) : ltr(r.source)}</span>
+                    <i style={{ width: share(r.visitors, sources) }} />
+                    <b>{r.visitors}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="site-h">{t('Which page they opened')}</h3>
+              <ul className="site-list">
+                {pages.map((r) => (
+                  <li key={r.page}>
+                    <span>{t(PAGE_NAMES[r.page] ?? 'Other')}</span>
+                    <i style={{ width: share(r.visitors, pages) }} />
+                    <b>{r.visitors}</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small">{t('Each visitor counts once a day, with no cookies. Share links as folioiraq.com/?ref=whatsapp to see them here.')}</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+    </div>
   );
 }
 

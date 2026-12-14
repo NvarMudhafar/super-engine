@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: 11 December 2026
+Last updated: 14 December 2026
 
 ## 1. Who we are and what these terms cover
 
@@ -42,7 +42,7 @@ If an account stays read-only for 12 months, we may close it and delete its data
 - The records your agency enters belong to the agency. We use them only to run Folio for you: to store them, show them to your staff, back them up and help you when you ask. We do not sell them, show advertising, or use them to train AI.
 - Owners and accountants can export every record at any time, from Settings → Export to Excel.
 - Your customers' details (names, phone numbers, passenger names, travel dates and booking references) are personal data your agency collects. You decide what to record, and you are responsible for having the right to record it and for telling your customers what the law requires. We handle it on your behalf, as the Privacy Policy describes.
-- Record only what you need. Folio has no fields for passport or ID numbers or card details; do not put them in notes.
+- Record only what you need. Passport numbers belong only in a booking's passport fields, for the trip; Folio has no fields for ID numbers or card details, so do not put them in notes.
 
 ## 7. Closing an account and deleting data
 

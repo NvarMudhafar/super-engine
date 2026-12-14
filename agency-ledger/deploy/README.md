@@ -189,6 +189,28 @@ within minutes. `www.folioiraq.com` sends people on to `folioiraq.com`. The
 page is served straight from the current version, so every
 `sudo folio update` publishes changes to it too.
 
+**Visitors.** The page counts its visits on this server, without cookies:
+which page, and which site or shared link sent the visitor. The numbers are on
+**Platform admin → Website visitors**. To see your own campaigns there, share
+links with a `ref`, e.g. `folioiraq.com/?ref=whatsapp` or
+`folioiraq.com/ckb/?ref=facebook`. The counter goes through `/hit`, which
+`sudo folio site` sets up; if the home page was put on before December 2026,
+run `sudo folio site folioiraq.com` once more after updating.
+
+## An email when an agency signs up (optional)
+
+Folio can email you each time a new agency signs up, sent through a Gmail
+account. Gmail needs an **app password** for it, not the account's own
+password: turn on 2-Step Verification at myaccount.google.com → Security,
+then App passwords → create one called Folio. Then:
+
+```bash
+sudo folio email you@gmail.com
+```
+
+It asks for the app password (typing is hidden), sends a test email and
+turns the notices on. `sudo folio email off` stops them.
+
 ## A terminal that doesn't drop (optional)
 
 A terminal on the server in any browser, the iPhone's included, at its own

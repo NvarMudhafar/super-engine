@@ -2031,3 +2031,21 @@ label.btn.disabled {
   grid-template-columns: 180px 1fr;
   row-gap: 12px;
 }
+
+/* Platform admin: website visitors (server/site-stats.ts) */
+.site-card { margin-block: 16px 20px; }
+.site-list + .small { margin-top: 12px; }
+.site-stats { display: flex; flex-direction: column; gap: 16px; }
+.site-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.site-figures div { display: flex; flex-direction: column; gap: 2px; }
+.site-figures span { font-size: 13px; color: var(--ink-2); }
+.site-figures strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.site-days { display: flex; align-items: flex-end; gap: 3px; height: 96px; border-bottom: 1px solid var(--border); direction: ltr; }
+.site-days span { flex: 1; min-width: 0; background: var(--accent-soft); border-radius: 3px 3px 0 0; }
+.site-days span.signed { background: var(--accent); }
+.site-axis { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink-2); direction: ltr; margin-top: -10px; }
+.site-h { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+.site-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.site-list li { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) 40px; align-items: center; gap: 10px; font-size: 14px; }
+.site-list i { display: block; height: 8px; border-radius: 4px; background: var(--accent); min-width: 2px; }
+.site-list b { text-align: end; font-variant-numeric: tabular-nums; }
