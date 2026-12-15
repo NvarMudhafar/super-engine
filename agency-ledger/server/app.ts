@@ -402,6 +402,7 @@ export function createApp(sql: Sql, config: Config) {
     const userId = sql.tx(() => {
       const companyId = createCompany(sql, {
         name: input.companyName,
+        phone: input.phone,
         baseCurrency: input.baseCurrency,
         currencies: input.currencies,
         trialDays: config.trialDays,
@@ -427,6 +428,7 @@ export function createApp(sql: Sql, config: Config) {
           `${input.companyName} just signed up for a ${config.trialDays}-day trial.`,
           '',
           `Owner: ${input.name}`,
+          `Phone: ${input.phone}`,
           `Email: ${input.email}`,
           `Currency: ${input.baseCurrency}`,
           `When: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,

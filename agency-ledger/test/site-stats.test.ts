@@ -122,6 +122,7 @@ test('a new sign-up emails whoever runs Folio', async () => {
     await new Client(app).ok('POST', '/api/auth/signup', {
       companyName: 'هەولێر تراڤڵ',
       name: 'Karwan Aziz',
+      phone: '0750 123 4567',
       email: 'karwan@example.com',
       password: 'correct horse battery',
       baseCurrency: 'USD',
@@ -138,6 +139,7 @@ test('a new sign-up emails whoever runs Folio', async () => {
     const body = decode(mail.data);
     assert.match(body, /هەولێر تراڤڵ just signed up for a 14-day trial/);
     assert.match(body, /Email: karwan@example.com/);
+    assert.match(body, /Phone: 0750 123 4567/);
   } finally {
     smtp.close();
   }

@@ -1209,4 +1209,10 @@ export const AR: Record<string, string> = {
   "Arabic page": "الصفحة العربية",
   "Direct": "مباشر",
   "AI assistants": "مساعدو الذكاء الاصطناعي",
+
+  // Sign-up: phone number
+  "Phone number": "رقم الهاتف",
+  "We use it only to help you get started.": "نستخدمه فقط لمساعدتك في البدء.",
+  "e.g. 0750 123 4567": "مثلاً 0750 123 4567",
+  "{0} must be a phone number, e.g. 0750 123 4567": "حقل {0} يجب أن يكون رقم هاتف، مثلاً 0750 123 4567",
 };

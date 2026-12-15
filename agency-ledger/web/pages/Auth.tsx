@@ -198,12 +198,14 @@ export function ChoosePasswordScreen({ name, onDone }: { name: string; onDone: (
 function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; trialDays: number }) {
   const [companyName, setCompanyName] = useState('');
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, submit } = useSubmit(async () => {
     await post('/auth/signup', {
       companyName,
       name,
+      phone,
       email,
       password,
       // Dollars and dinars to start with; other currencies are a setting.
@@ -226,6 +228,22 @@ function Signup({ onSignedIn, trialDays }: { onSignedIn: () => Promise<void>; tr
       </Field>
       <Field label={t("Your name")} htmlFor="su-name">
         <input id="su-name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+      </Field>
+      <Field label={t("Phone number")} htmlFor="su-phone" hint={t("We use it only to help you get started.")}>
+        <input
+          id="su-phone"
+          className="input"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          dir="ltr"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          required
+          pattern="[+]?[0-9 ()\-]{7,30}"
+          title={t("e.g. 0750 123 4567")}
+          placeholder="0750 123 4567"
+        />
       </Field>
       <Field label={t("Email")} htmlFor="su-email">
         <input id="su-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

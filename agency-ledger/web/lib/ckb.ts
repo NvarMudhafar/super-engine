@@ -1204,4 +1204,10 @@ export const CKB: Record<string, string> = {
   "Arabic page": "پەڕەی عەرەبی",
   "Direct": "ڕاستەوخۆ",
   "AI assistants": "یاریدەدەرانی AI",
+
+  // Sign-up: phone number
+  "Phone number": "ژمارەی تەلەفۆن",
+  "We use it only to help you get started.": "تەنها بۆ یارمەتیدانت لە دەستپێکردندا بەکاری دەهێنین.",
+  "e.g. 0750 123 4567": "بۆ نموونە 0750 123 4567",
+  "{0} must be a phone number, e.g. 0750 123 4567": "{0} دەبێت ژمارەی تەلەفۆن بێت، بۆ نموونە 0750 123 4567",
 };

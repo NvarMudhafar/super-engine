@@ -72,6 +72,7 @@ const ERROR_PATTERNS: [RegExp, string][] = [
   [/^(.+) is required$/, '{0} is required'],
   [/^(.+) must be a date \(YYYY-MM-DD\)$/, '{0} must be a date (YYYY-MM-DD)'],
   [/^(.+) must be a valid email address$/, '{0} must be a valid email address'],
+  [/^(.+) must be a phone number, e\.g\. 0750 123 4567$/, '{0} must be a phone number, e.g. 0750 123 4567'],
   [/^(.+) must be more than zero$/, '{0} must be more than zero'],
   [/^Enter how much of the (.+) balance this settles\.$/, 'Enter how much of the {0} balance this settles.'],
   [/^Enter how much (.+) arrived\.$/, 'Enter how much {0} arrived.'],

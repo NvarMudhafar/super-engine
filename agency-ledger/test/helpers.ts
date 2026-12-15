@@ -82,6 +82,7 @@ export async function signup(app: App, opts: { company?: string; baseCurrency?: 
   await c.ok('POST', '/api/auth/signup', {
     companyName: opts.company ?? `Agency ${n}`,
     name: 'Owner',
+    phone: '0750 123 4567',
     email,
     password: 'correct horse battery',
     baseCurrency: opts.baseCurrency ?? 'USD',

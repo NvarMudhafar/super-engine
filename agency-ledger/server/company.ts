@@ -43,6 +43,8 @@ export const STARTER_EXPENSES = [
 
 export interface NewCompany {
   name: string;
+  /** The agency's phone, asked at sign-up; shown on its invoices too. */
+  phone?: string | null;
   baseCurrency: Currency;
   currencies: Currency[];
   trialDays: number;
@@ -53,9 +55,10 @@ export function createCompany(sql: Sql, input: NewCompany): number {
   const currencies = [...new Set<Currency>([input.baseCurrency, ...input.currencies])];
   const created = nowIso();
   const { id: companyId } = sql.run(
-    `INSERT INTO companies (name, base_currency, currencies, trial_ends_at, rates_updated_at, created_at)
-     VALUES (?, ?, ?, ?, NULL, ?)`,
+    `INSERT INTO companies (name, phone, base_currency, currencies, trial_ends_at, rates_updated_at, created_at)
+     VALUES (?, ?, ?, ?, ?, NULL, ?)`,
     input.name,
+    input.phone ?? null,
     input.baseCurrency,
     JSON.stringify(currencies),
     addDays(today(), input.trialDays),

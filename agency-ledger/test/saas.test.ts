@@ -254,6 +254,7 @@ test('sign-in, sessions and request hygiene', async () => {
   const dupe = await anon.post('/api/auth/signup', {
     companyName: 'Copycat',
     name: 'X',
+    phone: '0750 123 4567',
     email: owner.email.toUpperCase(),
     password: 'long enough pw',
     baseCurrency: 'USD',
@@ -263,12 +264,27 @@ test('sign-in, sessions and request hygiene', async () => {
   const weak = await anon.post('/api/auth/signup', {
     companyName: 'Weak',
     name: 'X',
+    phone: '0750 123 4567',
     email: 'weak@example.com',
     password: 'short',
     baseCurrency: 'USD',
   });
   assert.equal(weak.status, 400);
   assert.match(weak.body.error, /at least 8/);
+
+  // A phone number is needed to sign up, and it must look like one.
+  const noPhone = { companyName: 'Silent', name: 'X', email: 'silent@example.com', password: 'long enough pw', baseCurrency: 'USD' };
+  const missing = await anon.post('/api/auth/signup', noPhone);
+  assert.equal(missing.status, 400);
+  assert.equal(missing.body.error, 'Phone is required');
+  const wrong = await anon.post('/api/auth/signup', { ...noPhone, phone: 'call me' });
+  assert.equal(wrong.status, 400);
+  assert.equal(wrong.body.error, 'Phone must be a phone number, e.g. 0750 123 4567');
+  for (const [i, phone] of ['0750 123 4567', '+964 750 123 4567', '07501234567', '(0750) 123-4567'].entries()) {
+    const c = new Client(app);
+    await c.ok('POST', '/api/auth/signup', { ...noPhone, email: `phone${i}@example.com`, phone });
+    assert.equal((await c.ok('GET', '/api/me')).company.phone, phone);
+  }
 
   // Writes must be JSON.
   const form = await app.request('/api/parties', {
@@ -679,7 +695,7 @@ test('the platform admin deletes an agency for good, and its emails can sign up 
   // Its emails sign up again.
   const again = new Client(app);
   await again.ok('POST', '/api/auth/signup', {
-    companyName: 'Zagros Travel', name: 'Owner', email: owner.email, password: 'a fresh start please', baseCurrency: 'USD', currencies: ['USD'],
+    companyName: 'Zagros Travel', name: 'Owner', phone: '0750 123 4567', email: owner.email, password: 'a fresh start please', baseCurrency: 'USD', currencies: ['USD'],
   });
   assert.equal((await again.ok('GET', '/api/me')).company.name, 'Zagros Travel');
   // Noted in the operator's own log.

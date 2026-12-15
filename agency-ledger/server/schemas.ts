@@ -46,9 +46,18 @@ export function parse<T extends z.ZodType>(schema: T, data: unknown): z.output<T
 export const password = z.string().min(8, 'must be at least 8 characters').max(200);
 export const email = z.string().trim().toLowerCase().max(200).pipe(z.email('must be a valid email address'));
 
+/** A phone number as people type it: 0750 123 4567, +964 750 123 4567, 07501234567. */
+export const phoneNumber = z
+  .string({ error: 'is required' })
+  .trim()
+  .min(1, 'is required')
+  .max(30, 'must be at most 30 characters')
+  .refine((v) => /^\+?\d{7,15}$/.test(v.replace(/[\s\-().]/g, '')), 'must be a phone number, e.g. 0750 123 4567');
+
 export const signupInput = z.object({
   companyName: requiredText(120),
   name: requiredText(120),
+  phone: phoneNumber,
   email,
   password,
   baseCurrency: currency,
