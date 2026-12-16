@@ -21,9 +21,6 @@ interface FormState {
   notes: string;
   /** Rates agreed for this sale; a currency left out uses today's rate. */
   rates: Partial<Record<Currency, number>>;
-  /** From a pasted PNR. */
-  segments: Segment[];
-  tickets: Ticket[];
   passports: Passport[];
   visaStatus: VisaStage;
   /** What was sold: one item, or several (two tickets, a hotel and a visa). */
@@ -152,6 +149,9 @@ interface ItemState {
   description: string;
   /** Who it is for, one per line: two tickets can be for two people. */
   passengers: string;
+  /** A ticket's flights and ticket numbers, from a pasted PNR. */
+  segments: Segment[];
+  tickets: Ticket[];
   reference: string;
   travelDate: string;
   returnDate: string;
@@ -166,6 +166,8 @@ const newItem = (service: Service, supplierId: number | null = null, passengers 
   service,
   description: '',
   passengers,
+  segments: [],
+  tickets: [],
   reference: '',
   travelDate: '',
   returnDate: '',
@@ -193,8 +195,6 @@ function SaleForm({ id }: { id?: number }) {
           agentId: me.user.id,
           notes: '',
           rates: {},
-          segments: [],
-          tickets: [],
           passports: [],
           visaStatus: 'received',
           items: [
@@ -205,7 +205,8 @@ function SaleForm({ id }: { id?: number }) {
           ],
         },
   );
-  const [pasting, setPasting] = useState(false);
+  /** The item a PNR is being pasted for. */
+  const [pasting, setPasting] = useState<string | null>(null);
   const [passportsOpen, setPassportsOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -226,6 +227,9 @@ function SaleForm({ id }: { id?: number }) {
       service: i.service as Service,
       description: i.description ?? '',
       passengers: i.passengers ?? b.passengers ?? '',
+      // Saved before flights were kept per item: the booking's go on its one item.
+      segments: ('segments' in i && i.segments) || (d.items?.length ? [] : b.segments ?? []),
+      tickets: ('tickets' in i && i.tickets) || (d.items?.length ? [] : b.tickets ?? []),
       reference: i.reference ?? '',
       travelDate: i.travelDate ?? '',
       returnDate: i.returnDate ?? '',
@@ -241,8 +245,6 @@ function SaleForm({ id }: { id?: number }) {
       agentId: b.agentId,
       notes: b.notes ?? '',
       rates: b.rates ?? {},
-      segments: b.segments ?? [],
-      tickets: b.tickets ?? [],
       passports: (b.passports ?? []).map(({ issue: _issue, ...p }) => p),
       visaStatus: b.visaStatus ?? 'received',
       items,
@@ -305,6 +307,8 @@ function SaleForm({ id }: { id?: number }) {
       service: i.service,
       description: i.description || null,
       passengers: i.passengers.trim() || null,
+      segments: i.segments,
+      tickets: i.tickets,
       reference: i.reference || null,
       travelDate: i.travelDate || null,
       returnDate: HINTS[i.service].ret ? i.returnDate || null : null,
@@ -321,8 +325,9 @@ function SaleForm({ id }: { id?: number }) {
       costCurrency: form.costCurrency,
       agentId: form.agentId,
       notes: form.notes,
-      segments: form.segments,
-      tickets: form.tickets,
+      // Every item's flights, for apps that know one item per booking.
+      segments: form.items.flatMap((i) => i.segments),
+      tickets: form.items.flatMap((i) => i.tickets),
       passports: form.passports.filter((p) => names.includes(p.name) && (p.number || p.expiry)),
       visaStatus: hasVisa ? form.visaStatus : null,
       // Always record the rate the sale was made at, agreed or today's.
@@ -365,8 +370,8 @@ function SaleForm({ id }: { id?: number }) {
         <Card
           title={t("Customer and travellers")}
           actions={
-            flightItem && (
-              <button type="button" className="btn sm" onClick={() => setPasting(true)}>
+            flightItem && !several && (
+              <button type="button" className="btn sm" onClick={() => setPasting(flightItem.key)}>
                 {t("Paste a PNR")}
               </button>
             )
@@ -386,22 +391,6 @@ function SaleForm({ id }: { id?: number }) {
                 onOpen={() => setPassportsOpen(true)}
                 onChange={(list) => set('passports', list)}
               />
-            )}
-            {form.segments.length > 0 && (
-              <div className="full trip-summary">
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <strong>{t("Flights from the PNR")}</strong>
-                  <button type="button" className="btn ghost sm" onClick={() => setForm((f) => (f ? { ...f, segments: [], tickets: [] } : f))}>
-                    {t("Remove")}
-                  </button>
-                </div>
-                <FlightList segments={form.segments} />
-                {form.tickets.length > 0 && (
-                  <div className="cell-sub">
-                    {t('Tickets: {numbers}', { numbers: form.tickets.map((tk) => tk.number).join(', ') })}
-                  </div>
-                )}
-              </div>
             )}
             {hasVisa && (
               <Field label={t("Visa stage")} htmlFor="bf-visa">
@@ -425,14 +414,21 @@ function SaleForm({ id }: { id?: number }) {
               title={several ? t('Item {n}: {service}', { n: n + 1, service: t(serviceLabel(item.service)) }) : t("What did you sell?")}
               actions={
                 several && (
-                  <button
-                    type="button"
-                    className="btn ghost sm"
-                    onClick={() => setForm((f) => (f ? { ...f, items: f.items.filter((i) => i.key !== item.key) } : f))}
-                    aria-label={t('Remove item {n}', { n: n + 1 })}
-                  >
-                    {t("Remove")}
-                  </button>
+                  <span className="row" style={{ gap: 6 }}>
+                    {(item.service === 'flight' || item.service === 'change') && (
+                      <button type="button" className="btn sm" onClick={() => setPasting(item.key)}>
+                        {t("Paste a PNR")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn ghost sm"
+                      onClick={() => setForm((f) => (f ? { ...f, items: f.items.filter((i) => i.key !== item.key) } : f))}
+                      aria-label={t('Remove item {n}', { n: n + 1 })}
+                    >
+                      {t("Remove")}
+                    </button>
+                  </span>
                 )
               }
             >
@@ -444,6 +440,22 @@ function SaleForm({ id }: { id?: number }) {
                 <Field label={t("Passenger name(s)")} htmlFor={`bf-pax-${item.key}`} hint={t("One per line, as on the passport.")} className="full">
                   <textarea id={`bf-pax-${item.key}`} className="textarea" rows={2} value={item.passengers} onChange={(e) => setItem(item.key, { passengers: e.target.value })} />
                 </Field>
+                {item.segments.length > 0 && (
+                  <div className="full trip-summary">
+                    <div className="row" style={{ justifyContent: 'space-between' }}>
+                      <strong>{t("Flights from the PNR")}</strong>
+                      <button type="button" className="btn ghost sm" onClick={() => setItem(item.key, { segments: [], tickets: [] })}>
+                        {t("Remove")}
+                      </button>
+                    </div>
+                    <FlightList segments={item.segments} />
+                    {item.tickets.length > 0 && (
+                      <div className="cell-sub">
+                        {t('Tickets: {numbers}', { numbers: item.tickets.map((tk) => tk.number).join(', ') })}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <Field label={t(hints.reference)} htmlFor={`bf-ref-${item.key}`}>
                   <input id={`bf-ref-${item.key}`} className="input" value={item.reference} onChange={(e) => setItem(item.key, { reference: e.target.value })} />
                 </Field>
@@ -610,7 +622,7 @@ function SaleForm({ id }: { id?: number }) {
         {pasting && (
           <PnrPaste
             today={form.date || me.today}
-            onClose={() => setPasting(false)}
+            onClose={() => setPasting(null)}
             onFill={(p) => {
               const dates = pnrDates(p.segments);
               setForm((f) => {
@@ -618,11 +630,9 @@ function SaleForm({ id }: { id?: number }) {
                 // Passports from the PNR replace any typed for the same passenger.
                 const kept = f.passports.filter((x) => !p.passports.some((y) => y.name === x.name));
                 // The flights go on the first ticket item.
-                const target = f.items.find((i) => i.service === 'flight' || i.service === 'change') ?? f.items[0];
+                const target = f.items.find((i) => i.key === pasting) ?? f.items.find((i) => i.service === 'flight' || i.service === 'change') ?? f.items[0];
                 return {
                   ...f,
-                  segments: p.segments.length ? p.segments : f.segments,
-                  tickets: p.tickets.length ? p.tickets : f.tickets,
                   passports: [...kept, ...p.passports],
                   items: f.items.map((i) =>
                     i.key !== target.key
@@ -630,6 +640,8 @@ function SaleForm({ id }: { id?: number }) {
                       : {
                           ...i,
                           passengers: p.passengers.length ? p.passengers.join('\n') : i.passengers,
+                          segments: p.segments.length ? p.segments : i.segments,
+                          tickets: p.tickets.length ? p.tickets : i.tickets,
                           reference: p.locator ?? i.reference,
                           description: p.segments.length ? pnrDescription(p.segments) : i.description,
                           travelDate: dates.travelDate ?? i.travelDate,
@@ -639,7 +651,7 @@ function SaleForm({ id }: { id?: number }) {
                 };
               });
               if (p.passports.length) setPassportsOpen(true);
-              setPasting(false);
+              setPasting(null);
               toast(t("Filled in from the PNR. Check it, then save."));
             }}
           />

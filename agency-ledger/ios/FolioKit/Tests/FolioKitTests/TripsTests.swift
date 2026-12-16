@@ -76,6 +76,28 @@ let pnrJSON = """
         #expect(!full.contains("issue"), "the server's warning is never sent back")
     }
 
+    @Test func eachTicketInABookingHasItsOwnItinerary() throws {
+        let items = #"""
+        [{"id":1,"service":"flight","description":"EBL → IST","passengers":"Aram Ali","reference":"X7K2PQ","travelDate":"2026-12-20","returnDate":null,"supplierId":4,"supplierName":"Qandil Travel","price":30000,"refundedPrice":0,
+          "segments":[{"airline":"TK","flight":"789","cls":"Y","date":"2026-12-20","from":"EBL","to":"IST","depart":"04:30","arrive":"06:35","nextDay":false}],
+          "tickets":[{"number":"2352401234567","passenger":"Aram Ali"}]},
+         {"id":2,"service":"flight","description":"EBL → DXB","passengers":"Shno Aziz","reference":"Y8L3RQ","travelDate":"2026-12-22","returnDate":null,"supplierId":4,"supplierName":"Qandil Travel","price":28000,"refundedPrice":0,
+          "segments":[{"airline":"FZ","flight":"212","cls":"Y","date":"2026-12-22","from":"EBL","to":"DXB","depart":"10:00","arrive":"12:10","nextDay":false}],
+          "tickets":[{"number":"1412401234567","passenger":"Shno Aziz"}]}]
+        """#
+        let d = try decode(bookingJSON(items: items), as: BookingDetail.self)
+        let second = try #require(d.items?.last)
+        let doc = Documents.itinerary(d, item: second, company: company, today: "2026-12-12", .load(.en))
+        #expect(doc.meta.first == "PNR Y8L3RQ")
+        guard case let .table(pax) = doc.blocks[0], case let .table(flights) = doc.blocks[1] else {
+            Issue.record("expected the passengers, then the flights")
+            return
+        }
+        #expect(pax.rows.map { $0.cells[0] } == ["Shno Aziz"], "only this ticket's passenger")
+        #expect(flights.rows.count == 1)
+        #expect(flights.rows[0].cells[3].contains("DXB"))
+    }
+
     @Test func theItineraryHasPassengersTicketsAndFlightsButNoPrices() throws {
         let d = try decode(tripBookingJSON(), as: BookingDetail.self)
         let doc = Documents.itinerary(d, company: company, today: "2026-12-12", .load(.en))

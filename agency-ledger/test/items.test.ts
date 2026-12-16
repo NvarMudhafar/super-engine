@@ -252,3 +252,29 @@ test('each item has its own passengers; the booking keeps everyone on it', async
   const { id: plain } = await c.ok('POST', '/api/bookings', trip(s));
   assert.ok((await c.ok('GET', `/api/bookings/${plain}`)).items.every((i: any) => i.passengers === 'AHMED KARIM\nSARA KARIM'));
 });
+
+test('each ticket keeps its own flights, for its own itinerary', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await makePro(sql, c);
+  const s = await seed(c);
+  const seg = (from: string, to: string, date: string) => ({ airline: 'TK', flight: '789', cls: 'Y', date, from, to, depart: '04:30', arrive: '06:35', nextDay: false });
+  const items = [
+    { service: 'flight', description: 'EBL → IST', passengers: 'AHMED KARIM', reference: 'X7K2QP', supplierId: s.ticketing, price: m(300), cost: m(270),
+      segments: [seg('EBL', 'IST', '2026-12-10')], tickets: [{ number: '2351234567890', passenger: 'AHMED KARIM' }] },
+    { service: 'flight', description: 'EBL → DXB', passengers: 'SARA KARIM', reference: 'Y8L3RQ', supplierId: s.ticketing, price: m(280), cost: m(250),
+      segments: [seg('EBL', 'DXB', '2026-12-12')], tickets: [{ number: '1761234567890', passenger: 'SARA KARIM' }] },
+    { service: 'hotel', description: 'Hilton Istanbul', passengers: 'AHMED KARIM', supplierId: s.hotel, price: m(700), cost: m(600) },
+  ];
+  const { id } = await c.ok('POST', '/api/bookings', trip(s, { items }));
+  let d = await c.ok('GET', `/api/bookings/${id}`);
+  assert.deepEqual(d.items.map((i: any) => i.segments.map((x: any) => x.to)), [['IST'], ['DXB'], []]);
+  assert.deepEqual(d.items.map((i: any) => i.tickets.map((x: any) => x.passenger)), [['AHMED KARIM'], ['SARA KARIM'], []]);
+  // The booking holds them all, for the travel details and older apps.
+  assert.deepEqual(d.booking.segments.map((x: any) => x.to), ['IST', 'DXB']);
+  // A save that leaves the flights out keeps each ticket's own.
+  const kept = items.map(({ segments: _s, tickets: _t, ...rest }) => rest);
+  await c.ok('PUT', `/api/bookings/${id}`, trip(s, { items: kept }));
+  d = await c.ok('GET', `/api/bookings/${id}`);
+  assert.deepEqual(d.items.map((i: any) => i.segments.map((x: any) => x.to)), [['IST'], ['DXB'], []]);
+});

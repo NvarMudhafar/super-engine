@@ -317,10 +317,25 @@ const VOUCHER_DATES: Record<string, [string, string]> = {
 /** For the travellers: their flights, names, PNR and tickets. No prices. */
 export function PrintItinerary({ id }: { id: number }) {
   const { me } = useSession();
+  const { query } = useLocation();
   const q = useQuery<BookingDetail>(`/bookings/${id}`);
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
-  const { booking: b, customer } = q.data;
+  const { booking, customer } = q.data;
+  // A booking of several tickets prints an itinerary per ticket: its passengers, PNR and flights.
+  const item = q.data.items?.find((i) => String(i.id) === query.get('item'));
+  const b = item
+    ? {
+        ...booking,
+        description: item.description,
+        passengers: item.passengers ?? booking.passengers,
+        reference: item.reference,
+        travelDate: item.travelDate,
+        returnDate: item.returnDate,
+        segments: item.segments ?? [],
+        tickets: item.tickets ?? [],
+      }
+    : booking;
   const ref = `B-${b.number}`;
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const ticketOf = (name: string) => b.tickets.find((tk) => tk.passenger === name)?.number;

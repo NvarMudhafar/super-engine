@@ -151,6 +151,9 @@ export interface BookingItem {
   description: string | null;
   /** Who this item is for, one per line. */
   passengers: string | null;
+  /** A ticket's flights and ticket numbers, from a pasted PNR. */
+  segments?: Segment[];
+  tickets?: Ticket[];
   reference: string | null;
   travelDate: string | null;
   returnDate: string | null;

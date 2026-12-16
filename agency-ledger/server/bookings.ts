@@ -74,6 +74,8 @@ export interface ItemRow {
   service: string;
   description: string | null;
   passengers: string | null;
+  segments: string | null;
+  tickets: string | null;
   reference: string | null;
   travel_date: string | null;
   return_date: string | null;
@@ -100,6 +102,9 @@ export function itemsOf(input: BookingInput): BookingItemInput[] {
       service: input.service,
       description: input.description,
       passengers: input.passengers,
+      // An older app's single item: the booking's flights are its own.
+      segments: input.segments,
+      tickets: input.tickets,
       reference: input.reference,
       travelDate: input.travelDate ?? null,
       returnDate: input.returnDate ?? null,
@@ -152,21 +157,28 @@ function splitBase(total: number, amounts: number[]): number[] {
 }
 
 function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: BookingItemInput[], priceBase: number, costBase: number, passengers: string | null) {
+  // Flights left out of a save stay with the item in the same place.
+  const before = sql.all<{ segments: string | null; tickets: string | null }>(
+    `SELECT segments, tickets FROM booking_items WHERE booking_id = ? ORDER BY position, id`,
+    bookingId,
+  );
   sql.run(`DELETE FROM booking_items WHERE booking_id = ?`, bookingId);
   const prices = splitBase(priceBase, items.map((i) => i.price));
   const costs = splitBase(costBase, items.map((i) => i.cost));
   items.forEach((i, n) =>
     sql.run(
       `INSERT INTO booking_items
-         (company_id, booking_id, position, service, description, passengers, reference, travel_date, return_date, supplier_id,
+         (company_id, booking_id, position, service, description, passengers, segments, tickets, reference, travel_date, return_date, supplier_id,
           price, cost, price_base, cost_base)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ctx.companyId,
       bookingId,
       n + 1,
       i.service,
       i.description,
       i.passengers === undefined ? passengers : i.passengers,
+      i.segments === undefined ? before[n]?.segments ?? null : listJson(i.segments),
+      i.tickets === undefined ? before[n]?.tickets ?? null : listJson(i.tickets),
       i.reference,
       i.travelDate ?? null,
       i.returnDate ?? null,
@@ -300,8 +312,14 @@ const readList = <T>(s: string | null): T[] => (s ? (JSON.parse(s) as T[]) : [])
 
 /** The trip columns for a save: what was sent, or (left out) what the booking had. */
 function tripColumns(input: BookingInput, items: BookingItemInput[], b?: BookingRow) {
-  const keep = <K extends 'segments' | 'tickets' | 'passports'>(k: K) =>
-    input[k] === undefined ? (b ? b[k] : null) : listJson(input[k]);
+  const keep = <K extends 'segments' | 'tickets' | 'passports'>(k: K) => {
+    // Flights and tickets: every item's, in order, once the items carry them.
+    if (k !== 'passports') {
+      const own = items.map((i) => i[k as 'segments' | 'tickets']);
+      if (own.some((x) => x != null)) return listJson(own.flatMap((x) => (x ?? []) as unknown[]));
+    }
+    return input[k] === undefined ? (b ? b[k] : null) : listJson(input[k]);
+  };
   // A booking with a visa in it follows the application's stage.
   const hasVisa = items.some((i) => i.service === 'visa');
   const visa = !hasVisa ? null : input.visaStatus ?? b?.visa_status ?? 'received';
@@ -738,6 +756,8 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
       service: i.service,
       description: i.description,
       passengers: i.passengers,
+      segments: readList<Segment>(i.segments),
+      tickets: readList<Ticket>(i.tickets),
       reference: i.reference,
       travelDate: i.travel_date,
       returnDate: i.return_date,

@@ -456,6 +456,17 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE booking_items ADD COLUMN passengers TEXT;
   UPDATE booking_items SET passengers = (SELECT b.passengers FROM bookings b WHERE b.id = booking_items.booking_id);
   `,
+  /* 17 — flights and ticket numbers per item, so each ticket has its own
+     itinerary. What a booking had goes on its first ticket item. */ `
+  ALTER TABLE booking_items ADD COLUMN segments TEXT;   -- JSON, as bookings.segments
+  ALTER TABLE booking_items ADD COLUMN tickets TEXT;    -- JSON, as bookings.tickets
+  UPDATE booking_items
+     SET segments = (SELECT b.segments FROM bookings b WHERE b.id = booking_items.booking_id),
+         tickets = (SELECT b.tickets FROM bookings b WHERE b.id = booking_items.booking_id)
+   WHERE id = (SELECT i.id FROM booking_items i
+                WHERE i.booking_id = booking_items.booking_id AND i.service IN ('flight', 'change')
+                ORDER BY i.position, i.id LIMIT 1);
+  `,
 ];
 
 function migrate(sql: Sql) {

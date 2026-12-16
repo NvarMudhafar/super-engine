@@ -197,9 +197,12 @@ struct BookingDetailView: View {
                     }
                     // For the travellers: the itinerary, or a hotel or travel voucher.
                     if d.hasSeveralItems {
-                        if d.items?.contains(where: { $0.service == "flight" || $0.service == "change" }) == true {
-                            ShareDocumentButton(title: model.t("Itinerary"), systemImage: "airplane") {
-                                Documents.itinerary(d, company: me.company, today: me.today, model.localizer)
+                        // One itinerary per ticket: its own passengers, PNR and flights.
+                        let tickets = (d.items ?? []).filter { $0.service == "flight" || $0.service == "change" }
+                        ForEach(tickets) { item in
+                            ShareDocumentButton(title: tickets.count > 1 ? model.t("Itinerary") + ": " + (item.description ?? item.passengers ?? "") : model.t("Itinerary"),
+                                                systemImage: "airplane") {
+                                Documents.itinerary(d, item: tickets.count > 1 ? item : nil, company: me.company, today: me.today, model.localizer)
                             }
                         }
                     } else if let title = Documents.travelDocumentTitle(d.booking.service) {

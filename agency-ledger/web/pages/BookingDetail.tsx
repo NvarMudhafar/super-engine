@@ -17,7 +17,14 @@ import { VISA_STAGE_LABELS, VISA_STAGES, type VisaStage } from '../../shared/tra
 export function travelDocuments(d: BookingDetail): { to: string; label: string }[] {
   const items = d.items?.length ? d.items : [{ id: 0, service: d.booking.service, description: d.booking.description }];
   const out: { to: string; label: string }[] = [];
-  if (items.some((i) => i.service === 'flight' || i.service === 'change')) out.push({ to: `/print/itinerary/${d.booking.id}`, label: t('Itinerary') });
+  // One itinerary per ticket: each with its own passengers, PNR and flights.
+  const tickets = items.filter((i) => i.service === 'flight' || i.service === 'change');
+  for (const i of tickets) {
+    out.push({
+      to: `/print/itinerary/${d.booking.id}${tickets.length > 1 && i.id ? `?item=${i.id}` : ''}`,
+      label: tickets.length > 1 ? `${t('Itinerary')}: ${i.description || (('passengers' in i && typeof i.passengers === 'string' && i.passengers.split(/\r?\n/)[0]) || `#${tickets.indexOf(i) + 1}`)}` : t('Itinerary'),
+    });
+  }
   const vouchers = items.filter((i) => travelDocument(i.service)?.path === 'travel-voucher');
   for (const i of vouchers) {
     const label = t(travelDocument(i.service)!.label);

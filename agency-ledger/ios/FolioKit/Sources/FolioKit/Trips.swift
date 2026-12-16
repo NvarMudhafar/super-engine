@@ -120,13 +120,18 @@ extension Documents {
     // MARK: Itinerary
 
     /// For the travellers: passengers and tickets, flights, the PNR. No prices.
-    public static func itinerary(_ d: BookingDetail, company: Company, today: String, _ l: Localizer) -> PrintedDocument {
+    /// The itinerary of a booking, or (`item`) of one ticket in a booking of several: its passengers, PNR and flights.
+    public static func itinerary(_ d: BookingDetail, item: BookingDetail.Item? = nil, company: Company, today: String, _ l: Localizer) -> PrintedDocument {
         let b = d.booking
+        let description = item.map { $0.description } ?? b.description
+        let reference = item.map { $0.reference } ?? b.reference
+        let travelDate = item.map { $0.travelDate } ?? b.travelDate
+        let returnDate = item.map { $0.returnDate } ?? b.returnDate
         let lang = l.language
         let date = { (iso: String?) in DateFormat.day(iso, language: lang) }
         let ref = "B-\(b.number)"
-        let tickets = b.tickets ?? []
-        let names = pax(b.passengers)
+        let tickets = item.map { $0.tickets ?? [] } ?? b.tickets ?? []
+        let names = pax(item?.passengers ?? b.passengers)
         var blocks: [PrintedDocument.Block] = []
         if !names.isEmpty {
             var rows = names.map { name in
@@ -139,7 +144,7 @@ extension Documents {
                                        columns: [.init(title: l.t("Passenger"), numeric: false, weight: 2), .init(title: l.t("Ticket"), numeric: true, weight: 1.4)],
                                        rows: rows, footer: nil)))
         }
-        let segments = b.segments ?? []
+        let segments = item.map { $0.segments ?? [] } ?? b.segments ?? []
         if !segments.isEmpty {
             let rows = segments.map { s in
                 PrintedDocument.Row(
@@ -159,14 +164,14 @@ extension Documents {
                                        rows: rows, footer: nil)))
         } else {
             var fields: [PrintedDocument.Field] = []
-            if let r = b.description, !r.isEmpty { fields.append(.init(label: l.t("Route"), value: r)) }
-            if let t = b.travelDate { fields.append(.init(label: l.t("Departure"), value: date(t))) }
-            if let r = b.returnDate { fields.append(.init(label: l.t("Return"), value: date(r))) }
+            if let r = description, !r.isEmpty { fields.append(.init(label: l.t("Route"), value: r)) }
+            if let t = travelDate { fields.append(.init(label: l.t("Departure"), value: date(t))) }
+            if let r = returnDate { fields.append(.init(label: l.t("Return"), value: date(r))) }
             if !fields.isEmpty { blocks.append(.fields(fields)) }
         }
         blocks.append(.text(l.t("Times are local to each airport. Check in at least three hours before an international flight, with the passport named on the ticket.")))
         var meta = [l.t("No. {ref}", ["ref": ref]), l.t("Date {date}", ["date": date(today)])]
-        if let pnr = b.reference, !pnr.isEmpty { meta.insert(l.t("PNR {ref}", ["ref": pnr]), at: 0) }
+        if let pnr = reference, !pnr.isEmpty { meta.insert(l.t("PNR {ref}", ["ref": pnr]), at: 0) }
         let (name, lines) = agency(company)
         return PrintedDocument(
             fileName: l.t("Itinerary {ref}", ["ref": ref]),
