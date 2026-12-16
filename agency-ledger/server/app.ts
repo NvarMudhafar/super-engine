@@ -1099,6 +1099,8 @@ export function createApp(sql: Sql, config: Config) {
     return c.json({
       ...detail,
       booking: withoutCosts(detail.booking),
+      // Each item's cost and profit too.
+      items: detail.items.map(({ cost: _c, refundedCost: _rc, profitBase: _p, ...i }) => i),
       refunds: detail.refunds.map((r) => ({ ...r, supplierAmount: undefined })),
       // A supplier payment linked to the booking would reveal the cost.
       vouchers: detail.vouchers.filter((v) => v.type === 'receipt'),

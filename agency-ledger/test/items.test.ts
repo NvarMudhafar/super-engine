@@ -212,3 +212,20 @@ test('every booking from before becomes a booking of one item, refunds included'
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('sales agents see what was sold in a booking, never its costs or profit', async () => {
+  const { app, sql } = setup();
+  const owner = await signup(app);
+  await makePro(sql, owner);
+  const s = await seed(owner);
+  const { id } = await owner.ok('POST', '/api/bookings', trip(s));
+  await owner.ok('POST', '/api/users', { name: 'Lana', email: 'lana@example.com', role: 'agent', password: 'agent password 1' });
+  const { staffSignIn } = await import('./helpers.ts');
+  const agent = await staffSignIn(app, 'lana@example.com', 'agent password 1');
+  const d = await agent.ok('GET', `/api/bookings/${id}`);
+  assert.equal(d.items.length, 4);
+  assert.deepEqual(d.items.map((i: any) => i.price), [m(300), m(250), m(700), m(80)]);
+  const text = JSON.stringify(d.items);
+  for (const secret of ['cost', 'refundedCost', 'profitBase']) assert.ok(!text.includes(`"${secret}"`), `no ${secret} for agents`);
+  assert.equal(d.booking.cost, undefined);
+});
