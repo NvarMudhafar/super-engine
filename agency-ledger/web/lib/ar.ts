@@ -1227,4 +1227,16 @@ export const AR: Record<string, string> = {
   "This item has no supplier to refund from.": "لا يوجد مجهّز لهذا البند لاسترجاع المبلغ منه.",
   "Which item is being refunded?": "أي بند يُسترجع مبلغه؟",
   "You pay suppliers": "تدفع للمجهّزين",
+
+  // Choosing itineraries
+  "Which itineraries?": "أي خطوط سير؟",
+  "Each ticket prints on its own page, so every traveller gets their own.": "تُطبع كل تذكرة في صفحة مستقلة، ليحصل كل مسافر على نسخته.",
+  "Print {n} itinerary": "طباعة خط السير ({n})",
+  "Print {n} itineraries": "طباعة خطوط السير ({n})",
+  "Share {n} itinerary": "مشاركة خط السير ({n})",
+  "Share {n} itineraries": "مشاركة خطوط السير ({n})",
+  "Select all": "تحديد الكل",
+  "Tick at least one": "اختر واحداً على الأقل",
+  "Tickets": "التذاكر",
+  "{n} of {total} ticked": "المحدد: {n} من {total}",
 };

@@ -21,10 +21,13 @@ function PrintFrame({
   meta,
   foot,
   children,
+  toolbar = true,
 }: {
   title: string;
   docTitle: string;
   meta: ReactNode;
+  /** Off for the second page on of a printout of several (itineraries). */
+  toolbar?: boolean;
   /** Kept at the foot of the page, above the credit (signature lines). */
   foot?: ReactNode;
   children: ReactNode;
@@ -37,7 +40,7 @@ function PrintFrame({
   }, [title]);
   return (
     <div className="print-root folio-light" style={{ minHeight: '100vh', paddingBottom: 24 }}>
-      <div className="print-toolbar no-print">
+      {toolbar && <div className="print-toolbar no-print">
         {DEMO ? (
           <>
             <button className="btn" onClick={() => history.back()}>
@@ -59,7 +62,7 @@ function PrintFrame({
             </button>
           </>
         )}
-      </div>
+      </div>}
       <article
         className={`print-page${c.docFold ? '' : ' no-fold'}`}
         style={{ '--doc-accent': c.docAccent ?? APRICOT } as CSSProperties}
@@ -316,14 +319,27 @@ const VOUCHER_DATES: Record<string, [string, string]> = {
 
 /** For the travellers: their flights, names, PNR and tickets. No prices. */
 export function PrintItinerary({ id }: { id: number }) {
-  const { me } = useSession();
   const { query } = useLocation();
   const q = useQuery<BookingDetail>(`/bookings/${id}`);
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
-  const { booking, customer } = q.data;
-  // A booking of several tickets prints an itinerary per ticket: its passengers, PNR and flights.
-  const item = q.data.items?.find((i) => String(i.id) === query.get('item'));
+  // ?items=3,5: those tickets of the booking, a page each (each traveller gets their own).
+  const wanted = (query.get('items') ?? query.get('item') ?? '').split(',').filter(Boolean);
+  const picked = (q.data.items ?? []).filter((i) => wanted.includes(String(i.id)));
+  const pages = picked.length ? picked : [undefined];
+  return (
+    <>
+      {pages.map((item, n) => (
+        <ItineraryPage key={item?.id ?? 0} d={q.data!} item={item} toolbar={n === 0} />
+      ))}
+    </>
+  );
+}
+
+/** One itinerary: of the booking, or of one ticket in it (its passengers, PNR and flights). */
+function ItineraryPage({ d, item, toolbar }: { d: BookingDetail; item?: BookingDetail['items'][number]; toolbar: boolean }) {
+  const { me } = useSession();
+  const { booking, customer } = d;
   const b = item
     ? {
         ...booking,
@@ -342,6 +358,7 @@ export function PrintItinerary({ id }: { id: number }) {
   const loose = b.tickets.filter((tk) => !tk.passenger || !pax.includes(tk.passenger));
   return (
     <PrintFrame
+      toolbar={toolbar}
       title={t('Itinerary {ref}', { ref })}
       docTitle={t('ITINERARY')}
       meta={

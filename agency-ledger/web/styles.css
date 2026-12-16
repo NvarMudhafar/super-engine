@@ -2066,3 +2066,20 @@ label.btn.disabled {
 /* The booking page's items. */
 .items-table td.svc { white-space: nowrap; }
 .items-table tfoot td { font-weight: 800; border-top: 2px solid var(--border); }
+
+/* Itineraries of several tickets: each on its own page. */
+.print-root + .print-root { min-height: 0 !important; padding-top: 0; }
+@media print {
+  .print-root + .print-root .print-page { break-before: page; page-break-before: always; }
+}
+/* "Which itineraries?": a checklist of the booking's tickets. */
+.pick-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 8px; }
+.pick-list { display: flex; flex-direction: column; gap: 8px; }
+.pick-row {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+}
+.pick-row:hover { border-color: var(--accent); }
+.pick-row.on { border-color: var(--accent); background: var(--accent-soft); }
+.pick-row input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

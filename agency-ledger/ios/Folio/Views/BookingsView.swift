@@ -115,7 +115,7 @@ struct BookingRowView: View {
 
 struct BookingDetailView: View {
     enum Sheet: Identifiable {
-        case pay, refund, edit
+        case pay, refund, edit, itineraries
         var id: Self { self }
     }
 
@@ -154,6 +154,8 @@ struct BookingDetailView: View {
                     RefundView(detail: detail)
                 case .edit:
                     BookingFormView(editing: detail) { _ in }
+                case .itineraries:
+                    ItineraryPicker(detail: detail)
                 }
             }
         }
@@ -197,12 +199,13 @@ struct BookingDetailView: View {
                     }
                     // For the travellers: the itinerary, or a hotel or travel voucher.
                     if d.hasSeveralItems {
-                        // One itinerary per ticket: its own passengers, PNR and flights.
+                        // One "Itinerary": a single ticket shares straight away; several open a checklist.
                         let tickets = (d.items ?? []).filter { $0.service == "flight" || $0.service == "change" }
-                        ForEach(tickets) { item in
-                            ShareDocumentButton(title: tickets.count > 1 ? model.t("Itinerary") + ": " + (item.description ?? item.passengers ?? "") : model.t("Itinerary"),
-                                                systemImage: "airplane") {
-                                Documents.itinerary(d, item: tickets.count > 1 ? item : nil, company: me.company, today: me.today, model.localizer)
+                        if tickets.count > 1 {
+                            Button { sheet = .itineraries } label: { Label(model.t("Itinerary"), systemImage: "airplane") }
+                        } else if tickets.count == 1 {
+                            ShareDocumentButton(title: model.t("Itinerary"), systemImage: "airplane") {
+                                Documents.itinerary(d, company: me.company, today: me.today, model.localizer)
                             }
                         }
                     } else if let title = Documents.travelDocumentTitle(d.booking.service) {
@@ -489,6 +492,92 @@ struct BookingDetailView: View {
             model.saved(model.t("{ref} deleted", ["ref": data?.value.booking.ref ?? ""]))
         } catch {
             self.error = model.handle(error)
+        }
+    }
+}
+
+/// "Which itineraries?": tick the tickets; each one is a page of the PDF, so every traveller gets their own.
+struct ItineraryPicker: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let detail: BookingDetail
+    @State private var picked: Set<Int> = []
+    @State private var started = false
+
+    private var tickets: [BookingDetail.Item] {
+        (detail.items ?? []).filter { $0.service == "flight" || $0.service == "change" }
+    }
+    /// In the booking's order, whatever order they were ticked in.
+    private var chosen: [BookingDetail.Item] { tickets.filter { picked.contains($0.id) } }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(tickets) { item in
+                        Button {
+                            if picked.contains(item.id) { picked.remove(item.id) } else { picked.insert(item.id) }
+                        } label: {
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: picked.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(picked.contains(item.id) ? Folio.actionText : Folio.muted)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.description ?? model.t(Service.label(item.service)))
+                                        .font(.folio(15, .semibold, model.language))
+                                        .foregroundStyle(Folio.ink)
+                                    let names = (item.passengers ?? "").split(whereSeparator: \.isNewline).joined(separator: ", ")
+                                    let meta = [names, item.reference.map { model.t("PNR {ref}", ["ref": $0]) }, item.travelDate.map { model.date($0) }]
+                                        .compactMap { $0?.isEmpty == false ? $0 : nil }
+                                    if !meta.isEmpty {
+                                        Text(meta.joined(separator: " · "))
+                                            .font(.folio(13, .regular, model.language))
+                                            .foregroundStyle(Folio.muted)
+                                    }
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityAddTraits(picked.contains(item.id) ? .isSelected : [])
+                    }
+                } header: {
+                    HStack {
+                        Text(model.t("{n} of {total} ticked", ["n": chosen.count, "total": tickets.count]))
+                        Spacer()
+                        Button(picked.count == tickets.count ? model.t("Clear") : model.t("Select all")) {
+                            picked = picked.count == tickets.count ? [] : Set(tickets.map(\.id))
+                        }
+                        .font(.folio(13, .semibold, model.language))
+                    }
+                } footer: {
+                    Text(model.t("Each ticket prints on its own page, so every traveller gets their own."))
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Group {
+                    if let me = model.me, !chosen.isEmpty {
+                        ShareDocumentButton(title: model.tp("Share {n} itinerary", "Share {n} itineraries", chosen.count), systemImage: "square.and.arrow.up", makeAll: {
+                            chosen.map { Documents.itinerary(detail, item: $0, company: me.company, today: me.today, model.localizer) }
+                        })
+                        .buttonStyle(FolioButtonStyle())
+                    } else {
+                        Button(model.t("Tick at least one")) {}
+                            .buttonStyle(FolioButtonStyle())
+                            .disabled(true)
+                    }
+                }
+                .padding(16)
+                .background(.bar)
+            }
+            .navigationTitle(model.t("Which itineraries?"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(model.t("Cancel")) { dismiss() } }
+            }
+            .onAppear {
+                // All ticked to start: printing every ticket is the usual case.
+                if !started { picked = Set(tickets.map(\.id)); started = true }
+            }
         }
     }
 }

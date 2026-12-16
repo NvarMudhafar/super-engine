@@ -18,10 +18,23 @@ enum DocumentPDF {
     /// Writes the PDF to a temporary file and returns where. `logo` is the
     /// agency's own, drawn above its name on the first page.
     static func render(_ doc: PrintedDocument, logo: UIImage? = nil) throws -> URL {
-        let name = doc.fileName.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "")
+        try render([doc], logo: logo)
+    }
+
+    /// Several documents in one PDF, each starting on its own page (itineraries, one per traveller).
+    /// The file is named after the first.
+    static func render(_ docs: [PrintedDocument], logo: UIImage? = nil) throws -> URL {
+        guard let first = docs.first else { throw CocoaError(.fileWriteUnknown) }
+        let name = first.fileName.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).pdf")
         var box = CGRect(origin: .zero, size: page)
         guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { throw CocoaError(.fileWriteUnknown) }
+        for doc in docs { draw(doc, logo: logo, into: context) }
+        context.closePDF()
+        return url
+    }
+
+    private static func draw(_ doc: PrintedDocument, logo: UIImage?, into context: CGContext) {
         let pages = paginate(doc, logo: logo != nil)
         for (i, items) in pages.enumerated() {
             let view = DocumentPageView(doc: doc, logo: logo, items: items, first: i == 0, last: i == pages.count - 1, pageNumber: pages.count > 1 ? (i + 1, pages.count) : nil)
@@ -36,8 +49,6 @@ enum DocumentPDF {
                 context.endPDFPage()
             }
         }
-        context.closePDF()
-        return url
     }
 
     /// What goes on a page, in order.
@@ -296,7 +307,20 @@ struct ShareDocumentButton: View {
     @Environment(AppModel.self) private var model
     let title: String
     var systemImage = "square.and.arrow.up"
-    let make: () async throws -> PrintedDocument
+    let makeAll: () async throws -> [PrintedDocument]
+
+    init(title: String, systemImage: String = "square.and.arrow.up", make: @escaping () async throws -> PrintedDocument) {
+        self.title = title
+        self.systemImage = systemImage
+        self.makeAll = { [try await make()] }
+    }
+
+    /// Several documents shared as one PDF, each on its own page.
+    init(title: String, systemImage: String = "square.and.arrow.up", makeAll: @escaping () async throws -> [PrintedDocument]) {
+        self.title = title
+        self.systemImage = systemImage
+        self.makeAll = makeAll
+    }
     @State private var file: SharedFile?
     @State private var busy = false
     @State private var error: String?
@@ -318,9 +342,9 @@ struct ShareDocumentButton: View {
         busy = true
         defer { busy = false }
         do {
-            let doc = try await make()
+            let docs = try await makeAll()
             let logo = await model.agencyLogo()
-            file = SharedFile(url: try DocumentPDF.render(doc, logo: logo))
+            file = SharedFile(url: try DocumentPDF.render(docs, logo: logo))
         } catch {
             self.error = model.handle(error) ?? model.t("Something went wrong on our side. Please try again.")
         }

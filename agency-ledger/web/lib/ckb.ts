@@ -1222,4 +1222,16 @@ export const CKB: Record<string, string> = {
   "This item has no supplier to refund from.": "ئەم بڕگەیە دابینکەری نییە تا پارەکەی لێ وەربگیرێتەوە.",
   "Which item is being refunded?": "پارەی کام بڕگە دەگەڕێنرێتەوە؟",
   "You pay suppliers": "تۆ بە دابینکەران دەدەیت",
+
+  // Choosing itineraries
+  "Which itineraries?": "کام خشتەی گەشت؟",
+  "Each ticket prints on its own page, so every traveller gets their own.": "هەر بلیتێک لەسەر پەڕەیەکی جیا چاپ دەکرێت، بۆ ئەوەی هەر گەشتیارێک هی خۆی هەبێت.",
+  "Print {n} itinerary": "چاپکردنی {n} خشتەی گەشت",
+  "Print {n} itineraries": "چاپکردنی {n} خشتەی گەشت",
+  "Share {n} itinerary": "ناردنی {n} خشتەی گەشت",
+  "Share {n} itineraries": "ناردنی {n} خشتەی گەشت",
+  "Select all": "هەمووی دیاری بکە",
+  "Tick at least one": "لانیکەم یەکێک دیاری بکە",
+  "Tickets": "بلیتەکان",
+  "{n} of {total} ticked": "{n} لە {total} دیاریکراوە",
 };

@@ -7,9 +7,9 @@ import { serviceLabel } from '../../shared/domain.ts';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
 import { refundKept, RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
-import { Badge, Card, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+import { Badge, Card, ErrorNote, Icon, Loading, Modal, Page } from '../components/ui.tsx';
 import { accountName, memoText } from '../lib/labels.ts';
-import { ltr, t } from '../lib/i18n.tsx';
+import { ltr, t, tp } from '../lib/i18n.tsx';
 import { FlightList, PassportBadge } from './BookingForm.tsx';
 import { VISA_STAGE_LABELS, VISA_STAGES, type VisaStage } from '../../shared/travel.ts';
 
@@ -17,14 +17,6 @@ import { VISA_STAGE_LABELS, VISA_STAGES, type VisaStage } from '../../shared/tra
 export function travelDocuments(d: BookingDetail): { to: string; label: string }[] {
   const items = d.items?.length ? d.items : [{ id: 0, service: d.booking.service, description: d.booking.description }];
   const out: { to: string; label: string }[] = [];
-  // One itinerary per ticket: each with its own passengers, PNR and flights.
-  const tickets = items.filter((i) => i.service === 'flight' || i.service === 'change');
-  for (const i of tickets) {
-    out.push({
-      to: `/print/itinerary/${d.booking.id}${tickets.length > 1 && i.id ? `?item=${i.id}` : ''}`,
-      label: tickets.length > 1 ? `${t('Itinerary')}: ${i.description || (('passengers' in i && typeof i.passengers === 'string' && i.passengers.split(/\r?\n/)[0]) || `#${tickets.indexOf(i) + 1}`)}` : t('Itinerary'),
-    });
-  }
   const vouchers = items.filter((i) => travelDocument(i.service)?.path === 'travel-voucher');
   for (const i of vouchers) {
     const label = t(travelDocument(i.service)!.label);
@@ -35,6 +27,97 @@ export function travelDocuments(d: BookingDetail): { to: string; label: string }
     });
   }
   return out;
+}
+
+/** The tickets of a booking, for its itineraries (a booking saved before items: the booking, if a ticket). */
+function ticketItems(d: BookingDetail) {
+  const isTicket = (s: string) => s === 'flight' || s === 'change';
+  return d.items?.length ? d.items.filter((i) => isTicket(i.service)) : isTicket(d.booking.service) ? [null] : [];
+}
+
+/** "Itinerary": one ticket prints straight away; several open a checklist to choose which. */
+function ItineraryButton({ d }: { d: BookingDetail }) {
+  const tickets = ticketItems(d);
+  const [open, setOpen] = useState(false);
+  if (!tickets.length) return null;
+  const label = (
+    <>
+      <Icon name="print" size={16} /> {t("Itinerary")}
+    </>
+  );
+  if (tickets.length === 1) {
+    return (
+      <PrintLink className="btn" to={`/print/itinerary/${d.booking.id}`}>
+        {label}
+      </PrintLink>
+    );
+  }
+  return (
+    <>
+      <button className="btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {label}
+      </button>
+      {open && <ItineraryPicker d={d} tickets={tickets.filter((i): i is NonNullable<typeof i> => !!i)} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Tick the tickets to print; each prints on its own page, one per traveller. */
+function ItineraryPicker({ d, tickets, onClose }: { d: BookingDetail; tickets: BookingDetail['items']; onClose: () => void }) {
+  // All ticked to start: printing every ticket is the usual case.
+  const [picked, setPicked] = useState<number[]>(() => tickets.map((i) => i.id));
+  const all = picked.length === tickets.length;
+  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  // In the booking's order, whatever order they were ticked in.
+  const chosen = tickets.filter((i) => picked.includes(i.id)).map((i) => i.id);
+  const href = `/print/itinerary/${d.booking.id}?items=${chosen.join(',')}`;
+  return (
+    <Modal
+      title={t("Which itineraries?")}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            {t("Cancel")}
+          </button>
+          {chosen.length ? (
+            <PrintLink className="btn primary" to={href} onClick={onClose}>
+              <Icon name="print" size={16} /> {tp('Print {n} itinerary', 'Print {n} itineraries', chosen.length)}
+            </PrintLink>
+          ) : (
+            <button type="button" className="btn primary" disabled>
+              {t("Tick at least one")}
+            </button>
+          )}
+        </>
+      }
+    >
+      <p className="muted" style={{ marginTop: 0 }}>
+        {t("Each ticket prints on its own page, so every traveller gets their own.")}
+      </p>
+      <div className="pick-head">
+        <span className="muted small">{t('{n} of {total} ticked', { n: chosen.length, total: tickets.length })}</span>
+        <button type="button" className="btn ghost sm" onClick={() => setPicked(all ? [] : tickets.map((i) => i.id))}>
+          {all ? t("Clear") : t("Select all")}
+        </button>
+      </div>
+      <div className="pick-list" role="group" aria-label={t("Tickets")}>
+        {tickets.map((i) => {
+          const pax = (i.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          const meta = [pax.join(', '), i.reference && t('PNR {ref}', { ref: i.reference }), i.travelDate && date(i.travelDate, true)].filter(Boolean);
+          return (
+            <label key={i.id} className={`pick-row ${picked.includes(i.id) ? 'on' : ''}`}>
+              <input type="checkbox" checked={picked.includes(i.id)} onChange={() => toggle(i.id)} />
+              <span className="pick-text">
+                <strong>{i.description || t(serviceLabel(i.service))}</strong>
+                {meta.length > 0 && <span className="cell-sub">{meta.join(' · ')}</span>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </Modal>
+  );
 }
 
 /** Which traveller document a booking prints: an itinerary for flights, a voucher for stays and trips. */
@@ -100,6 +183,7 @@ export function BookingPage({ id }: { id: number }) {
           <PrintLink className="btn" to={`/print/booking/${b.id}`}>
             <Icon name="print" size={16} /> {t("Invoice")}
           </PrintLink>
+          <ItineraryButton d={q.data} />
           {travelDocuments(q.data).map((doc) => (
             <PrintLink key={doc.to} className="btn" to={doc.to}>
               <Icon name="print" size={16} /> {doc.label}
