@@ -465,7 +465,8 @@ function SaleForm({ id }: { id?: number }) {
                     // One selling currency per booking: chosen on the first item.
                     currencies={n === 0 ? currencies : [form.priceCurrency]}
                     onChange={(v) => setItem(item.key, { price: v })}
-                    onCurrency={(c) => set('priceCurrency', c)}
+                    // The supplier is usually paid in the same currency; it can be changed after.
+                    onCurrency={(c) => setForm((f) => (f ? { ...f, priceCurrency: c, costCurrency: c } : f))}
                   />
                 </Field>
                 <Field label={t("You pay the supplier")} htmlFor={`bf-cost-${item.key}`} hint={t(hints.cost ?? 'Leave at 0 if it is your own service.')}>
@@ -494,8 +495,8 @@ function SaleForm({ id }: { id?: number }) {
               // A new item starts as the next thing usually sold with a trip.
               const last = form.items[form.items.length - 1];
               const next: Service = last.service === 'flight' ? 'hotel' : last.service === 'hotel' ? 'visa' : 'flight';
-              // …for the same travellers, unless changed.
-              setForm((f) => (f ? { ...f, items: [...f.items, newItem(next, null, last.passengers)] } : f));
+              // Its passengers start empty: each item says who it is for.
+              setForm((f) => (f ? { ...f, items: [...f.items, newItem(next)] } : f));
             }}
           >
             + {t("Add another item: ticket, hotel, visa…")}
