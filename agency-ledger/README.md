@@ -61,6 +61,13 @@ formal written Arabic of Iraqi offices, with their words: قاصة, زبون, م
   The profit appears as you type. Passenger names, PNR and travel dates sit on
   the same screen; the booking date, sales agent and notes fold away. Each
   booking shows **Paid**, **Part paid** or **Not paid yet**.
+- **Several items in one booking**: two tickets on different routes, a hotel
+  and a visa, each with its own supplier, price and cost (**Add another
+  item**). The customer owes the total; each supplier is owed its part; profit
+  by service counts each item as what it is. The invoice has a line per item,
+  the booking page offers an itinerary and a voucher per stay, and a refund
+  is for one item. All items of a booking are sold in one currency and bought
+  in one currency.
 - **Paste a PNR**: on a flight, copy the reservation from Amadeus, Galileo or
   Sabre and paste it. The booking fills itself in: passengers, route and
   airline, dates, the PNR, ticket numbers (with their passenger) and passports
