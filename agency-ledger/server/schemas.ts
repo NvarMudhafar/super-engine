@@ -102,6 +102,8 @@ const passport = z.object({
 export const bookingItem = z.object({
   service: z.enum(SERVICE_KEYS),
   description: text(300),
+  /** Who this item is for, one per line; left out, the booking's passengers. */
+  passengers: text(2000).optional(),
   reference: text(120),
   travelDate: isoDate.nullish(),
   returnDate: isoDate.nullish(),

@@ -73,6 +73,7 @@ export interface ItemRow {
   position: number;
   service: string;
   description: string | null;
+  passengers: string | null;
   reference: string | null;
   travel_date: string | null;
   return_date: string | null;
@@ -98,6 +99,7 @@ export function itemsOf(input: BookingInput): BookingItemInput[] {
     {
       service: input.service,
       description: input.description,
+      passengers: input.passengers,
       reference: input.reference,
       travelDate: input.travelDate ?? null,
       returnDate: input.returnDate ?? null,
@@ -106,6 +108,16 @@ export function itemsOf(input: BookingInput): BookingItemInput[] {
       cost: input.cost,
     },
   ];
+}
+
+/** The names in a passenger list, one per line or comma. */
+const names = (text: string | null | undefined) => (text ?? '').split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean);
+
+/** Everyone on the booking: the booking's own list, or every item's, each name once. */
+function allPassengers(input: BookingInput, items: BookingItemInput[]): string | null {
+  if (!items.some((i) => i.passengers !== undefined)) return input.passengers;
+  const all = [...new Set(items.flatMap((i) => names(i.passengers)))];
+  return all.length ? all.join('\n') : input.passengers;
 }
 
 /** What the booking row keeps of its items: the totals, and a summary to list and search by. */
@@ -139,21 +151,22 @@ function splitBase(total: number, amounts: number[]): number[] {
   });
 }
 
-function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: BookingItemInput[], priceBase: number, costBase: number) {
+function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: BookingItemInput[], priceBase: number, costBase: number, passengers: string | null) {
   sql.run(`DELETE FROM booking_items WHERE booking_id = ?`, bookingId);
   const prices = splitBase(priceBase, items.map((i) => i.price));
   const costs = splitBase(costBase, items.map((i) => i.cost));
   items.forEach((i, n) =>
     sql.run(
       `INSERT INTO booking_items
-         (company_id, booking_id, position, service, description, reference, travel_date, return_date, supplier_id,
+         (company_id, booking_id, position, service, description, passengers, reference, travel_date, return_date, supplier_id,
           price, cost, price_base, cost_base)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ctx.companyId,
       bookingId,
       n + 1,
       i.service,
       i.description,
+      i.passengers === undefined ? passengers : i.passengers,
       i.reference,
       i.travelDate ?? null,
       i.returnDate ?? null,
@@ -304,6 +317,7 @@ function tripColumns(input: BookingInput, items: BookingItemInput[], b?: Booking
 export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
   return sql.tx(() => {
     const items = itemsOf(input);
+    input = { ...input, passengers: allPassengers(input, items) };
     validate(sql, ctx, input, items);
     const sum = summaryOf(items);
     const number = sql.next(ctx.companyId, 'booking');
@@ -350,7 +364,7 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       posted.costBase,
       id,
     );
-    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase);
+    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase, input.passengers);
     return id;
   });
 }
@@ -368,6 +382,7 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       throw badRequest('This booking has more than one item. Edit it on the website.');
     }
     const items = itemsOf(input);
+    input = { ...input, passengers: allPassengers(input, items) };
     validate(sql, ctx, input, items);
     const sum = summaryOf(items);
     if (b.entry_id) reverseEntry(sql, ctx, b.entry_id, `Booking ${'B-' + b.number} edited`);
@@ -407,7 +422,7 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       nowIso(),
       id,
     );
-    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase);
+    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase, input.passengers);
   });
 }
 
@@ -722,6 +737,7 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
       id: i.id,
       service: i.service,
       description: i.description,
+      passengers: i.passengers,
       reference: i.reference,
       travelDate: i.travel_date,
       returnDate: i.return_date,

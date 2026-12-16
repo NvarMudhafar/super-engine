@@ -140,7 +140,11 @@ export function PrintBooking({ id }: { id: number }) {
                   {serviceName(item.service)}
                   {item.description ? ` — ${item.description}` : ''}
                 </div>
-                {n === 0 && pax.length > 0 && <div style={{ marginTop: 4 }}>{t('Passengers: {names}', { names: pax.join(', ') })}</div>}
+                {(() => {
+                  // Each item's own travellers; a booking of one item, the booking's.
+                  const who = 'passengers' in item && item.passengers ? item.passengers.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : n === 0 ? pax : [];
+                  return who.length > 0 && <div style={{ marginTop: 4 }}>{t('Passengers: {names}', { names: who.join(', ') })}</div>;
+                })()}
                 {item.reference && <div>{t('Reference: {ref}', { ref: item.reference })}</div>}
                 {(item.travelDate || item.returnDate) && (
                   <div>

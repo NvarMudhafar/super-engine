@@ -123,7 +123,10 @@ public enum Documents {
         if d.hasSeveralItems, let items = d.items {
             rows = items.enumerated().map { n, item in
                 var more: [String] = []
-                if n == 0, !pax.isEmpty { more.append(l.t("Passengers: {names}", ["names": pax.joined(separator: ", ")])) }
+                // Each item's own travellers (two tickets can be for two people).
+                let own = (item.passengers ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                let who = item.passengers == nil && n == 0 ? pax : own
+                if !who.isEmpty { more.append(l.t("Passengers: {names}", ["names": who.joined(separator: ", ")])) }
                 if let r = item.reference, !r.isEmpty { more.append(l.t("Reference: {ref}", ["ref": r])) }
                 if item.travelDate != nil || item.returnDate != nil {
                     more.append(l.t("Travel: {date}", ["date": date(item.travelDate)]) + (item.returnDate.map { " – \(date($0))" } ?? ""))

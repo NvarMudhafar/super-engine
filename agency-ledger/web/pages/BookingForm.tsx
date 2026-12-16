@@ -14,7 +14,6 @@ import { t, tp } from '../lib/i18n.tsx';
 interface FormState {
   date: string;
   customerId: number | null;
-  passengers: string;
   /** One selling and one buying currency for the whole booking. */
   priceCurrency: Currency;
   costCurrency: Currency;
@@ -151,6 +150,8 @@ interface ItemState {
   key: string;
   service: Service;
   description: string;
+  /** Who it is for, one per line: two tickets can be for two people. */
+  passengers: string;
   reference: string;
   travelDate: string;
   returnDate: string;
@@ -160,10 +161,11 @@ interface ItemState {
 }
 
 let itemKeys = 0;
-const newItem = (service: Service, supplierId: number | null = null): ItemState => ({
+const newItem = (service: Service, supplierId: number | null = null, passengers = ''): ItemState => ({
   key: `i${++itemKeys}`,
   service,
   description: '',
+  passengers,
   reference: '',
   travelDate: '',
   returnDate: '',
@@ -186,7 +188,6 @@ function SaleForm({ id }: { id?: number }) {
       : {
           date: me.today,
           customerId: Number(query.get('customerId')) || null,
-          passengers: '',
           priceCurrency: defaultCur,
           costCurrency: defaultCur,
           agentId: me.user.id,
@@ -219,11 +220,12 @@ function SaleForm({ id }: { id?: number }) {
     // Bookings saved before items had none to send: the booking is its one item.
     const items: ItemState[] = (d.items?.length
       ? d.items
-      : [{ service: b.service, description: b.description, reference: b.reference, travelDate: b.travelDate, returnDate: b.returnDate, price: b.price, cost: b.cost, supplierId: b.supplierId }]
+      : [{ service: b.service, description: b.description, passengers: b.passengers, reference: b.reference, travelDate: b.travelDate, returnDate: b.returnDate, price: b.price, cost: b.cost, supplierId: b.supplierId }]
     ).map((i) => ({
       key: `i${++itemKeys}`,
       service: i.service as Service,
       description: i.description ?? '',
+      passengers: i.passengers ?? b.passengers ?? '',
       reference: i.reference ?? '',
       travelDate: i.travelDate ?? '',
       returnDate: i.returnDate ?? '',
@@ -234,7 +236,6 @@ function SaleForm({ id }: { id?: number }) {
     setForm({
       date: b.date,
       customerId: b.customerId,
-      passengers: b.passengers ?? '',
       priceCurrency: b.priceCurrency,
       costCurrency: b.costCurrency,
       agentId: b.agentId,
@@ -262,6 +263,8 @@ function SaleForm({ id }: { id?: number }) {
   const setItem = (key: string, patch: Partial<ItemState>) =>
     setForm((f) => (f ? { ...f, items: f.items.map((i) => (i.key === key ? { ...i, ...patch } : i)) } : f));
   const several = form.items.length > 1;
+  // Everyone on the booking, each name once: for passports and the itinerary.
+  const everyone = [...new Set(form.items.flatMap((i) => paxNames(i.passengers)))];
   const price = form.items.reduce((a, i) => a + (i.price ?? 0), 0);
   const cost = form.items.reduce((a, i) => a + (i.cost ?? 0), 0);
   const hasVisa = form.items.some((i) => i.service === 'visa');
@@ -297,10 +300,11 @@ function SaleForm({ id }: { id?: number }) {
     if (form.items.some((i) => i.price == null)) return setError(t("Enter what the customer pays you."));
     setSaving(true);
     // Passports of the passengers listed, where a number or date was given.
-    const names = paxNames(form.passengers);
+    const names = everyone;
     const items = form.items.map((i) => ({
       service: i.service,
       description: i.description || null,
+      passengers: i.passengers.trim() || null,
       reference: i.reference || null,
       travelDate: i.travelDate || null,
       returnDate: HINTS[i.service].ret ? i.returnDate || null : null,
@@ -312,7 +316,7 @@ function SaleForm({ id }: { id?: number }) {
     const body = {
       date: form.date,
       customerId: form.customerId,
-      passengers: form.passengers,
+      passengers: everyone.join('\n'),
       priceCurrency: form.priceCurrency,
       costCurrency: form.costCurrency,
       agentId: form.agentId,
@@ -372,12 +376,9 @@ function SaleForm({ id }: { id?: number }) {
             <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
               <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />
             </Field>
-            <Field label={t("Passenger names")} htmlFor="bf-pax" hint={t("One per line, as on the passport.")} className="full">
-              <textarea id="bf-pax" className="textarea" rows={2} value={form.passengers} onChange={(e) => set('passengers', e.target.value)} />
-            </Field>
-            {paxNames(form.passengers).length > 0 && (
+            {everyone.length > 0 && (
               <PassportFields
-                names={paxNames(form.passengers)}
+                names={everyone}
                 passports={form.passports}
                 travelDate={form.items.map((i) => i.travelDate).filter(Boolean).sort()[0] ?? ''}
                 today={me.today}
@@ -440,6 +441,9 @@ function SaleForm({ id }: { id?: number }) {
                 <Field label={t("Description")} htmlFor={`bf-desc-${item.key}`} className="full">
                   <input id={`bf-desc-${item.key}`} className="input" value={item.description} onChange={(e) => setItem(item.key, { description: e.target.value })} placeholder={t(hints.description)} />
                 </Field>
+                <Field label={t("Passenger names")} htmlFor={`bf-pax-${item.key}`} hint={t("One per line, as on the passport.")} className="full">
+                  <textarea id={`bf-pax-${item.key}`} className="textarea" rows={2} value={item.passengers} onChange={(e) => setItem(item.key, { passengers: e.target.value })} />
+                </Field>
                 <Field label={t(hints.reference)} htmlFor={`bf-ref-${item.key}`}>
                   <input id={`bf-ref-${item.key}`} className="input" value={item.reference} onChange={(e) => setItem(item.key, { reference: e.target.value })} />
                 </Field>
@@ -490,7 +494,8 @@ function SaleForm({ id }: { id?: number }) {
               // A new item starts as the next thing usually sold with a trip.
               const last = form.items[form.items.length - 1];
               const next: Service = last.service === 'flight' ? 'hotel' : last.service === 'hotel' ? 'visa' : 'flight';
-              setForm((f) => (f ? { ...f, items: [...f.items, newItem(next)] } : f));
+              // …for the same travellers, unless changed.
+              setForm((f) => (f ? { ...f, items: [...f.items, newItem(next, null, last.passengers)] } : f));
             }}
           >
             + {t("Add another item: ticket, hotel, visa…")}
@@ -615,7 +620,6 @@ function SaleForm({ id }: { id?: number }) {
                 const target = f.items.find((i) => i.service === 'flight' || i.service === 'change') ?? f.items[0];
                 return {
                   ...f,
-                  passengers: p.passengers.length ? p.passengers.join('\n') : f.passengers,
                   segments: p.segments.length ? p.segments : f.segments,
                   tickets: p.tickets.length ? p.tickets : f.tickets,
                   passports: [...kept, ...p.passports],
@@ -624,6 +628,7 @@ function SaleForm({ id }: { id?: number }) {
                       ? i
                       : {
                           ...i,
+                          passengers: p.passengers.length ? p.passengers.join('\n') : i.passengers,
                           reference: p.locator ?? i.reference,
                           description: p.segments.length ? pnrDescription(p.segments) : i.description,
                           travelDate: dates.travelDate ?? i.travelDate,

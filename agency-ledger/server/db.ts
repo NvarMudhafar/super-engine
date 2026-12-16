@@ -451,6 +451,11 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE booking_refunds ADD COLUMN item_id INTEGER REFERENCES booking_items(id);
   UPDATE booking_refunds SET item_id = (SELECT i.id FROM booking_items i WHERE i.booking_id = booking_refunds.booking_id);
   `,
+  /* 16 — passengers per item: two tickets can be for two different people.
+     The booking keeps everyone on it (search, passports, the itinerary). */ `
+  ALTER TABLE booking_items ADD COLUMN passengers TEXT;
+  UPDATE booking_items SET passengers = (SELECT b.passengers FROM bookings b WHERE b.id = booking_items.booking_id);
+  `,
 ];
 
 function migrate(sql: Sql) {

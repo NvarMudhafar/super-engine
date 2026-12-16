@@ -223,6 +223,8 @@ public struct BookingDetail: Decodable, Sendable {
         public let id: Int
         public let service: String
         public let description: String?
+        /// Who this item is for, one per line (older servers: nil, the booking's).
+        public let passengers: String?
         public let reference: String?
         public let travelDate: String?
         public let returnDate: String?

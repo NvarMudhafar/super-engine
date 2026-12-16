@@ -270,7 +270,8 @@ struct BookingDetailView: View {
                             .monospacedDigit()
                             .foregroundStyle(Folio.ink)
                     }
-                    let lines = [item.description, item.reference, item.supplierName].compactMap { $0?.isEmpty == false ? $0 : nil }
+                    let who = (item.passengers ?? "").split(whereSeparator: \.isNewline).joined(separator: ", ")
+                    let lines = [item.description, who, item.reference, item.supplierName].compactMap { $0?.isEmpty == false ? $0 : nil }
                     if !lines.isEmpty {
                         Text(lines.joined(separator: " · "))
                             .font(.folio(13, .regular, model.language))

@@ -170,6 +170,7 @@ export function BookingPage({ id }: { id: number }) {
                     <td className="svc">{t(serviceLabel(i.service))}</td>
                     <td>
                       {i.description ?? '—'}
+                      {i.passengers && <div className="cell-sub">{i.passengers.split(/\r?\n/).filter(Boolean).join(', ')}</div>}
                       {(i.reference || i.travelDate) && (
                         <div className="cell-sub">
                           {[i.reference && ltr(i.reference), i.travelDate && `${date(i.travelDate, true)}${i.returnDate ? ` – ${date(i.returnDate, true)}` : ''}`]

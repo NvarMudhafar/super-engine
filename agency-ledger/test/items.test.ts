@@ -203,6 +203,7 @@ test('every booking from before becomes a booking of one item, refunds included'
       ['hotel', 'Hilton Istanbul', 'H-1', '2026-12-10', '2026-12-14', s.hotel, m(500), m(420), m(100), m(80), m(60)],
     );
     assert.equal(d.refunds[0].itemId, item.id);
+    assert.equal(item.passengers, 'AHMED KARIM', 'the item keeps the booking’s passengers');
     // And it carries on: refunded again without naming the item.
     await again.ok('POST', `/api/bookings/${id}/refunds`, { date: '2026-11-04', customerAmount: m(50), supplierAmount: 0 });
     assert.equal((await again.ok('GET', `/api/bookings/${id}`)).items[0].refundedPrice, m(150));
@@ -228,4 +229,26 @@ test('sales agents see what was sold in a booking, never its costs or profit', a
   const text = JSON.stringify(d.items);
   for (const secret of ['cost', 'refundedCost', 'profitBase']) assert.ok(!text.includes(`"${secret}"`), `no ${secret} for agents`);
   assert.equal(d.booking.cost, undefined);
+});
+
+test('each item has its own passengers; the booking keeps everyone on it', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await makePro(sql, c);
+  const s = await seed(c);
+  const items = [
+    { service: 'flight', description: 'EBL → IST', passengers: 'AHMED KARIM', supplierId: s.ticketing, price: m(300), cost: m(270) },
+    { service: 'flight', description: 'EBL → DXB', passengers: 'SARA KARIM', supplierId: s.ticketing, price: m(280), cost: m(250) },
+    { service: 'hotel', description: 'Hilton Istanbul', passengers: 'AHMED KARIM\nSARA KARIM', supplierId: s.hotel, price: m(700), cost: m(600) },
+  ];
+  const { id } = await c.ok('POST', '/api/bookings', trip(s, { passengers: null, items }));
+  const d = await c.ok('GET', `/api/bookings/${id}`);
+  assert.deepEqual(d.items.map((i: any) => i.passengers), ['AHMED KARIM', 'SARA KARIM', 'AHMED KARIM\nSARA KARIM']);
+  assert.equal(d.booking.passengers, 'AHMED KARIM\nSARA KARIM', 'everyone, each once');
+  // Found by a passenger on any item.
+  const found = await c.ok('GET', '/api/bookings?from=2026-11-01&to=2026-11-30&q=SARA');
+  assert.deepEqual(found.rows.map((r: any) => r.id), [id]);
+  // Items sent without passengers take the booking's.
+  const { id: plain } = await c.ok('POST', '/api/bookings', trip(s));
+  assert.ok((await c.ok('GET', `/api/bookings/${plain}`)).items.every((i: any) => i.passengers === 'AHMED KARIM\nSARA KARIM'));
 });

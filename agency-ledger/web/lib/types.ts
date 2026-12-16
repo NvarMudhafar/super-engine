@@ -149,6 +149,8 @@ export interface BookingItem {
   id: number;
   service: string;
   description: string | null;
+  /** Who this item is for, one per line. */
+  passengers: string | null;
   reference: string | null;
   travelDate: string | null;
   returnDate: string | null;
