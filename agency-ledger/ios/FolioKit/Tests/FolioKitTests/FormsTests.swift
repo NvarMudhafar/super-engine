@@ -17,7 +17,7 @@ let companyJSON = """
  "address":"Gulan Street","city":"Erbil","invoiceNote":"Thank you!","plan":"basic"}
 """
 
-func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]", vouchers: String = "[]") -> String {
+func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]", vouchers: String = "[]", items: String? = nil) -> String {
     """
     {"booking":{"id":7,"number":12,"date":"2026-12-01","service":"flight","status":"active","voidReason":null,
       "description":"EBL → IST","passengers":"Aram Ali\\nShno Aziz","reference":"X7K2PQ","travelDate":"2026-12-20","returnDate":"2026-12-27",
@@ -26,7 +26,7 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
       \(cost ? #","cost":40000,"refundedCost":0,"profitBase":5000"# : "")},
      "customer":{"id":3,"name":"Hawre","phone":"0750 111 2222","email":null},
      "supplier":\(supplier ? #"{"id":4,"name":"Qandil Travel"}"# : "null"),
-     "agent":{"id":1,"name":"Owner"},"refunds":\(refunds),"vouchers":\(vouchers),"entries":[]}
+     "agent":{"id":1,"name":"Owner"},"refunds":\(refunds),"vouchers":\(vouchers),"entries":[]\(items.map { #","items":\#($0)"# } ?? "")}
     """
 }
 
@@ -238,6 +238,28 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(!doc.folded)
         let odd: Company = try decode(companyJSON.replacingOccurrences(of: #""plan":"basic""#, with: #""plan":"basic","docAccent":"navy""#))
         #expect(Documents.accent(odd) == Documents.apricot)
+    }
+
+    @Test func aBookingOfSeveralItemsHasALineForEach() throws {
+        let items = #"""
+        [{"id":1,"service":"flight","description":"EBL → IST","reference":"X7K2PQ","travelDate":"2026-12-20","returnDate":null,"supplierId":4,"supplierName":"Qandil Travel","price":30000,"refundedPrice":0,"cost":27000,"refundedCost":0,"profitBase":3000},
+         {"id":2,"service":"hotel","description":"Hilton Istanbul","reference":"H-9","travelDate":"2026-12-20","returnDate":"2026-12-27","supplierId":5,"supplierName":"Hilton","price":15000,"refundedPrice":0,"cost":13000,"refundedCost":0,"profitBase":2000}]
+        """#
+        let detail = try decode(bookingJSON(items: items), as: BookingDetail.self)
+        #expect(detail.hasSeveralItems)
+        #expect(detail.items?.map(\.service) == ["flight", "hotel"])
+        let doc = Documents.invoice(detail, company: company, .load(.en))
+        guard case let .table(table) = doc.blocks.first else { Issue.record("no table"); return }
+        #expect(table.rows[0].cells == ["Flight — EBL → IST", "$300.00"])
+        #expect(table.rows[0].details.contains("Passengers: Aram Ali, Shno Aziz"))
+        #expect(table.rows[1].cells == ["Hotel — Hilton Istanbul", "$150.00"])
+        #expect(table.rows[1].details.contains("Travel: 20 Dec 2026 – 27 Dec 2026"))
+        // One item, or an older server with none: the booking is the one line, as before.
+        #expect(try !decode(bookingJSON(), as: BookingDetail.self).hasSeveralItems)
+        let agentView = items.replacingOccurrences(of: #","cost":27000,"refundedCost":0,"profitBase":3000"#, with: "")
+            .replacingOccurrences(of: #","cost":13000,"refundedCost":0,"profitBase":2000"#, with: "")
+        let forAgent = try decode(bookingJSON(cost: false, items: agentView), as: BookingDetail.self)
+        #expect(forAgent.items?.allSatisfy { $0.cost == nil && $0.profitBase == nil } == true)
     }
 
     @Test func anInvoiceReadsLikeTheWebsitesPrintout() throws {

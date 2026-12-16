@@ -218,6 +218,24 @@ public struct BookingDetail: Decodable, Sendable {
         public let email: String?
     }
 
+    /// One thing sold in a booking: a ticket, a hotel, a visa… in the booking's currencies.
+    public struct Item: Decodable, Sendable, Identifiable {
+        public let id: Int
+        public let service: String
+        public let description: String?
+        public let reference: String?
+        public let travelDate: String?
+        public let returnDate: String?
+        public let supplierId: Int?
+        public let supplierName: String?
+        public let price: Int
+        public let refundedPrice: Int
+        // Owners and accountants only:
+        public let cost: Int?
+        public let refundedCost: Int?
+        public let profitBase: Int?
+    }
+
     public struct Agent: Decodable, Sendable {
         public let id: Int
         public let name: String
@@ -251,6 +269,11 @@ public struct BookingDetail: Decodable, Sendable {
     public let booking: Booking
     public let customer: Person
     public let supplier: Person?
+    /// What was sold (older servers: nil, the booking is its one item).
+    public let items: [Item]?
+    /// Two tickets, a hotel and a visa…: the app shows them, and leaves editing
+    /// and refunds to the website, where each item has its own form.
+    public var hasSeveralItems: Bool { (items?.count ?? 0) > 1 }
     public let agent: Agent?
     public let refunds: [Refund]
     public let vouchers: [Payment]

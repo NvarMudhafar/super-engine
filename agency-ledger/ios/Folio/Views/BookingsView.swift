@@ -181,9 +181,10 @@ struct BookingDetailView: View {
     private func actionBar(_ d: BookingDetail) -> some View {
         let active = d.booking.isActive && model.canWrite
         let canPay = active && model.can("receipts.write") && d.left > 0
-        let canRefund = active && model.can("bookings.refund")
+        // Several items: edited and refunded item by item on the website.
+        let canRefund = active && model.can("bookings.refund") && !d.hasSeveralItems
         // A refunded booking is changed with refunds, not edits.
-        let canEdit = active && model.can("bookings.manage") && d.booking.refundedPrice == 0 && (d.booking.refundedCost ?? 0) == 0
+        let canEdit = active && model.can("bookings.manage") && d.booking.refundedPrice == 0 && (d.booking.refundedCost ?? 0) == 0 && !d.hasSeveralItems
         VStack(spacing: 10) {
             if canPay {
                 Button { sheet = .pay } label: { Label(model.t("Customer paid"), systemImage: "banknote") }
@@ -195,7 +196,13 @@ struct BookingDetailView: View {
                         Documents.invoice(d, company: me.company, model.localizer)
                     }
                     // For the travellers: the itinerary, or a hotel or travel voucher.
-                    if let title = Documents.travelDocumentTitle(d.booking.service) {
+                    if d.hasSeveralItems {
+                        if d.items?.contains(where: { $0.service == "flight" || $0.service == "change" }) == true {
+                            ShareDocumentButton(title: model.t("Itinerary"), systemImage: "airplane") {
+                                Documents.itinerary(d, company: me.company, today: me.today, model.localizer)
+                            }
+                        }
+                    } else if let title = Documents.travelDocumentTitle(d.booking.service) {
                         let flight = d.booking.service == "flight" || d.booking.service == "change"
                         ShareDocumentButton(title: model.t(title), systemImage: flight ? "airplane" : "bed.double") {
                             flight
@@ -223,6 +230,61 @@ struct BookingDetailView: View {
                 }
             }
             .buttonStyle(ActionTileStyle(language: model.language))
+            if active, d.hasSeveralItems, model.can("bookings.manage") || model.can("bookings.refund") {
+                Text(model.t("This booking has more than one item. Edit it on the website."))
+                    .font(.folio(12, .regular, model.language))
+                    .foregroundStyle(Folio.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    /// "Flight + Hotel + Visa" for a booking of several items; its one service otherwise.
+    private func serviceTitle(_ d: BookingDetail) -> String {
+        guard d.hasSeveralItems, let items = d.items else { return model.t(Service.label(d.booking.service)) }
+        var names: [String] = []
+        for item in items {
+            let name = model.t(Service.label(item.service))
+            if !names.contains(name) { names.append(name) }
+        }
+        return names.joined(separator: " + ")
+    }
+
+    /// Two tickets, a hotel and a visa…: each with its price (and, for owners, its supplier and profit).
+    @ViewBuilder
+    private func soldItems(_ d: BookingDetail) -> some View {
+        let b = d.booking
+        Text(model.t("What was sold"))
+            .font(.folio(15, .bold, model.language))
+            .foregroundStyle(Folio.ink)
+        Card {
+            ForEach(d.items ?? []) { item in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(model.t(Service.label(item.service)))
+                            .font(.folio(15, .semibold, model.language))
+                            .foregroundStyle(Folio.ink)
+                        Spacer(minLength: 12)
+                        Text(model.money(item.price, b.priceCurrency))
+                            .font(.folio(15, .semibold, model.language))
+                            .monospacedDigit()
+                            .foregroundStyle(Folio.ink)
+                    }
+                    let lines = [item.description, item.reference, item.supplierName].compactMap { $0?.isEmpty == false ? $0 : nil }
+                    if !lines.isEmpty {
+                        Text(lines.joined(separator: " · "))
+                            .font(.folio(13, .regular, model.language))
+                            .foregroundStyle(Folio.muted)
+                    }
+                    if let profit = item.profitBase, let base = model.me?.company.baseCurrency {
+                        Text(model.t("Your profit") + " " + model.money(profit, base, sign: true))
+                            .font(.folio(12, .regular, model.language))
+                            .foregroundStyle(profit < 0 ? Folio.overdue : Folio.profit)
+                    }
+                }
+                .padding(.vertical, 4)
+                if item.id != d.items?.last?.id { Divider().overlay(Folio.line) }
+            }
         }
     }
 
@@ -230,7 +292,7 @@ struct BookingDetailView: View {
     private func content(_ d: BookingDetail) -> some View {
         let b = d.booking
         HStack {
-            Text(model.t(Service.label(b.service)))
+            Text(serviceTitle(d))
                 .font(.folio(22, .bold, model.language))
                 .foregroundStyle(Folio.ink)
             Spacer()
@@ -249,18 +311,19 @@ struct BookingDetailView: View {
         if !b.isActive, let reason = b.voidReason { ErrorNote(message: model.t("Deleted: {reason}", ["reason": reason])) }
         if b.isActive { passportWarnings(b) }
         actionBar(d)
-        if b.service == "visa", let stage = b.visaStatus { visaStage(b, stage) }
+        if let stage = b.visaStatus { visaStage(b, stage) }
+        if d.hasSeveralItems { soldItems(d) }
         if !(b.segments ?? []).isEmpty || !(b.tickets ?? []).isEmpty || !(b.passports ?? []).isEmpty { travelDetails(b) }
         Card {
             DetailRow(label: model.t("Customer"), value: d.customer.name)
             if let phone = d.customer.phone { DetailRow(label: model.t("Phone"), value: phone) }
-            if let description = b.description, !description.isEmpty { DetailRow(label: model.t("Description"), value: description) }
+            if !d.hasSeveralItems, let description = b.description, !description.isEmpty { DetailRow(label: model.t("Description"), value: description) }
             if let passengers = b.passengers, !passengers.isEmpty { DetailRow(label: model.t("Passengers"), value: passengers) }
-            if let reference = b.reference, !reference.isEmpty { DetailRow(label: model.t("Reference"), value: reference) }
+            if !d.hasSeveralItems, let reference = b.reference, !reference.isEmpty { DetailRow(label: model.t("Reference"), value: reference) }
             if let travel = b.travelDate {
                 DetailRow(label: model.t("Travel"), value: model.date(travel) + (b.returnDate.map { " – \(model.date($0))" } ?? ""))
             }
-            if let supplier = d.supplier { DetailRow(label: model.t("Bought from"), value: supplier.name) }
+            if !d.hasSeveralItems, let supplier = d.supplier { DetailRow(label: model.t("Bought from"), value: supplier.name) }
             if let agent = d.agent { DetailRow(label: model.t("Sales agent"), value: agent.name) }
             DetailRow(label: model.t("Date"), value: model.date(b.date))
             if let notes = b.notes, !notes.isEmpty { DetailRow(label: model.t("Notes"), value: notes) }
@@ -273,7 +336,7 @@ struct BookingDetailView: View {
             // Cost and profit: owners and accountants only (the server leaves them out for agents).
             if let cost = b.cost {
                 Divider().overlay(Folio.line)
-                DetailRow(label: model.t("You pay the supplier"), value: model.money(cost, b.costCurrency))
+                DetailRow(label: model.t(d.hasSeveralItems ? "You pay suppliers" : "You pay the supplier"), value: model.money(cost, b.costCurrency))
                 if let back = b.refundedCost, back > 0 { DetailRow(label: model.t("Supplier gave back"), value: model.money(-back, b.costCurrency)) }
             }
             if let profit = b.profitBase, let base = model.me?.company.baseCurrency {

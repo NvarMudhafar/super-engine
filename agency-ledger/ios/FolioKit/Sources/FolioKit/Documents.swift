@@ -119,6 +119,19 @@ public enum Documents {
             details.append(l.t("Travel: {date}", ["date": date(b.travelDate)]) + (b.returnDate.map { " – \(date($0))" } ?? ""))
         }
         var rows = [PrintedDocument.Row(cells: [service + (b.description.map { $0.isEmpty ? "" : " — \($0)" } ?? ""), money(b.price)], details: details)]
+        // A booking of several items: a line for each, as the website prints it.
+        if d.hasSeveralItems, let items = d.items {
+            rows = items.enumerated().map { n, item in
+                var more: [String] = []
+                if n == 0, !pax.isEmpty { more.append(l.t("Passengers: {names}", ["names": pax.joined(separator: ", ")])) }
+                if let r = item.reference, !r.isEmpty { more.append(l.t("Reference: {ref}", ["ref": r])) }
+                if item.travelDate != nil || item.returnDate != nil {
+                    more.append(l.t("Travel: {date}", ["date": date(item.travelDate)]) + (item.returnDate.map { " – \(date($0))" } ?? ""))
+                }
+                let what = l.t(Service.label(item.service)) + (item.description.map { $0.isEmpty ? "" : " — \($0)" } ?? "")
+                return PrintedDocument.Row(cells: [what, money(item.price)], details: more)
+            }
+        }
         for r in d.refunds {
             rows.append(.init(cells: [l.t("Refund {date}", ["date": date(r.date)]) + (r.note.map { $0.isEmpty ? "" : " — \($0)" } ?? ""), "−" + money(r.customerAmount)]))
         }
