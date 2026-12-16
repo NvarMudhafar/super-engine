@@ -441,7 +441,7 @@ function SaleForm({ id }: { id?: number }) {
                 <Field label={t("Description")} htmlFor={`bf-desc-${item.key}`} className="full">
                   <input id={`bf-desc-${item.key}`} className="input" value={item.description} onChange={(e) => setItem(item.key, { description: e.target.value })} placeholder={t(hints.description)} />
                 </Field>
-                <Field label={t("Passenger names")} htmlFor={`bf-pax-${item.key}`} hint={t("One per line, as on the passport.")} className="full">
+                <Field label={t("Passenger name(s)")} htmlFor={`bf-pax-${item.key}`} hint={t("One per line, as on the passport.")} className="full">
                   <textarea id={`bf-pax-${item.key}`} className="textarea" rows={2} value={item.passengers} onChange={(e) => setItem(item.key, { passengers: e.target.value })} />
                 </Field>
                 <Field label={t(hints.reference)} htmlFor={`bf-ref-${item.key}`}>

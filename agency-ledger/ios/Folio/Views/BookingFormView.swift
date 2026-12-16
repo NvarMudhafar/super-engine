@@ -76,7 +76,7 @@ struct BookingFormView: View {
                     TextField(model.t(hints.description), text: binding(\.description, default: ""))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    FieldLabel(text: model.t("Passenger names"))
+                    FieldLabel(text: model.t("Passenger name(s)"))
                     TextField("", text: binding(\.passengers, default: ""), axis: .vertical)
                         .lineLimit(1...5)
                     Text(model.t("One per line, as on the passport.")).font(.folio(12, .regular, model.language)).foregroundStyle(Folio.muted)

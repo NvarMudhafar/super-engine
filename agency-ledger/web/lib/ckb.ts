@@ -338,7 +338,7 @@ export const CKB: Record<string, string> = {
   "Paid to {name}": "دراوە بە {name}",
   "Paid until": "پارەدراوە تا",
   "Part paid · {amount} left": "بەشێکی دراوە · {amount} ماوە",
-  "Passenger names": "ناوی گەشتیاران",
+  "Passenger name(s)": "ناوی گەشتیار (یان گەشتیاران)",
   "Passenger, PNR, ticket number, customer or B-number": "گەشتیار، PNR، ژمارەی بلیت، کڕیار یان ژمارەی B",
   "Passengers": "گەشتیاران",
   "Passengers: {names}": "گەشتیاران: {names}",

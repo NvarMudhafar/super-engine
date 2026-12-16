@@ -343,7 +343,7 @@ export const AR: Record<string, string> = {
   "Paid to {name}": "مدفوع إلى {name}",
   "Paid until": "مدفوع لغاية",
   "Part paid · {amount} left": "مدفوع جزئياً · المتبقي {amount}",
-  "Passenger names": "أسماء المسافرين",
+  "Passenger name(s)": "اسم المسافر (أو المسافرين)",
   "Passenger, PNR, ticket number, customer or B-number": "المسافر، رقم الحجز (PNR)، رقم التذكرة، الزبون أو رقم B",
   "Passengers": "المسافرون",
   "Passengers: {names}": "المسافرون: {names}",
