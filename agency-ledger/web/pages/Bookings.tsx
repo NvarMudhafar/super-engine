@@ -151,7 +151,7 @@ export function BookingTable({
                 <Link to={`/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className="cell-main">
                   B-{b.number}
                 </Link>
-                <div className="cell-sub">{t(serviceLabel(b.service))}</div>
+                <div className="cell-sub">{(b.services?.length ? b.services : [b.service]).map((s) => t(serviceLabel(s))).join(' + ')}</div>
               </td>
               <td className="nowrap">{date(b.date, true)}</td>
               {!hideCustomer && <td>{b.customerName}</td>}

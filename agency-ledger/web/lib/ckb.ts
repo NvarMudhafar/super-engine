@@ -1210,4 +1210,16 @@ export const CKB: Record<string, string> = {
   "We use it only to help you get started.": "تەنها بۆ یارمەتیدانت لە دەستپێکردندا بەکاری دەهێنین.",
   "e.g. 0750 123 4567": "بۆ نموونە 0750 123 4567",
   "{0} must be a phone number, e.g. 0750 123 4567": "{0} دەبێت ژمارەی تەلەفۆن بێت، بۆ نموونە 0750 123 4567",
+
+  // Bookings of several items
+  "Add another item: ticket, hotel, visa…": "بڕگەیەکی تر زیاد بکە: بلیت، هۆتێل، ڤیزا…",
+  "Choose which item is being refunded.": "دیاری بکە پارەی کام بڕگە دەگەڕێنرێتەوە.",
+  "Customer and travellers": "کڕیار و گەشتیاران",
+  "Item {n}: {service}": "بڕگەی {n}: {service}",
+  "Remove item {n}": "سڕینەوەی بڕگەی {n}",
+  "That item is not part of this booking.": "ئەو بڕگەیە بەشێک نییە لەم حجزە.",
+  "This booking has more than one item. Edit it on the website.": "ئەم حجزە زیاتر لە بڕگەیەکی تێدایە. لە ماڵپەڕەکەدا دەستکاری بکە.",
+  "This item has no supplier to refund from.": "ئەم بڕگەیە دابینکەری نییە تا پارەکەی لێ وەربگیرێتەوە.",
+  "Which item is being refunded?": "پارەی کام بڕگە دەگەڕێنرێتەوە؟",
+  "You pay suppliers": "تۆ بە دابینکەران دەدەیت",
 };

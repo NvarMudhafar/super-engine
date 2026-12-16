@@ -99,8 +99,12 @@ export function PrintBooking({ id }: { id: number }) {
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
   const { booking: b, customer } = q.data;
-  const known = SERVICES.find((s) => s.key === b.service);
-  const service = known ? t(known.label) : b.service;
+  const serviceName = (key: string) => {
+    const known = SERVICES.find((s) => s.key === key);
+    return known ? t(known.label) : key;
+  };
+  // One line for each thing sold (bookings saved before items had just the one).
+  const lines = q.data.items?.length ? q.data.items : [{ ...b, price: b.price }];
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const ref = `B-${b.number}`;
   const due = b.price - b.refundedPrice;
@@ -129,23 +133,25 @@ export function PrintBooking({ id }: { id: number }) {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
-              <div style={{ fontWeight: 600 }}>
-                {service}
-                {b.description ? ` — ${b.description}` : ''}
-              </div>
-              {pax.length > 0 && <div style={{ marginTop: 4 }}>{t('Passengers: {names}', { names: pax.join(', ') })}</div>}
-              {b.reference && <div>{t('Reference: {ref}', { ref: b.reference })}</div>}
-              {(b.travelDate || b.returnDate) && (
-                <div>
-                  {t('Travel: {date}', { date: date(b.travelDate) })}
-                  {b.returnDate ? ` – ${date(b.returnDate)}` : ''}
+          {lines.map((item, n) => (
+            <tr key={n}>
+              <td>
+                <div style={{ fontWeight: 600 }}>
+                  {serviceName(item.service)}
+                  {item.description ? ` — ${item.description}` : ''}
                 </div>
-              )}
-            </td>
-            <td className="num">{money(b.price, b.priceCurrency)}</td>
-          </tr>
+                {n === 0 && pax.length > 0 && <div style={{ marginTop: 4 }}>{t('Passengers: {names}', { names: pax.join(', ') })}</div>}
+                {item.reference && <div>{t('Reference: {ref}', { ref: item.reference })}</div>}
+                {(item.travelDate || item.returnDate) && (
+                  <div>
+                    {t('Travel: {date}', { date: date(item.travelDate) })}
+                    {item.returnDate ? ` – ${date(item.returnDate)}` : ''}
+                  </div>
+                )}
+              </td>
+              <td className="num">{money(item.price, b.priceCurrency)}</td>
+            </tr>
+          ))}
           {q.data.refunds.map((r) => (
             <tr key={r.id}>
               <td>
@@ -441,10 +447,14 @@ export function PrintItinerary({ id }: { id: number }) {
 /** For the travellers: a hotel voucher, or a voucher for a package, Umrah, transport or cover. No prices. */
 export function PrintTravelVoucher({ id }: { id: number }) {
   const { me } = useSession();
+  const { query } = useLocation();
   const q = useQuery<BookingDetail>(`/bookings/${id}`);
   if (q.error) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
-  const { booking: b, customer } = q.data;
+  const { booking, customer } = q.data;
+  // A booking of several items prints a voucher per item: the hotel's, the transfer's.
+  const picked = q.data.items?.find((i) => String(i.id) === query.get('item')) ?? q.data.items?.find((i) => i.service !== 'flight' && i.service !== 'change' && i.service !== 'visa');
+  const b = picked ? { ...booking, service: picked.service, description: picked.description, reference: picked.reference, travelDate: picked.travelDate, returnDate: picked.returnDate } : booking;
   const ref = `B-${b.number}`;
   const hotel = b.service === 'hotel';
   const known = SERVICES.find((s) => s.key === b.service);

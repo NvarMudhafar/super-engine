@@ -1,6 +1,6 @@
 import { PRINT_VERB } from '../lib/env.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { VOUCHER_PREFIX, type Currency, type VoucherType } from '../../shared/domain.ts';
+import { serviceLabel, VOUCHER_PREFIX, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { get, post, useQuery } from '../lib/api.ts';
 import { balancesText, convert, money, pair, profitText, rateText, toBase } from '../lib/format.ts';
 import { PrintLink } from '../lib/router.tsx';
@@ -430,6 +430,7 @@ export function refundKept(
 export function RefundForm({
   booking,
   received,
+  items,
   onClose,
   onSaved,
 }: {
@@ -448,16 +449,23 @@ export function RefundForm({
   };
   /** What the customer has paid against this booking; nothing paid means nothing to hand back. */
   received?: number;
+  /** A booking of several items is refunded one item at a time. */
+  items?: { id: number; service: string; description: string | null; price: number; cost?: number; refundedPrice: number; refundedCost?: number; supplierId: number | null }[];
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { me, can } = useSession();
+  const several = (items?.length ?? 0) > 1;
+  const [itemId, setItemId] = useState<number | null>(several ? null : items?.[0]?.id ?? null);
+  const item = several ? items!.find((i) => i.id === itemId) ?? null : null;
+  // What is being refunded: the chosen item, or the whole booking when it has one.
+  const what = item ? { ...item, cost: booking.cost != null ? item.cost : undefined } : booking;
   const seesCost = booking.cost != null;
   const handsCash = can('cash.write');
   const accountsQ = useQuery<{ accounts: Account[] }>(handsCash ? '/accounts' : null);
   const boxes = (accountsQ.data?.accounts ?? []).filter((a) => a.role === 'money' && !a.archived && a.currency === booking.priceCurrency);
-  const leftPrice = booking.price - booking.refundedPrice;
-  const leftCost = seesCost ? booking.cost! - (booking.refundedCost ?? 0) : null;
+  const leftPrice = what.price - what.refundedPrice;
+  const leftCost = seesCost ? (what.cost ?? 0) - (what.refundedCost ?? 0) : null;
   const [date, setDate] = useState(me.today);
   const [supplierAmount, setSupplierAmount] = useState<number | null>(null);
   const [customerAmount, setCustomerAmount] = useState<number | null>(null);
@@ -468,7 +476,7 @@ export function RefundForm({
 
   const base = me.company.baseCurrency;
   const rates = { ...me.rates, ...(booking.rates ?? {}) };
-  const sup = booking.supplierId ? (supplierAmount ?? 0) : 0;
+  const sup = what.supplierId ? (supplierAmount ?? 0) : 0;
   const cust = customerAmount ?? 0;
   const kept = sup || cust ? refundKept({ customerAmount: cust, supplierAmount: sup }, booking.priceCurrency, booking.costCurrency, base, rates) : null;
   // The booking's profit once this refund is in: what is left of the price minus what is left of the cost.
@@ -488,7 +496,9 @@ export function RefundForm({
       submitLabel={t("Save refund")}
       onClose={onClose}
       onSubmit={async () => {
+        if (several && !item) throw new Error(t("Choose which item is being refunded."));
         await post(`/bookings/${booking.id}/refunds`, {
+          itemId: several ? item!.id : null,
           date,
           customerAmount: cust,
           supplierAmount: sup,
@@ -502,7 +512,29 @@ export function RefundForm({
         {t("For a cancelled trip: enter what the supplier gives back to you and what you give back to the customer. Whatever you keep is your profit.")}
       </p>
       <div className="form-grid">
-        {booking.supplierId ? (
+        {several && (
+          <Field label={t("Which item is being refunded?")} htmlFor="r-item" className="full">
+            <select
+              id="r-item"
+              className="select"
+              value={itemId ?? ''}
+              onChange={(e) => {
+                setItemId(Number(e.target.value) || null);
+                setSupplierAmount(null);
+                setCustomerAmount(null);
+              }}
+              autoFocus
+            >
+              <option value="">{t("Choose…")}</option>
+              {items!.map((i) => (
+                <option key={i.id} value={i.id} disabled={i.price - i.refundedPrice <= 0 && (i.cost ?? 0) - (i.refundedCost ?? 0) <= 0}>
+                  {[t(serviceLabel(i.service)), i.description, money(i.price, booking.priceCurrency)].filter(Boolean).join(' · ')}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {what.supplierId ? (
           <Field
             label={t("Supplier gives back to you")}
             hint={
@@ -512,13 +544,13 @@ export function RefundForm({
             }
             htmlFor="r-supp"
           >
-            <MoneyField id="r-supp" value={supplierAmount} currency={booking.costCurrency} onChange={setSupplierAmount} autoFocus />
+            <MoneyField id="r-supp" value={supplierAmount} currency={booking.costCurrency} onChange={setSupplierAmount} autoFocus={!several} />
           </Field>
         ) : (
           <div />
         )}
         <Field label={t("Give back to the customer")} hint={t('Most you can give back: {amount}', { amount: money(leftPrice, booking.priceCurrency) })} htmlFor="r-cust">
-          <MoneyField id="r-cust" value={customerAmount} currency={booking.priceCurrency} onChange={setCustomerAmount} autoFocus={!booking.supplierId} />
+          <MoneyField id="r-cust" value={customerAmount} currency={booking.priceCurrency} onChange={setCustomerAmount} autoFocus={!several && !what.supplierId} />
         </Field>
         {cust > 0 &&
           (handsCash ? (

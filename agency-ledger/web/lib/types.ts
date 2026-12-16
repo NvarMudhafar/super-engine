@@ -123,6 +123,8 @@ export interface BookingRow {
   visaStatus: VisaStage | null;
   /** The worst problem with this trip's passports, if any. */
   passportIssue: PassportIssue | null;
+  /** Every item's service, in order. */
+  services: string[];
 }
 
 export interface BookingList {
@@ -140,6 +142,23 @@ export interface JournalLine {
   currency: Currency;
   amount: number;
   baseAmount: number;
+}
+
+/** One thing sold in a booking: a ticket, a hotel, a visa… in the booking's currencies. */
+export interface BookingItem {
+  id: number;
+  service: string;
+  description: string | null;
+  reference: string | null;
+  travelDate: string | null;
+  returnDate: string | null;
+  supplierId: number | null;
+  supplierName: string | null;
+  price: number;
+  cost: number;
+  refundedPrice: number;
+  refundedCost: number;
+  profitBase: number;
 }
 
 export interface BookingDetail {
@@ -178,8 +197,10 @@ export interface BookingDetail {
   };
   customer: { id: number; name: string; phone: string | null; email: string | null };
   supplier: { id: number; name: string } | null;
+  /** What was sold: one item for most bookings; the booking's price and cost are their totals. */
+  items: BookingItem[];
   agent: { id: number; name: string } | null;
-  refunds: { id: number; date: string; customerAmount: number; supplierAmount: number; note: string | null; createdBy: string | null }[];
+  refunds: { id: number; itemId: number | null; date: string; customerAmount: number; supplierAmount: number; note: string | null; createdBy: string | null }[];
   vouchers: {
     id: number;
     type: VoucherType;

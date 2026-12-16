@@ -22,6 +22,7 @@ export const COMPANY_TABLES = [
   'subscription_payments',
   'company_logos',
   'booking_refunds',
+  'booking_items',
   'vouchers',
   'bookings',
   'journal_lines',

@@ -69,7 +69,8 @@ export function createVoucher(sql: Sql, ctx: Ctx, input: VoucherInput): number {
         }
         if (input.bookingId) {
           const b = getBooking(sql, ctx.companyId, input.bookingId);
-          if (b.customer_id !== party.id && b.supplier_id !== party.id) {
+          const suppliers = sql.all<{ id: number }>(`SELECT supplier_id AS id FROM booking_items WHERE booking_id = ?`, b.id).map((r) => r.id);
+          if (b.customer_id !== party.id && !suppliers.includes(party.id)) {
             throw badRequest('That booking belongs to a different customer or supplier.');
           }
           bookingId = b.id;

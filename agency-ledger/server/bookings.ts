@@ -1,13 +1,16 @@
 /**
- * Bookings: one sale of one service to one customer, usually bought from one
- * supplier. A booking posts
+ * Bookings: one sale to one customer of one or more items (two tickets on
+ * different routes, a hotel and a visa), each with its own service, supplier,
+ * price and cost. A booking posts one entry:
  *
- *     Dr Customers (customer)      price        Cr Sales – <service>      price
- *     Dr Cost of sales – <service> cost         Cr Suppliers (supplier)   cost
+ *     Dr Customers (customer)      total price
+ *                                               Cr Sales – <item's service>      item price   (each item)
+ *     Dr Cost of sales – <service> item cost    Cr Suppliers (item's supplier)   item cost    (each item)
  *
- * in the price and cost currencies respectively (they may differ: a Turkish
- * hotel bought in EUR and sold in USD). Profit per booking is therefore
- * exactly what the P&L shows for it.
+ * All items share the booking's price currency and its cost currency (they
+ * may differ from each other: a Turkish hotel bought in EUR and sold in USD),
+ * so "what's left to pay" and the invoice stay in one currency. Profit per
+ * booking, and per service, is exactly what the P&L shows for it.
  */
 import type { Sql } from './db.ts';
 import { isCurrency, serviceLabel, type Currency } from '../shared/domain.ts';
@@ -22,7 +25,7 @@ import {
   type Ctx,
   type PartyRow,
 } from './ledger.ts';
-import type { BookingInput } from './schemas.ts';
+import type { BookingInput, BookingItemInput } from './schemas.ts';
 
 export interface BookingRow {
   id: number;
@@ -63,6 +66,106 @@ export interface BookingRow {
   updated_at: string;
 }
 
+export interface ItemRow {
+  id: number;
+  company_id: number;
+  booking_id: number;
+  position: number;
+  service: string;
+  description: string | null;
+  reference: string | null;
+  travel_date: string | null;
+  return_date: string | null;
+  supplier_id: number | null;
+  price: number;
+  cost: number;
+  price_base: number;
+  cost_base: number;
+  refunded_price: number;
+  refunded_cost: number;
+  refunded_price_base: number;
+  refunded_cost_base: number;
+}
+
+export function bookingItems(sql: Sql, bookingId: number): ItemRow[] {
+  return sql.all<ItemRow>(`SELECT * FROM booking_items WHERE booking_id = ? ORDER BY position, id`, bookingId);
+}
+
+/** The items a save is about: those sent, or the one the older fields describe. */
+export function itemsOf(input: BookingInput): BookingItemInput[] {
+  if (input.items?.length) return input.items;
+  return [
+    {
+      service: input.service,
+      description: input.description,
+      reference: input.reference,
+      travelDate: input.travelDate ?? null,
+      returnDate: input.returnDate ?? null,
+      supplierId: input.supplierId ?? null,
+      price: input.price,
+      cost: input.cost,
+    },
+  ];
+}
+
+/** What the booking row keeps of its items: the totals, and a summary to list and search by. */
+function summaryOf(items: BookingItemInput[]) {
+  const one = items.length === 1;
+  const travel = items.map((i) => i.travelDate).filter((d): d is string => !!d).sort();
+  const back = items.map((i) => i.returnDate ?? i.travelDate).filter((d): d is string => !!d).sort();
+  const refs = [...new Set(items.map((i) => i.reference).filter((r): r is string => !!r))];
+  return {
+    service: items[0].service,
+    supplierId: items.find((i) => i.supplierId)?.supplierId ?? null,
+    description: one ? items[0].description : items.map((i) => i.description || serviceLabel(i.service)).join(' + '),
+    reference: one ? items[0].reference : refs.join(' · ') || null,
+    travelDate: one ? items[0].travelDate ?? null : travel[0] ?? null,
+    returnDate: one ? items[0].returnDate ?? null : items.length && back.length && back[back.length - 1] !== travel[0] ? back[back.length - 1] : null,
+    price: items.reduce((a, i) => a + i.price, 0),
+    cost: items.reduce((a, i) => a + i.cost, 0),
+  };
+}
+
+/** Share a base-currency total among items in proportion to their amounts; the last takes the rounding. */
+function splitBase(total: number, amounts: number[]): number[] {
+  const sum = amounts.reduce((a, n) => a + n, 0);
+  if (!sum) return amounts.map(() => 0);
+  let given = 0;
+  return amounts.map((n, i) => {
+    if (i === amounts.length - 1) return total - given;
+    const part = Math.round((total * n) / sum);
+    given += part;
+    return part;
+  });
+}
+
+function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: BookingItemInput[], priceBase: number, costBase: number) {
+  sql.run(`DELETE FROM booking_items WHERE booking_id = ?`, bookingId);
+  const prices = splitBase(priceBase, items.map((i) => i.price));
+  const costs = splitBase(costBase, items.map((i) => i.cost));
+  items.forEach((i, n) =>
+    sql.run(
+      `INSERT INTO booking_items
+         (company_id, booking_id, position, service, description, reference, travel_date, return_date, supplier_id,
+          price, cost, price_base, cost_base)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ctx.companyId,
+      bookingId,
+      n + 1,
+      i.service,
+      i.description,
+      i.reference,
+      i.travelDate ?? null,
+      i.returnDate ?? null,
+      i.supplierId ?? null,
+      i.price,
+      i.cost,
+      prices[n],
+      costs[n],
+    ),
+  );
+}
+
 export function enabledCurrencies(sql: Sql, companyId: number): Currency[] {
   const row = sql.get<{ currencies: string }>(`SELECT currencies FROM companies WHERE id = ?`, companyId);
   return row ? (JSON.parse(row.currencies) as Currency[]) : [];
@@ -81,18 +184,22 @@ export function getBooking(sql: Sql, companyId: number, id: number): BookingRow 
   return b;
 }
 
-function memoFor(input: Pick<BookingInput, 'service' | 'description' | 'passengers' | 'reference'>): string {
+function memoFor(input: Pick<BookingInput, 'passengers'>, items: BookingItemInput[]): string {
   const firstPax = input.passengers?.split(/\r?\n|,/)[0]?.trim();
-  return [serviceLabel(input.service), input.description, firstPax, input.reference].filter(Boolean).join(' · ');
+  const s = summaryOf(items);
+  const what = items.length === 1 ? [serviceLabel(s.service), s.description] : [s.description];
+  return [...what, firstPax, s.reference].filter(Boolean).join(' · ');
 }
 
-function validate(sql: Sql, ctx: Ctx, input: BookingInput) {
+function validate(sql: Sql, ctx: Ctx, input: BookingInput, items: BookingItemInput[]) {
   getParty(sql, ctx.companyId, input.customerId, 'customer');
-  const supplier = input.supplierId ? getParty(sql, ctx.companyId, input.supplierId, 'supplier') : null;
-  if (input.cost > 0 && !supplier) throw badRequest('Choose the supplier this was bought from, or set the cost to zero.');
-  if (input.price === 0 && input.cost === 0) throw badRequest('Enter a selling price.');
-  if (input.returnDate && input.travelDate && input.returnDate < input.travelDate) {
-    throw badRequest('Return date is before the travel date.');
+  for (const item of items) {
+    const supplier = item.supplierId ? getParty(sql, ctx.companyId, item.supplierId, 'supplier') : null;
+    if (item.cost > 0 && !supplier) throw badRequest('Choose the supplier this was bought from, or set the cost to zero.');
+    if (item.price === 0 && item.cost === 0) throw badRequest('Enter a selling price.');
+    if (item.returnDate && item.travelDate && item.returnDate < item.travelDate) {
+      throw badRequest('Return date is before the travel date.');
+    }
   }
   if (input.agentId) {
     const agent = sql.get(`SELECT id FROM users WHERE id = ? AND company_id = ?`, input.agentId, ctx.companyId);
@@ -127,39 +234,33 @@ function storedRates(b: { rates: string | null }): Partial<Record<Currency, numb
 }
 
 /** Post the sale entry and return its id with the base values of price and cost. */
-function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput) {
+function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput, items: BookingItemInput[]) {
   const customer = getParty(sql, ctx.companyId, input.customerId, 'customer');
   const ar = controlAccount(sql, ctx.companyId, customer);
-  const lines = [
-    { accountId: ar, partyId: customer.id, currency: input.priceCurrency, amount: input.price },
-    {
-      accountId: systemAccount(sql, ctx.companyId, 'revenue', input.service),
-      currency: input.priceCurrency,
-      amount: -input.price,
-    },
+  const total = items.reduce((a, i) => a + i.price, 0);
+  const lines: { accountId: number; partyId?: number; currency: Currency; amount: number }[] = [
+    { accountId: ar, partyId: customer.id, currency: input.priceCurrency, amount: total },
   ];
-  if (input.cost > 0 && input.supplierId) {
-    const supplier = getParty(sql, ctx.companyId, input.supplierId, 'supplier');
-    lines.push(
-      {
-        accountId: systemAccount(sql, ctx.companyId, 'cost', input.service),
-        currency: input.costCurrency,
-        amount: input.cost,
-      },
-      {
-        accountId: controlAccount(sql, ctx.companyId, supplier),
-        partyId: supplier.id,
-        currency: input.costCurrency,
-        amount: -input.cost,
-      },
-    );
+  for (const item of items) {
+    lines.push({
+      accountId: systemAccount(sql, ctx.companyId, 'revenue', item.service),
+      currency: input.priceCurrency,
+      amount: -item.price,
+    });
+    if (item.cost > 0 && item.supplierId) {
+      const supplier = getParty(sql, ctx.companyId, item.supplierId, 'supplier');
+      lines.push(
+        { accountId: systemAccount(sql, ctx.companyId, 'cost', item.service), currency: input.costCurrency, amount: item.cost },
+        { accountId: controlAccount(sql, ctx.companyId, supplier), partyId: supplier.id, currency: input.costCurrency, amount: -item.cost },
+      );
+    }
   }
   const entryId = postEntry(sql, ctx, {
     date: input.date,
     kind: 'booking',
     sourceType: 'booking',
     sourceId: bookingId,
-    memo: memoFor(input),
+    memo: memoFor(input, items),
     lines,
     rates: saleRates(sql, ctx.companyId, input),
   });
@@ -185,10 +286,12 @@ const listJson = (xs: unknown[] | null | undefined) => (xs && xs.length ? JSON.s
 const readList = <T>(s: string | null): T[] => (s ? (JSON.parse(s) as T[]) : []);
 
 /** The trip columns for a save: what was sent, or (left out) what the booking had. */
-function tripColumns(input: BookingInput, b?: BookingRow) {
+function tripColumns(input: BookingInput, items: BookingItemInput[], b?: BookingRow) {
   const keep = <K extends 'segments' | 'tickets' | 'passports'>(k: K) =>
     input[k] === undefined ? (b ? b[k] : null) : listJson(input[k]);
-  const visa = input.service !== 'visa' ? null : input.visaStatus ?? (b?.service === 'visa' ? b.visa_status : null) ?? 'received';
+  // A booking with a visa in it follows the application's stage.
+  const hasVisa = items.some((i) => i.service === 'visa');
+  const visa = !hasVisa ? null : input.visaStatus ?? b?.visa_status ?? 'received';
   return {
     segments: keep('segments'),
     tickets: keep('tickets'),
@@ -200,10 +303,12 @@ function tripColumns(input: BookingInput, b?: BookingRow) {
 
 export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
   return sql.tx(() => {
-    validate(sql, ctx, input);
+    const items = itemsOf(input);
+    validate(sql, ctx, input, items);
+    const sum = summaryOf(items);
     const number = sql.next(ctx.companyId, 'booking');
     const now = nowIso();
-    const trip = tripColumns(input);
+    const trip = tripColumns(input, items);
     const { id } = sql.run(
       `INSERT INTO bookings
          (company_id, number, date, service, customer_id, supplier_id, description, passengers, reference,
@@ -213,17 +318,17 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       ctx.companyId,
       number,
       input.date,
-      input.service,
+      sum.service,
       input.customerId,
-      input.supplierId ?? null,
-      input.description,
+      sum.supplierId,
+      sum.description,
       input.passengers,
-      input.reference,
-      input.travelDate ?? null,
-      input.returnDate ?? null,
-      input.price,
+      sum.reference,
+      sum.travelDate,
+      sum.returnDate,
+      sum.price,
       input.priceCurrency,
-      input.cost,
+      sum.cost,
       input.costCurrency,
       input.agentId ?? ctx.userId,
       input.notes,
@@ -237,7 +342,7 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       now,
       now,
     );
-    const posted = postSale(sql, ctx, id, input);
+    const posted = postSale(sql, ctx, id, input, items);
     sql.run(
       `UPDATE bookings SET entry_id = ?, price_base = ?, cost_base = ? WHERE id = ?`,
       posted.entryId,
@@ -245,6 +350,7 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       posted.costBase,
       id,
     );
+    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase);
     return id;
   });
 }
@@ -257,10 +363,16 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
     if (b.refunded_price || b.refunded_cost) {
       throw badRequest('This booking has refunds, so it can no longer be edited. Void it and enter it again instead.');
     }
-    validate(sql, ctx, input);
+    // An app that knows one item per booking must not fold several into one.
+    if (!input.items?.length && bookingItems(sql, id).length > 1) {
+      throw badRequest('This booking has more than one item. Edit it on the website.');
+    }
+    const items = itemsOf(input);
+    validate(sql, ctx, input, items);
+    const sum = summaryOf(items);
     if (b.entry_id) reverseEntry(sql, ctx, b.entry_id, `Booking ${'B-' + b.number} edited`);
-    const posted = postSale(sql, ctx, id, input);
-    const trip = tripColumns(input, b);
+    const posted = postSale(sql, ctx, id, input, items);
+    const trip = tripColumns(input, items, b);
     sql.run(
       `UPDATE bookings SET
          date = ?, service = ?, customer_id = ?, supplier_id = ?, description = ?, passengers = ?, reference = ?,
@@ -269,17 +381,17 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
          segments = ?, tickets = ?, passports = ?, visa_status = ?, visa_status_at = ?, updated_at = ?
        WHERE id = ?`,
       input.date,
-      input.service,
+      sum.service,
       input.customerId,
-      input.supplierId ?? null,
-      input.description,
+      sum.supplierId,
+      sum.description,
       input.passengers,
-      input.reference,
-      input.travelDate ?? null,
-      input.returnDate ?? null,
-      input.price,
+      sum.reference,
+      sum.travelDate,
+      sum.returnDate,
+      sum.price,
       input.priceCurrency,
-      input.cost,
+      sum.cost,
       input.costCurrency,
       posted.priceBase,
       posted.costBase,
@@ -295,6 +407,7 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       nowIso(),
       id,
     );
+    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase);
   });
 }
 
@@ -330,17 +443,20 @@ export function refundBooking(
   sql: Sql,
   ctx: Ctx,
   id: number,
-  input: { date: string; customerAmount: number; supplierAmount: number; note: string | null },
+  input: { date: string; customerAmount: number; supplierAmount: number; note: string | null; itemId?: number | null },
 ): number {
   return sql.tx(() => {
     const b = getBooking(sql, ctx.companyId, id);
     if (b.status === 'void') throw badRequest('This booking is void.');
     if (input.date < b.date) throw badRequest('A refund cannot be dated before the booking.');
     if (input.customerAmount === 0 && input.supplierAmount === 0) throw badRequest('Enter a refund amount.');
-    if (input.customerAmount > b.price - b.refunded_price) {
+    const items = bookingItems(sql, id);
+    const item = input.itemId ? items.find((i) => i.id === input.itemId) : items.length === 1 ? items[0] : undefined;
+    if (!item) throw badRequest(input.itemId ? 'That item is not part of this booking.' : 'Choose which item is being refunded.');
+    if (input.customerAmount > item.price - item.refunded_price) {
       throw badRequest('The customer refund is more than what is left of the selling price.');
     }
-    if (input.supplierAmount > b.cost - b.refunded_cost) {
+    if (input.supplierAmount > item.cost - item.refunded_cost) {
       throw badRequest('The supplier refund is more than what is left of the cost.');
     }
 
@@ -349,7 +465,7 @@ export function refundBooking(
     if (input.customerAmount > 0) {
       lines.push(
         {
-          accountId: systemAccount(sql, ctx.companyId, 'revenue', b.service),
+          accountId: systemAccount(sql, ctx.companyId, 'revenue', item.service),
           currency: b.price_currency,
           amount: input.customerAmount,
         },
@@ -362,7 +478,8 @@ export function refundBooking(
       );
     }
     if (input.supplierAmount > 0) {
-      const supplier = getParty(sql, ctx.companyId, b.supplier_id!, 'supplier') as PartyRow;
+      if (!item.supplier_id) throw badRequest('This item has no supplier to refund from.');
+      const supplier = getParty(sql, ctx.companyId, item.supplier_id, 'supplier') as PartyRow;
       lines.push(
         {
           accountId: controlAccount(sql, ctx.companyId, supplier),
@@ -371,7 +488,7 @@ export function refundBooking(
           amount: input.supplierAmount,
         },
         {
-          accountId: systemAccount(sql, ctx.companyId, 'cost', b.service),
+          accountId: systemAccount(sql, ctx.companyId, 'cost', item.service),
           currency: b.cost_currency,
           amount: -input.supplierAmount,
         },
@@ -379,10 +496,11 @@ export function refundBooking(
     }
 
     const { id: refundId } = sql.run(
-      `INSERT INTO booking_refunds (company_id, booking_id, date, customer_amount, supplier_amount, note, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO booking_refunds (company_id, booking_id, item_id, date, customer_amount, supplier_amount, note, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ctx.companyId,
       id,
+      item.id,
       input.date,
       input.customerAmount,
       input.supplierAmount,
@@ -395,7 +513,7 @@ export function refundBooking(
       kind: 'refund',
       sourceType: 'booking',
       sourceId: id,
-      memo: `Refund on B-${b.number}${input.note ? ` · ${input.note}` : ''}`,
+      memo: `Refund on B-${b.number}${items.length > 1 ? ` · ${serviceLabel(item.service)}${item.description ? ` ${item.description}` : ''}` : ''}${input.note ? ` · ${input.note}` : ''}`,
       lines,
       // Valued at the sale's rate, so a full refund takes back exactly what the sale booked.
       rates: storedRates(b),
@@ -415,6 +533,17 @@ export function refundBooking(
       -costBase,
       nowIso(),
       id,
+    );
+    sql.run(
+      `UPDATE booking_items SET
+         refunded_price = refunded_price + ?, refunded_cost = refunded_cost + ?,
+         refunded_price_base = refunded_price_base + ?, refunded_cost_base = refunded_cost_base + ?
+       WHERE id = ?`,
+      input.customerAmount,
+      input.supplierAmount,
+      -priceBase,
+      -costBase,
+      item.id,
     );
     return refundId;
   });
@@ -444,14 +573,14 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
   const params: (string | number)[] = [companyId];
   if (f.from) (where.push('b.date >= ?'), params.push(f.from));
   if (f.to) (where.push('b.date <= ?'), params.push(f.to));
-  if (f.service) (where.push('b.service = ?'), params.push(f.service));
+  if (f.service) (where.push('EXISTS (SELECT 1 FROM booking_items i WHERE i.booking_id = b.id AND i.service = ?)'), params.push(f.service));
   if (f.customerId) (where.push('b.customer_id = ?'), params.push(f.customerId));
-  if (f.supplierId) (where.push('b.supplier_id = ?'), params.push(f.supplierId));
+  if (f.supplierId) (where.push('EXISTS (SELECT 1 FROM booking_items i WHERE i.booking_id = b.id AND i.supplier_id = ?)'), params.push(f.supplierId));
   if (f.agentId) (where.push('b.agent_id = ?'), params.push(f.agentId));
   const status = f.status ?? 'active';
   if (status !== 'all') (where.push('b.status = ?'), params.push(status));
-  if (f.visa === 'open') where.push(`b.service = 'visa' AND b.visa_status IN ('received', 'submitted', 'approved')`);
-  else if (f.visa) (where.push(`b.service = 'visa' AND b.visa_status = ?`), params.push(f.visa));
+  if (f.visa === 'open') where.push(`b.visa_status IN ('received', 'submitted', 'approved')`);
+  else if (f.visa) (where.push(`b.visa_status = ?`), params.push(f.visa));
   if (f.q) {
     const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
     where.push(`(b.passengers LIKE ? ESCAPE '\\' OR b.reference LIKE ? ESCAPE '\\' OR b.description LIKE ? ESCAPE '\\'
@@ -464,9 +593,10 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
     LEFT JOIN users u ON u.id = b.agent_id
     WHERE ${where.join(' AND ')}`;
 
-  const listed = sql.all<{ passports: string | null; travelDate: string | null; status: string } & Record<string, unknown>>(
+  const listed = sql.all<{ passports: string | null; services: string | null; service: string; travelDate: string | null; status: string } & Record<string, unknown>>(
     `SELECT b.id, b.number, b.date, b.service, b.status, b.description, b.passengers, b.reference,
             b.visa_status AS visaStatus, b.passports,
+            (SELECT group_concat(i.service, ',') FROM booking_items i WHERE i.booking_id = b.id) AS services,
             b.travel_date AS travelDate, b.price, b.price_currency AS priceCurrency, b.cost, b.cost_currency AS costCurrency,
             b.refunded_price AS refundedPrice, b.refunded_cost AS refundedCost,
             (b.price_base - b.refunded_price_base) - (b.cost_base - b.refunded_cost_base) AS profitBase,
@@ -482,8 +612,10 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
   );
   // A warning for a current booking whose passport won't do for the trip; the passports themselves stay on the booking.
   const day = f.today ?? new Date().toISOString().slice(0, 10);
-  const rows = listed.map(({ passports, ...r }) => ({
+  const rows = listed.map(({ passports, services, ...r }) => ({
     ...r,
+    /** Every item's service, in order; one for most bookings. */
+    services: typeof services === 'string' ? services.split(',') : [r.service],
     passportIssue: r.status === 'active' ? worstPassportIssue(readList<Passport>(passports), r.travelDate, day) : null,
   }));
 
@@ -517,7 +649,7 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
     ? sql.get<{ id: number; name: string }>(`SELECT id, name FROM users WHERE id = ?`, b.agent_id)
     : null;
   const refunds = sql.all(
-    `SELECT r.id, r.date, r.customer_amount AS customerAmount, r.supplier_amount AS supplierAmount, r.note,
+    `SELECT r.id, r.item_id AS itemId, r.date, r.customer_amount AS customerAmount, r.supplier_amount AS supplierAmount, r.note,
             u.name AS createdBy, r.created_at AS createdAt
        FROM booking_refunds r LEFT JOIN users u ON u.id = r.created_by
       WHERE r.booking_id = ? ORDER BY r.date, r.id`,
@@ -543,6 +675,11 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
       WHERE l.entry_id IN (SELECT id FROM journal_entries WHERE company_id = ? AND source_type = 'booking' AND source_id = ?)
       ORDER BY l.entry_id, l.id`,
     companyId,
+    id,
+  );
+  const items = sql.all<ItemRow & { supplier_name: string | null }>(
+    `SELECT i.*, s.name AS supplier_name FROM booking_items i LEFT JOIN parties s ON s.id = i.supplier_id
+      WHERE i.booking_id = ? ORDER BY i.position, i.id`,
     id,
   );
   return {
@@ -580,6 +717,22 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
     },
     customer: { id: customer.id, name: customer.name, phone: customer.phone, email: customer.email },
     supplier: supplier ? { id: supplier.id, name: supplier.name } : null,
+    /** What was sold, one or more; the booking's price and cost are their totals. */
+    items: items.map((i) => ({
+      id: i.id,
+      service: i.service,
+      description: i.description,
+      reference: i.reference,
+      travelDate: i.travel_date,
+      returnDate: i.return_date,
+      supplierId: i.supplier_id,
+      supplierName: i.supplier_name,
+      price: i.price,
+      cost: i.cost,
+      refundedPrice: i.refunded_price,
+      refundedCost: i.refunded_cost,
+      profitBase: i.price_base - i.refunded_price_base - (i.cost_base - i.refunded_cost_base),
+    })),
     agent,
     refunds,
     vouchers,
@@ -590,7 +743,7 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
 /** Move a visa application to its next stage (or any stage): no money changes. */
 export function setVisaStage(sql: Sql, ctx: Ctx, id: number, stage: VisaStage) {
   const b = getBooking(sql, ctx.companyId, id);
-  if (b.service !== 'visa') throw badRequest('Only visa bookings have a visa stage.');
+  if (!b.visa_status) throw badRequest('Only visa bookings have a visa stage.');
   if (b.status === 'void') throw badRequest('This booking is void.');
   if (b.visa_status === stage) return b;
   sql.run(`UPDATE bookings SET visa_status = ?, visa_status_at = ?, updated_at = ? WHERE id = ?`, stage, nowIso(), nowIso(), id);

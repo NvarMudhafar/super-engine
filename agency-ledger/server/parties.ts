@@ -76,8 +76,12 @@ export function listParties(
 export function partyDetail(sql: Sql, companyId: number, id: number) {
   const p = getParty(sql, companyId, id);
   const stats = sql.get<{ bookings: number; first: string | null; last: string | null }>(
-    `SELECT COUNT(*) AS bookings, MIN(date) AS first, MAX(date) AS last FROM bookings
-      WHERE company_id = ? AND status = 'active' AND ${p.kind === 'customer' ? 'customer_id' : 'supplier_id'} = ?`,
+    `SELECT COUNT(*) AS bookings, MIN(date) AS first, MAX(date) AS last FROM bookings b
+      WHERE company_id = ? AND status = 'active' AND ${
+        p.kind === 'customer'
+          ? 'customer_id = ?'
+          : 'EXISTS (SELECT 1 FROM booking_items i WHERE i.booking_id = b.id AND i.supplier_id = ?)'
+      }`,
     companyId,
     id,
   )!;

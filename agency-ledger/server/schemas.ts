@@ -98,6 +98,19 @@ const passport = z.object({
   expiry: isoDate.nullable(),
 });
 
+/** One thing sold in a booking: a ticket, a hotel, a visa… Priced in the booking's currencies. */
+export const bookingItem = z.object({
+  service: z.enum(SERVICE_KEYS),
+  description: text(300),
+  reference: text(120),
+  travelDate: isoDate.nullish(),
+  returnDate: isoDate.nullish(),
+  supplierId: id.nullish(),
+  price: money,
+  cost: money,
+});
+export type BookingItemInput = z.output<typeof bookingItem>;
+
 export const bookingInput = z.object({
   date: isoDate,
   service: z.enum(SERVICE_KEYS),
@@ -120,6 +133,13 @@ export const bookingInput = z.object({
   tickets: z.array(ticket).max(60).nullish(),
   passports: z.array(passport).max(60).nullish(),
   visaStatus: z.enum(VISA_STAGES).nullish(),
+  /**
+   * The things sold, when there is more than one (or to say exactly what the
+   * one is). Left out, the booking is the single item described by service,
+   * description, reference, dates, supplier, price and cost above: what older
+   * apps send.
+   */
+  items: z.array(bookingItem).min(1).max(20).nullish(),
 });
 export type BookingInput = z.output<typeof bookingInput>;
 
@@ -130,6 +150,8 @@ export const pnrInput = z.object({ text: z.string().max(20_000), date: isoDate.o
 
 export const refundInput = z.object({
   date: isoDate,
+  /** Which item of the booking; needed only when it has more than one. */
+  itemId: id.nullish(),
   customerAmount: money,
   supplierAmount: money,
   note: text(500),

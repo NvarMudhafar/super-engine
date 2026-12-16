@@ -2049,3 +2049,20 @@ label.btn.disabled {
 .site-list li { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) 40px; align-items: center; gap: 10px; font-size: 14px; }
 .site-list i { display: block; height: 8px; border-radius: 4px; background: var(--accent); min-width: 2px; }
 .site-list b { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* Bookings of several items (BookingForm): add one more, and the totals. */
+.btn.add-item {
+  height: 48px;
+  border: 1.5px dashed var(--border);
+  background: transparent;
+  color: var(--accent-text);
+  font-weight: 700;
+  justify-content: center;
+}
+.btn.add-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.totals { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.totals > div { display: flex; justify-content: space-between; gap: 12px; }
+.totals strong { font-size: 17px; }
+/* The booking page's items. */
+.items-table td.svc { white-space: nowrap; }
+.items-table tfoot td { font-weight: 800; border-top: 2px solid var(--border); }

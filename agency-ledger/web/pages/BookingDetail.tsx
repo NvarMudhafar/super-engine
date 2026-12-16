@@ -3,6 +3,7 @@ import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { post, useQuery } from '../lib/api.ts';
 import { date, dateTime, money, profitText, profitTone, usdRate } from '../lib/format.ts';
 import { Link, PrintLink, useLocation } from '../lib/router.tsx';
+import { serviceLabel } from '../../shared/domain.ts';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
 import { refundKept, RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
@@ -11,6 +12,23 @@ import { accountName, memoText } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
 import { FlightList, PassportBadge } from './BookingForm.tsx';
 import { VISA_STAGE_LABELS, VISA_STAGES, type VisaStage } from '../../shared/travel.ts';
+
+/** The traveller documents a booking prints: one itinerary for its flights, a voucher for each stay or trip. */
+export function travelDocuments(d: BookingDetail): { to: string; label: string }[] {
+  const items = d.items?.length ? d.items : [{ id: 0, service: d.booking.service, description: d.booking.description }];
+  const out: { to: string; label: string }[] = [];
+  if (items.some((i) => i.service === 'flight' || i.service === 'change')) out.push({ to: `/print/itinerary/${d.booking.id}`, label: t('Itinerary') });
+  const vouchers = items.filter((i) => travelDocument(i.service)?.path === 'travel-voucher');
+  for (const i of vouchers) {
+    const label = t(travelDocument(i.service)!.label);
+    out.push({
+      to: `/print/travel-voucher/${d.booking.id}${i.id ? `?item=${i.id}` : ''}`,
+      // Two vouchers of a kind are told apart by what they are for.
+      label: vouchers.filter((v) => v.service === i.service).length > 1 && i.description ? `${label}: ${i.description}` : label,
+    });
+  }
+  return out;
+}
 
 /** Which traveller document a booking prints: an itinerary for flights, a voucher for stays and trips. */
 export function travelDocument(service: string): { path: string; label: string } | null {
@@ -37,6 +55,8 @@ export function BookingPage({ id }: { id: number }) {
   if (q.error && !q.data) return <ErrorNote error={q.error} />;
   if (!q.data) return <Loading />;
   const { booking: b, customer, supplier, agent, refunds, vouchers, entries } = q.data;
+  const items = q.data.items ?? [];
+  const several = items.length > 1;
   const finance = can('finance.view');
   const active = b.status === 'active';
   const netPrice = b.price - b.refundedPrice;
@@ -58,7 +78,7 @@ export function BookingPage({ id }: { id: number }) {
 
   return (
     <Page
-      title={`B-${b.number} · ${t(service?.short ?? b.service)}`}
+      title={`B-${b.number} · ${several ? [...new Set(items.map((i) => t(SERVICES.find((s) => s.key === i.service)?.short ?? i.service)))].join(' + ') : t(service?.short ?? b.service)}`}
       crumb={{ to: '/bookings', label: t("Bookings") }}
       sub={
         <span className="row">
@@ -73,11 +93,11 @@ export function BookingPage({ id }: { id: number }) {
           <PrintLink className="btn" to={`/print/booking/${b.id}`}>
             <Icon name="print" size={16} /> {t("Invoice")}
           </PrintLink>
-          {travelDocument(b.service) && (
-            <PrintLink className="btn" to={`/print/${travelDocument(b.service)!.path}/${b.id}`}>
-              <Icon name="print" size={16} /> {t(travelDocument(b.service)!.label)}
+          {travelDocuments(q.data).map((doc) => (
+            <PrintLink key={doc.to} className="btn" to={doc.to}>
+              <Icon name="print" size={16} /> {doc.label}
             </PrintLink>
-          )}
+          ))}
           {active && can('receipts.write') && (
             <button className="btn primary" onClick={() => setModal('receive')}>
               {t("Customer paid")}
@@ -117,7 +137,7 @@ export function BookingPage({ id }: { id: number }) {
             ))}
         </div>
       )}
-      {b.service === 'visa' && b.visaStatus && (
+      {b.visaStatus && (
         <VisaStageCard
           id={b.id}
           stage={b.visaStatus}
@@ -129,6 +149,56 @@ export function BookingPage({ id }: { id: number }) {
           }}
         />
       )}
+      {several && (
+        <div style={{ marginBlock: 16 }}>
+        <Card title={t("What was sold")} flush>
+          <div className="table-wrap">
+            <table className="table items-table">
+              <thead>
+                <tr>
+                  <th>{t("Service")}</th>
+                  <th>{t("Description")}</th>
+                  {finance && <th>{t("Supplier")}</th>}
+                  <th className="num">{t("Price")}</th>
+                  {finance && <th className="num">{t("Cost")}</th>}
+                  {finance && <th className="num">{t("Profit")}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((i) => (
+                  <tr key={i.id}>
+                    <td className="svc">{t(serviceLabel(i.service))}</td>
+                    <td>
+                      {i.description ?? '—'}
+                      {(i.reference || i.travelDate) && (
+                        <div className="cell-sub">
+                          {[i.reference && ltr(i.reference), i.travelDate && `${date(i.travelDate, true)}${i.returnDate ? ` – ${date(i.returnDate, true)}` : ''}`]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      )}
+                      {i.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(i.refundedPrice, b.priceCurrency) })}</Badge>}
+                    </td>
+                    {finance && <td>{i.supplierId ? <Link to={`/suppliers/${i.supplierId}`}>{i.supplierName}</Link> : '—'}</td>}
+                    <td className="num">{money(i.price, b.priceCurrency)}</td>
+                    {finance && <td className="num">{money(i.cost, b.costCurrency)}</td>}
+                    {finance && <td className={`num ${profitTone(i.profitBase)}`}>{profitText(i.profitBase, base)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={finance ? 3 : 2}>{t("Total")}</td>
+                  <td className="num">{money(b.price, b.priceCurrency)}</td>
+                  {finance && <td className="num">{money(b.cost, b.costCurrency)}</td>}
+                  {finance && <td className={`num ${profitTone(b.profitBase)}`}>{profitText(b.profitBase, base)}</td>}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </Card>
+        </div>
+      )}
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <Card title={t("Booking")}>
           <dl className="dl">
@@ -137,9 +207,13 @@ export function BookingPage({ id }: { id: number }) {
               <Link to={`/customers/${customer.id}`}>{customer.name}</Link>
               {customer.phone && <div className="cell-sub">{ltr(customer.phone)}</div>}
             </dd>
-            <dt>{t("Service")}</dt>
-            <dd>{service ? t(service.label) : b.service}</dd>
-            {b.description && (
+            {!several && (
+              <>
+                <dt>{t("Service")}</dt>
+                <dd>{service ? t(service.label) : b.service}</dd>
+              </>
+            )}
+            {!several && b.description && (
               <>
                 <dt>{t("Description")}</dt>
                 <dd>{b.description}</dd>
@@ -147,7 +221,7 @@ export function BookingPage({ id }: { id: number }) {
             )}
             <dt>{t("Passengers")}</dt>
             <dd>{pax.length ? pax.map((p) => <div key={p}>{p}</div>) : '—'}</dd>
-            {b.reference && (
+            {!several && b.reference && (
               <>
                 <dt>{t("Reference")}</dt>
                 <dd className="num">{b.reference}</dd>
@@ -162,8 +236,12 @@ export function BookingPage({ id }: { id: number }) {
                 </dd>
               </>
             )}
-            <dt>{t("Bought from")}</dt>
-            <dd>{supplier ? finance ? <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link> : supplier.name : '—'}</dd>
+            {!several && (
+              <>
+                <dt>{t("Bought from")}</dt>
+                <dd>{supplier ? finance ? <Link to={`/suppliers/${supplier.id}`}>{supplier.name}</Link> : supplier.name : '—'}</dd>
+              </>
+            )}
             <dt>{t("Sales agent")}</dt>
             <dd>{agent?.name ?? '—'}</dd>
             {b.notes && (
@@ -229,7 +307,7 @@ export function BookingPage({ id }: { id: number }) {
                 {finance && (
                   <>
                     <tr>
-                      <td>{t("You pay the supplier")}</td>
+                      <td>{several ? t("You pay suppliers") : t("You pay the supplier")}</td>
                       <td className="num">{money(b.cost, b.costCurrency)}</td>
                     </tr>
                     {b.refundedCost > 0 && (
@@ -380,6 +458,7 @@ export function BookingPage({ id }: { id: number }) {
       {modal === 'refund' && (
         <RefundForm
           booking={b}
+          items={items}
           received={received}
           onClose={() => setModal(null)}
           onSaved={() => {

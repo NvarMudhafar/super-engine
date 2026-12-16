@@ -151,10 +151,11 @@ test('the update leaves every agency on the list price: no founding $15 / $35', 
 });
 
 /** Back to before migration 13 (the trip columns on bookings). */
-/** Undo the migrations after 12 (13: trip details, 14: site visits), so an older schema version can run again. */
+/** Undo the migrations after 12 (13: trip details, 14: site visits, 15: booking items), so an older schema version can run again. */
 function dropTripColumns(sql: ReturnType<typeof openDatabase>) {
   for (const col of ['segments', 'tickets', 'passports', 'visa_status', 'visa_status_at']) sql.db.exec(`ALTER TABLE bookings DROP COLUMN ${col}`);
-  for (const table of ['site_views', 'site_visitors', 'site_salts']) sql.db.exec(`DROP TABLE ${table}`);
+  sql.db.exec(`ALTER TABLE booking_refunds DROP COLUMN item_id`);
+  for (const table of ['site_views', 'site_visitors', 'site_salts', 'booking_items']) sql.db.exec(`DROP TABLE ${table}`);
 }
 
 test('the website, the server defaults and the app agree on the prices', async () => {

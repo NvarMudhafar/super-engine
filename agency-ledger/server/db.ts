@@ -416,6 +416,41 @@ export const MIGRATIONS: string[] = [
     salt TEXT NOT NULL                     -- only today's is kept
   );
   `,
+  /* 15 — more than one thing in a booking (server/bookings.ts): two tickets on
+     different routes, a hotel and a visa. Each item has its own service,
+     supplier, price and cost; the booking keeps their totals and a summary.
+     Every booking so far becomes a booking of one item; refunds are per item. */ `
+  CREATE TABLE booking_items (
+    id              INTEGER PRIMARY KEY,
+    company_id      INTEGER NOT NULL REFERENCES companies(id),
+    booking_id      INTEGER NOT NULL REFERENCES bookings(id),
+    position        INTEGER NOT NULL,
+    service         TEXT NOT NULL,
+    description     TEXT,
+    reference       TEXT,
+    travel_date     TEXT,
+    return_date     TEXT,
+    supplier_id     INTEGER REFERENCES parties(id),
+    price           INTEGER NOT NULL,          -- in the booking's price currency
+    cost            INTEGER NOT NULL,          -- in the booking's cost currency
+    price_base      INTEGER NOT NULL DEFAULT 0,
+    cost_base       INTEGER NOT NULL DEFAULT 0,
+    refunded_price  INTEGER NOT NULL DEFAULT 0,
+    refunded_cost   INTEGER NOT NULL DEFAULT 0,
+    refunded_price_base INTEGER NOT NULL DEFAULT 0,
+    refunded_cost_base  INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX booking_items_booking ON booking_items(booking_id, position);
+  CREATE INDEX booking_items_supplier ON booking_items(company_id, supplier_id);
+  INSERT INTO booking_items
+    (company_id, booking_id, position, service, description, reference, travel_date, return_date, supplier_id,
+     price, cost, price_base, cost_base, refunded_price, refunded_cost, refunded_price_base, refunded_cost_base)
+    SELECT company_id, id, 1, service, description, reference, travel_date, return_date, supplier_id,
+           price, cost, price_base, cost_base, refunded_price, refunded_cost, refunded_price_base, refunded_cost_base
+      FROM bookings;
+  ALTER TABLE booking_refunds ADD COLUMN item_id INTEGER REFERENCES booking_items(id);
+  UPDATE booking_refunds SET item_id = (SELECT i.id FROM booking_items i WHERE i.booking_id = booking_refunds.booking_id);
+  `,
 ];
 
 function migrate(sql: Sql) {

@@ -155,7 +155,7 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
   }
   const visaRows = sql.all<{ stage: string; n: number }>(
     `SELECT visa_status AS stage, COUNT(*) AS n FROM bookings
-      WHERE company_id = ? AND status = 'active' AND service = 'visa' AND visa_status IN ('received', 'submitted', 'approved')
+      WHERE company_id = ? AND status = 'active' AND visa_status IN ('received', 'submitted', 'approved')
       GROUP BY visa_status`,
     companyId,
   );
@@ -220,12 +220,14 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
   const money = listAccounts(sql, companyId, true).filter((a) => a.role === 'money' && !a.archived);
   const cashBase = money.reduce((s, a) => s + (a.baseValue ?? 0), 0);
 
+  // Item by item, so a hotel sold with a ticket counts as a hotel.
   const byService = sql.all<{ service: string; n: number; salesBase: number; profitBase: number }>(
-    `SELECT service, COUNT(*) AS n,
-            SUM(price_base - refunded_price_base) AS salesBase,
-            SUM((price_base - refunded_price_base) - (cost_base - refunded_cost_base)) AS profitBase
-       FROM bookings WHERE company_id = ? AND status = 'active' AND date >= ? AND date <= ?
-      GROUP BY service ORDER BY salesBase DESC`,
+    `SELECT i.service, COUNT(*) AS n,
+            SUM(i.price_base - i.refunded_price_base) AS salesBase,
+            SUM((i.price_base - i.refunded_price_base) - (i.cost_base - i.refunded_cost_base)) AS profitBase
+       FROM booking_items i JOIN bookings b ON b.id = i.booking_id
+      WHERE b.company_id = ? AND b.status = 'active' AND b.date >= ? AND b.date <= ?
+      GROUP BY i.service ORDER BY salesBase DESC`,
     companyId,
     from,
     t,
@@ -460,26 +462,28 @@ export function trialBalance(sql: Sql, companyId: number, asOf: string) {
 
 /* ------------------------------------------------------------ sales report */
 
+/** `x` is the row counted: the booking, or (by service and supplier) each item of it. */
 const GROUPS = {
-  service: { key: 'b.service', label: 'b.service' },
-  agent: { key: 'b.agent_id', label: "COALESCE(u.name, 'No agent')" },
-  customer: { key: 'b.customer_id', label: 'c.name' },
-  supplier: { key: 'b.supplier_id', label: "COALESCE(s.name, 'No supplier')" },
-  month: { key: "substr(b.date, 1, 7)", label: "substr(b.date, 1, 7)" },
+  service: { key: 'x.service', label: 'x.service', items: true },
+  agent: { key: 'b.agent_id', label: "COALESCE(u.name, 'No agent')", items: false },
+  customer: { key: 'b.customer_id', label: 'c.name', items: false },
+  supplier: { key: 'x.supplier_id', label: "COALESCE(s.name, 'No supplier')", items: true },
+  month: { key: "substr(b.date, 1, 7)", label: "substr(b.date, 1, 7)", items: false },
 } as const;
 export type SalesGroup = keyof typeof GROUPS;
 
 export function salesSummary(sql: Sql, companyId: number, from: string, to: string, groupBy: SalesGroup) {
   const g = GROUPS[groupBy];
   const fromSql = `FROM bookings b
+      ${g.items ? 'JOIN booking_items x ON x.booking_id = b.id' : 'JOIN bookings x ON x.id = b.id'}
       JOIN parties c ON c.id = b.customer_id
-      LEFT JOIN parties s ON s.id = b.supplier_id
+      LEFT JOIN parties s ON s.id = x.supplier_id
       LEFT JOIN users u ON u.id = b.agent_id
      WHERE b.company_id = ? AND b.status = 'active' AND b.date >= ? AND b.date <= ?`;
   const rows = sql.all<{ key: string | number | null; label: string; n: number; salesBase: number; costBase: number }>(
     `SELECT ${g.key} AS key, ${g.label} AS label, COUNT(*) AS n,
-            SUM(b.price_base - b.refunded_price_base) AS salesBase,
-            SUM(b.cost_base - b.refunded_cost_base) AS costBase
+            SUM(x.price_base - x.refunded_price_base) AS salesBase,
+            SUM(x.cost_base - x.refunded_cost_base) AS costBase
        ${fromSql}
       GROUP BY ${g.key}`,
     companyId,
@@ -487,7 +491,7 @@ export function salesSummary(sql: Sql, companyId: number, from: string, to: stri
     to,
   );
   const perCurrency = sql.all<{ key: string | number | null; currency: Currency; sales: number }>(
-    `SELECT ${g.key} AS key, b.price_currency AS currency, SUM(b.price - b.refunded_price) AS sales
+    `SELECT ${g.key} AS key, b.price_currency AS currency, SUM(x.price - x.refunded_price) AS sales
        ${fromSql}
       GROUP BY ${g.key}, b.price_currency`,
     companyId,

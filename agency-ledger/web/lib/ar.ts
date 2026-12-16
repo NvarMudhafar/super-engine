@@ -1215,4 +1215,16 @@ export const AR: Record<string, string> = {
   "We use it only to help you get started.": "نستخدمه فقط لمساعدتك في البدء.",
   "e.g. 0750 123 4567": "مثلاً 0750 123 4567",
   "{0} must be a phone number, e.g. 0750 123 4567": "حقل {0} يجب أن يكون رقم هاتف، مثلاً 0750 123 4567",
+
+  // Bookings of several items
+  "Add another item: ticket, hotel, visa…": "أضف بنداً آخر: تذكرة، فندق، فيزا…",
+  "Choose which item is being refunded.": "اختر البند الذي يُسترجع مبلغه.",
+  "Customer and travellers": "الزبون والمسافرون",
+  "Item {n}: {service}": "البند {n}: {service}",
+  "Remove item {n}": "حذف البند {n}",
+  "That item is not part of this booking.": "هذا البند ليس من هذا الحجز.",
+  "This booking has more than one item. Edit it on the website.": "في هذا الحجز أكثر من بند. عدّله من الموقع.",
+  "This item has no supplier to refund from.": "لا يوجد مجهّز لهذا البند لاسترجاع المبلغ منه.",
+  "Which item is being refunded?": "أي بند يُسترجع مبلغه؟",
+  "You pay suppliers": "تدفع للمجهّزين",
 };
