@@ -207,7 +207,8 @@ function SaleForm({ id }: { id?: number }) {
   );
   /** The item a PNR is being pasted for. */
   const [pasting, setPasting] = useState<string | null>(null);
-  const [passportsOpen, setPassportsOpen] = useState(false);
+  /** Items whose passport fields are open (they open by themselves once one is filled). */
+  const [passportsOpen, setPassportsOpen] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -368,7 +369,7 @@ function SaleForm({ id }: { id?: number }) {
     >
       <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
         <Card
-          title={t("Customer and travellers")}
+          title={t("Customer")}
           actions={
             flightItem && !several && (
               <button type="button" className="btn sm" onClick={() => setPasting(flightItem.key)}>
@@ -381,28 +382,6 @@ function SaleForm({ id }: { id?: number }) {
             <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
               <PartyPicker id="bf-customer" kind="customer" value={form.customerId} onChange={(v) => set('customerId', v)} autoFocus={!id && !form.customerId} />
             </Field>
-            {everyone.length > 0 && (
-              <PassportFields
-                names={everyone}
-                passports={form.passports}
-                travelDate={form.items.map((i) => i.travelDate).filter(Boolean).sort()[0] ?? ''}
-                today={me.today}
-                open={passportsOpen || form.passports.some((p) => p.number || p.expiry)}
-                onOpen={() => setPassportsOpen(true)}
-                onChange={(list) => set('passports', list)}
-              />
-            )}
-            {hasVisa && (
-              <Field label={t("Visa stage")} htmlFor="bf-visa">
-                <select id="bf-visa" className="select" value={form.visaStatus} onChange={(e) => set('visaStatus', e.target.value as VisaStage)}>
-                  {VISA_STAGES.map((st) => (
-                    <option key={st} value={st}>
-                      {t(VISA_STAGE_LABELS[st])}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
           </div>
         </Card>
 
@@ -440,6 +419,30 @@ function SaleForm({ id }: { id?: number }) {
                 <Field label={t("Passenger name(s)")} htmlFor={`bf-pax-${item.key}`} hint={t("One per line, as on the passport.")} className="full">
                   <textarea id={`bf-pax-${item.key}`} className="textarea" rows={2} value={item.passengers} onChange={(e) => setItem(item.key, { passengers: e.target.value })} />
                 </Field>
+                {paxNames(item.passengers).length > 0 && (
+                  // Under the names they belong to. One person, one passport: the same
+                  // traveller on two items shares what is typed on either.
+                  <PassportFields
+                    names={paxNames(item.passengers)}
+                    passports={form.passports}
+                    travelDate={item.travelDate}
+                    today={me.today}
+                    open={passportsOpen.includes(item.key) || form.passports.some((p) => paxNames(item.passengers).includes(p.name) && (p.number || p.expiry))}
+                    onOpen={() => setPassportsOpen((o) => [...o, item.key])}
+                    onChange={(list) => set('passports', list)}
+                  />
+                )}
+                {item.service === 'visa' && (
+                  <Field label={t("Visa stage")} htmlFor={`bf-visa-${item.key}`}>
+                    <select id={`bf-visa-${item.key}`} className="select" value={form.visaStatus} onChange={(e) => set('visaStatus', e.target.value as VisaStage)}>
+                      {VISA_STAGES.map((st) => (
+                        <option key={st} value={st}>
+                          {t(VISA_STAGE_LABELS[st])}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
                 {item.segments.length > 0 && (
                   <div className="full trip-summary">
                     <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -650,7 +653,7 @@ function SaleForm({ id }: { id?: number }) {
                   ),
                 };
               });
-              if (p.passports.length) setPassportsOpen(true);
+              if (p.passports.length && pasting) setPassportsOpen((o) => [...o, pasting]);
               setPasting(null);
               toast(t("Filled in from the PNR. Check it, then save."));
             }}
