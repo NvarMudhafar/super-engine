@@ -386,12 +386,50 @@ public struct BookingInput: Encodable, Sendable, Equatable {
     public var segments: [Segment]? = nil
     public var tickets: [Ticket]? = nil
     public var passports: [Passport]? = nil
+    /// A booking of several things (two tickets, a hotel and a visa); nil for one,
+    /// which the fields above describe.
+    public var items: [Item]? = nil
+
+    /// One thing sold, priced in the booking's currencies.
+    public struct Item: Encodable, Sendable, Equatable {
+        public var service: String
+        public var description: String
+        public var passengers: String
+        public var reference: String
+        public var travelDate: String?
+        public var returnDate: String?
+        public var supplierId: Int?
+        public var price: Int
+        public var cost: Int
+        /// A ticket's flights and ticket numbers; nil keeps what it has.
+        public var segments: [Segment]? = nil
+        public var tickets: [Ticket]? = nil
+
+        enum CodingKeys: String, CodingKey {
+            case service, description, passengers, reference, travelDate, returnDate, supplierId, price, cost, segments, tickets
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(service, forKey: .service)
+            try c.encode(description, forKey: .description)
+            try c.encode(passengers, forKey: .passengers)
+            try c.encode(reference, forKey: .reference)
+            try c.encode(travelDate, forKey: .travelDate)
+            try c.encode(returnDate, forKey: .returnDate)
+            try c.encode(supplierId, forKey: .supplierId)
+            try c.encode(price, forKey: .price)
+            try c.encode(cost, forKey: .cost)
+            try c.encodeIfPresent(segments, forKey: .segments)
+            try c.encodeIfPresent(tickets, forKey: .tickets)
+        }
+    }
 
     // Nulls are sent as null, so an edit can clear a supplier or a date.
     enum CodingKeys: String, CodingKey {
         case date, service, customerId, supplierId, description, passengers, reference, travelDate, returnDate
         case price, priceCurrency, cost, costCurrency, agentId, notes, rates
-        case segments, tickets, passports
+        case segments, tickets, passports, items
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -415,6 +453,7 @@ public struct BookingInput: Encodable, Sendable, Equatable {
         try c.encodeIfPresent(segments, forKey: .segments)
         try c.encodeIfPresent(tickets, forKey: .tickets)
         try c.encodeIfPresent(passports, forKey: .passports)
+        try c.encodeIfPresent(items, forKey: .items)
     }
 }
 

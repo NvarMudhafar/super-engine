@@ -22,6 +22,8 @@ struct BookingFormView: View {
     /// What reading a pasted PNR found, or why it found nothing.
     @State private var pnrNote: String?
     @State private var pnrBusy = false
+    /// The same, for each extra ticket in the booking.
+    @State private var itemPnrNotes: [UUID: String] = [:]
 
     var body: some View {
         NavigationStack {
@@ -50,26 +52,99 @@ struct BookingFormView: View {
         Binding(get: { draft?[keyPath: path] ?? value }, set: { draft?[keyPath: path] = $0 })
     }
 
+    /// A field of one extra item, found by its id (safe while items are added and removed).
+    private func item<T>(_ id: UUID, _ path: WritableKeyPath<ItemDraft, T>, default value: T) -> Binding<T> {
+        Binding(
+            get: { draft?.extraItems.first { $0.id == id }?[keyPath: path] ?? value },
+            set: { v in
+                if let i = draft?.extraItems.firstIndex(where: { $0.id == id }) { draft?.extraItems[i][keyPath: path] = v }
+            })
+    }
+
+    /// The service chips: "Flight", "Hotel", "Visa"…
+    @ViewBuilder
+    private func servicePicker(_ selected: String, pick: @escaping (String) -> Void) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Service.keys, id: \.self) { key in
+                    let on = selected == key
+                    Button(model.t(Service.label(key))) { pick(key) }
+                        .font(.folio(14, on ? .semibold : .regular, model.language))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .foregroundStyle(on ? Color.white : Folio.ink)
+                        .background(on ? Folio.action : Folio.tint, in: Capsule())
+                        .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// A second (third…) thing in the booking: its own service, travellers, supplier, price and cost.
+    @ViewBuilder
+    private func extraItemSection(_ x: ItemDraft, number: Int, _ d: BookingDraft) -> some View {
+        let hints = x.hints
+        Section {
+            servicePicker(x.service) { key in item(x.id, \.service, default: x.service).wrappedValue = key }
+            VStack(alignment: .leading, spacing: 4) {
+                FieldLabel(text: model.t("Description"))
+                TextField(model.t(hints.description), text: item(x.id, \.description, default: ""))
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                FieldLabel(text: model.t("Passenger name(s)"))
+                TextField("", text: item(x.id, \.passengers, default: ""), axis: .vertical)
+                    .lineLimit(1...5)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                FieldLabel(text: model.t(hints.reference))
+                TextField("", text: item(x.id, \.reference, default: ""))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            }
+            OptionalDateRow(label: model.t(hints.travel), iso: item(x.id, \.travelDate, default: nil))
+            if let ret = hints.ret {
+                OptionalDateRow(label: model.t(ret), iso: item(x.id, \.returnDate, default: nil), from: x.travelDate)
+            }
+            if x.service == "flight" || x.service == "change" {
+                HStack {
+                    Text(model.t("Paste a PNR")).font(.folio(14, .semibold, model.language))
+                    Spacer()
+                    PasteButton(payloadType: String.self) { strings in
+                        guard let text = strings.first else { return }
+                        Task { @MainActor in await readPnr(text, into: x.id) }
+                    }
+                    .buttonBorderShape(.capsule)
+                    .tint(Folio.action)
+                }
+                if let note = itemPnrNotes[x.id] {
+                    Text(note).font(.folio(13, .medium, model.language)).foregroundStyle(x.segments == nil ? Folio.muted : Folio.profit)
+                }
+                ForEach(x.segments ?? [], id: \.self) { s in FlightRow(segment: s) }
+            }
+            // In the booking's currencies, chosen on the first item.
+            MoneyField(label: model.t("Customer pays you"), text: item(x.id, \.priceText, default: ""), currency: d.priceCurrency,
+                       currencies: [d.priceCurrency], onCurrency: { _ in }, hint: hints.price.map { model.t($0) })
+            MoneyField(label: model.t("You pay the supplier"), text: item(x.id, \.costText, default: ""), currency: d.costCurrency,
+                       currencies: [d.costCurrency], onCurrency: { _ in },
+                       hint: model.t(hints.cost ?? "Leave at 0 if it is your own service."))
+            PartyField(kind: "supplier", label: model.t("Supplier"), value: item(x.id, \.supplier, default: nil), optional: true)
+            Button(role: .destructive) {
+                draft?.extraItems.removeAll { $0.id == x.id }
+            } label: {
+                Label(model.t("Remove"), systemImage: "trash")
+            }
+        } header: {
+            Text(model.t("Item {n}: {service}", ["n": number, "service": model.t(Service.label(x.service))]))
+        }
+    }
+
     @ViewBuilder
     private func form(_ d: BookingDraft, me: Me) -> some View {
         let currencies = me.company.currencies
         let hints = d.hints
         Form {
-            Section(model.t("What did you sell?")) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Service.keys, id: \.self) { key in
-                            let on = d.service == key
-                            Button(model.t(Service.label(key))) { draft?.service = key }
-                                .font(.folio(14, on ? .semibold : .regular, model.language))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .foregroundStyle(on ? Color.white : Folio.ink)
-                                .background(on ? Folio.action : Folio.tint, in: Capsule())
-                                .buttonStyle(.plain)
-                        }
-                    }
-                }
+            Section(d.extraItems.isEmpty ? model.t("What did you sell?") : model.t("Item {n}: {service}", ["n": 1, "service": model.t(Service.label(d.service))])) {
+                servicePicker(d.service) { draft?.service = $0 }
                 PartyField(kind: "customer", label: model.t("Customer"), value: binding(\.customer, default: nil))
                 VStack(alignment: .leading, spacing: 4) {
                     FieldLabel(text: model.t("Description"))
@@ -130,14 +205,39 @@ struct BookingFormView: View {
             }
 
             Section(model.t("Price")) {
+                // The supplier is usually paid in the same currency; it can be changed after.
                 MoneyField(label: model.t("Customer pays you"), text: binding(\.priceText, default: ""), currency: d.priceCurrency,
-                           currencies: currencies, onCurrency: { draft?.priceCurrency = $0 }, hint: hints.price.map { model.t($0) })
+                           currencies: currencies, onCurrency: { draft?.priceCurrency = $0; draft?.costCurrency = $0 }, hint: hints.price.map { model.t($0) })
                 MoneyField(label: model.t("You pay the supplier"), text: binding(\.costText, default: ""), currency: d.costCurrency,
                            currencies: currencies, onCurrency: { draft?.costCurrency = $0 },
                            hint: model.t(hints.cost ?? "Leave at 0 if it is your own service."))
                 PartyField(kind: "supplier", label: model.t("Supplier"), value: binding(\.supplier, default: nil), optional: true)
-                profitRow(d, me: me)
-                rateLine(d, me: me)
+                if d.extraItems.isEmpty {
+                    profitRow(d, me: me)
+                    rateLine(d, me: me)
+                }
+            }
+
+            ForEach(Array(d.extraItems.enumerated()), id: \.element.id) { n, x in
+                extraItemSection(x, number: n + 2, d)
+            }
+
+            Section {
+                Button {
+                    draft?.addItem()
+                } label: {
+                    Label(model.t("Add another item: ticket, hotel, visa…"), systemImage: "plus.circle.fill")
+                        .font(.folio(15, .semibold, model.language))
+                }
+            }
+
+            if !d.extraItems.isEmpty {
+                Section(model.t("Total")) {
+                    ResultRow(label: model.t("Customer pays you"), value: d.price.map { model.money($0, d.priceCurrency) } ?? "—")
+                    ResultRow(label: model.t("You pay suppliers"), value: model.money(d.cost, d.costCurrency))
+                    profitRow(d, me: me)
+                    rateLine(d, me: me)
+                }
             }
 
             Section {
@@ -257,16 +357,26 @@ struct BookingFormView: View {
     }
 
     /// The server reads the paste (the same reader as the website's) and the draft takes what it found.
-    private func readPnr(_ text: String) async {
+    private func readPnr(_ text: String, into itemId: UUID? = nil) async {
         pnrBusy = true
         defer { pnrBusy = false }
         do {
             let p = try await model.client.readPnr(text, date: draft?.date)
             guard !p.isEmpty else {
-                pnrNote = model.t("Nothing found yet. Paste the whole reservation, as the system shows it.")
+                let nothing = model.t("Nothing found yet. Paste the whole reservation, as the system shows it.")
+                if let itemId { itemPnrNotes[itemId] = nothing } else { pnrNote = nothing }
                 return
             }
-            draft?.apply(p)
+            if let itemId, let i = draft?.extraItems.firstIndex(where: { $0.id == itemId }) {
+                // That ticket's flights; passports join the booking's, one per traveller.
+                draft?.extraItems[i].apply(p)
+                if !p.passports.isEmpty {
+                    let kept = (draft?.passports ?? []).filter { x in !p.passports.contains { $0.name == x.name } }
+                    draft?.passports = kept + p.passports
+                }
+            } else {
+                draft?.apply(p)
+            }
             let found = [
                 p.locator.map { model.t("PNR {ref}", ["ref": $0]) },
                 p.passengers.isEmpty ? nil : model.tp("{n} passenger", "{n} passengers", p.passengers.count),
@@ -274,7 +384,8 @@ struct BookingFormView: View {
                 p.tickets.isEmpty ? nil : model.tp("{n} ticket", "{n} tickets", p.tickets.count),
                 p.passports.isEmpty ? nil : model.tp("{n} passport", "{n} passports", p.passports.count),
             ].compactMap { $0 }
-            pnrNote = model.t("Found: {what}", ["what": found.joined(separator: " · ")])
+            let note = model.t("Found: {what}", ["what": found.joined(separator: " · ")])
+            if let itemId { itemPnrNotes[itemId] = note } else { pnrNote = note }
         } catch {
             self.error = model.handle(error)
         }

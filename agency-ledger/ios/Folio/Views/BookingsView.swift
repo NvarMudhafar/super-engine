@@ -186,7 +186,7 @@ struct BookingDetailView: View {
         // Several items: edited and refunded item by item on the website.
         let canRefund = active && model.can("bookings.refund") && !d.hasSeveralItems
         // A refunded booking is changed with refunds, not edits.
-        let canEdit = active && model.can("bookings.manage") && d.booking.refundedPrice == 0 && (d.booking.refundedCost ?? 0) == 0 && !d.hasSeveralItems
+        let canEdit = active && model.can("bookings.manage") && d.booking.refundedPrice == 0 && (d.booking.refundedCost ?? 0) == 0
         VStack(spacing: 10) {
             if canPay {
                 Button { sheet = .pay } label: { Label(model.t("Customer paid"), systemImage: "banknote") }
@@ -236,8 +236,8 @@ struct BookingDetailView: View {
                 }
             }
             .buttonStyle(ActionTileStyle(language: model.language))
-            if active, d.hasSeveralItems, model.can("bookings.manage") || model.can("bookings.refund") {
-                Text(model.t("This booking has more than one item. Edit it on the website."))
+            if active, d.hasSeveralItems, model.can("bookings.refund") {
+                Text(model.t("Refunds for a booking of several items are made on the website, one item at a time."))
                     .font(.folio(12, .regular, model.language))
                     .foregroundStyle(Folio.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -107,6 +107,52 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(json.contains(#""supplierId":null"#), "an edit can clear the supplier")
     }
 
+    @Test func aBookingOfSeveralItemsSendsEachOne() throws {
+        var d = BookingDraft.new(today: "2026-12-05", company: company, userId: 1)
+        d.customer = PartyRef(id: 3, name: "Hawre")
+        d.supplier = PartyRef(id: 4, name: "Qandil Travel")
+        d.description = "EBL → IST"
+        d.passengers = "Aram Ali"
+        d.priceText = "300"
+        d.costText = "270"
+        d.addItem()
+        #expect(d.extraItems.first?.service == "hotel", "a hotel usually follows a ticket")
+        #expect(d.extraItems.first?.passengers == "", "each item says who it is for")
+        #expect(d.problem == "Enter what the customer pays you.", "every item needs a price")
+        d.extraItems[0].description = "Hilton Istanbul"
+        d.extraItems[0].passengers = "Aram Ali\nShno Aziz"
+        d.extraItems[0].priceText = "700"
+        d.extraItems[0].costText = "600"
+        d.extraItems[0].supplier = PartyRef(id: 5, name: "Hilton")
+        #expect(d.problem == nil)
+        #expect(d.price == 100_000 && d.cost == 87_000)
+        #expect(d.profit(base: .USD, today: todayRates, enabled: company.currencies)?.value == 13_000)
+        let input = try #require(d.input(today: todayRates, enabled: company.currencies))
+        #expect(input.items?.map(\.service) == ["flight", "hotel"])
+        #expect(input.items?.map(\.price) == [30_000, 70_000])
+        #expect(input.items?.map(\.supplierId) == [4, 5])
+        #expect(input.price == 100_000, "the whole booking, for older servers")
+        #expect(input.passengers == "Aram Ali\nShno Aziz", "everyone on it, each once")
+        let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
+        #expect(json.contains(#""items":[{"#))
+        // One item: sent as before, without a list.
+        d.extraItems = []
+        #expect(try #require(d.input(today: todayRates, enabled: company.currencies)).items == nil)
+    }
+
+    @Test func editingABookingOfSeveralItemsLoadsThemAll() throws {
+        let items = #"""
+        [{"id":1,"service":"flight","description":"EBL → IST","passengers":"Aram Ali","reference":"X7K2PQ","travelDate":"2026-12-20","returnDate":null,"supplierId":4,"supplierName":"Qandil Travel","price":30000,"refundedPrice":0,"cost":27000,"refundedCost":0,"profitBase":3000},
+         {"id":2,"service":"hotel","description":"Hilton Istanbul","passengers":"Shno Aziz","reference":"H-9","travelDate":"2026-12-20","returnDate":"2026-12-27","supplierId":5,"supplierName":"Hilton","price":15000,"refundedPrice":0,"cost":13000,"refundedCost":0,"profitBase":2000}]
+        """#
+        let d = BookingDraft.editing(try decode(bookingJSON(items: items), as: BookingDetail.self))
+        #expect(d.service == "flight" && d.description == "EBL → IST" && d.passengers == "Aram Ali")
+        #expect(d.supplier?.id == 4 && d.priceText == "300.00")
+        #expect(d.extraItems.count == 1)
+        #expect(d.extraItems[0].service == "hotel" && d.extraItems[0].supplier?.name == "Hilton" && d.extraItems[0].costText == "130.00")
+        #expect(d.price == 45_000)
+    }
+
     @Test func editingStartsFromTheSavedBooking() throws {
         let detail = try decode(bookingJSON(), as: BookingDetail.self)
         let d = BookingDraft.editing(detail)

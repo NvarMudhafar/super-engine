@@ -1239,4 +1239,5 @@ export const AR: Record<string, string> = {
   "Tick at least one": "اختر واحداً على الأقل",
   "Tickets": "التذاكر",
   "{n} of {total} ticked": "المحدد: {n} من {total}",
+  "Refunds for a booking of several items are made on the website, one item at a time.": "استرجاع المبالغ في حجز من عدة بنود يتم من الموقع، بنداً بنداً.",
 };

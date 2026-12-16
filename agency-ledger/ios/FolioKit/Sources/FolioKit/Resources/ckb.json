@@ -715,6 +715,7 @@
  "Refunded to the customer": "گەڕێندرایەوە بۆ کڕیار",
  "Refunded {amount}": "{amount} گەڕێنرایەوە",
  "Refunds": "گەڕاندنەوەکان",
+ "Refunds for a booking of several items are made on the website, one item at a time.": "گەڕاندنەوەی پارەی حجزێکی چەند بڕگەیی لە ماڵپەڕەکەدا دەکرێت، بڕگە بە بڕگە.",
  "Rejected": "ڕەتکرایەوە",
  "Reload": "نوێکردنەوە",
  "Remind": "بیرخستنەوە",

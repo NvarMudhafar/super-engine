@@ -1234,4 +1234,5 @@ export const CKB: Record<string, string> = {
   "Tick at least one": "لانیکەم یەکێک دیاری بکە",
   "Tickets": "بلیتەکان",
   "{n} of {total} ticked": "{n} لە {total} دیاریکراوە",
+  "Refunds for a booking of several items are made on the website, one item at a time.": "گەڕاندنەوەی پارەی حجزێکی چەند بڕگەیی لە ماڵپەڕەکەدا دەکرێت، بڕگە بە بڕگە.",
 };

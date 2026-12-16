@@ -715,6 +715,7 @@
  "Refunded to the customer": "المُرجَع للزبون",
  "Refunded {amount}": "أُرجع {amount}",
  "Refunds": "الاسترجاعات",
+ "Refunds for a booking of several items are made on the website, one item at a time.": "استرجاع المبالغ في حجز من عدة بنود يتم من الموقع، بنداً بنداً.",
  "Rejected": "مرفوضة",
  "Reload": "إعادة التحميل",
  "Remind": "تذكير",

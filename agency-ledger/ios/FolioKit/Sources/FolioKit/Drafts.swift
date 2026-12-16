@@ -63,6 +63,42 @@ public func amountFieldText(_ minor: Int, _ currency: Currency) -> String {
 
 // MARK: - Booking
 
+/// A second (third…) thing sold in a booking: its own service, travellers,
+/// supplier, price and cost, in the booking's currencies.
+public struct ItemDraft: Equatable, Sendable, Identifiable {
+    public let id = UUID()
+    public var service: String
+    public var supplier: PartyRef?
+    public var description = ""
+    public var passengers = ""
+    public var reference = ""
+    public var travelDate: String?
+    public var returnDate: String?
+    public var priceText = ""
+    public var costText = ""
+    public var segments: [Segment]? = nil
+    public var tickets: [Ticket]? = nil
+
+    public init(service: String) { self.service = service }
+
+    public var hints: ServiceHints { .of(service) }
+    public func price(_ currency: Currency) -> Int? { typedAmount(priceText, currency) }
+    public func cost(_ currency: Currency) -> Int { typedAmount(costText, currency) ?? 0 }
+
+    /// Fill this ticket in from a pasted PNR, as the booking's first item does.
+    public mutating func apply(_ p: PnrResult) {
+        if !p.passengers.isEmpty { passengers = p.passengers.joined(separator: "\n") }
+        if let locator = p.locator { reference = locator }
+        if !p.segments.isEmpty {
+            description = p.description
+            segments = p.segments
+        }
+        if let d = p.travelDate { travelDate = d }
+        if let d = p.returnDate { returnDate = d }
+        if !p.tickets.isEmpty { tickets = p.tickets }
+    }
+}
+
 public struct BookingDraft: Equatable, Sendable {
     public var date: String
     public var service: String
@@ -85,6 +121,15 @@ public struct BookingDraft: Equatable, Sendable {
     public var segments: [Segment]? = nil
     public var tickets: [Ticket]? = nil
     public var passports: [Passport]? = nil
+    /// Everything sold after the first (whose fields are those above).
+    public var extraItems: [ItemDraft] = []
+
+    /// One more thing in the booking: the next one usually sold with a trip,
+    /// its travellers left for whoever it is for.
+    public mutating func addItem() {
+        let last = extraItems.last?.service ?? service
+        extraItems.append(ItemDraft(service: last == "flight" ? "hotel" : last == "hotel" ? "visa" : "flight"))
+    }
 
     /// A new booking: today, a flight, in dollars when the agency uses them, sold by you.
     public static func new(today: String, company: Company, userId: Int, service: String = "flight", customer: PartyRef? = nil) -> BookingDraft {
@@ -107,12 +152,45 @@ public struct BookingDraft: Equatable, Sendable {
         draft.costText = b.cost.map { amountFieldText($0, b.costCurrency) } ?? ""
         draft.notes = b.notes ?? ""
         draft.agreedRates = b.rates ?? [:]
+        if d.hasSeveralItems, let items = d.items, let first = items.first {
+            let ref = { (item: BookingDetail.Item) in item.supplierId.map { PartyRef(id: $0, name: item.supplierName ?? "") } }
+            draft.service = first.service
+            draft.supplier = ref(first)
+            draft.description = first.description ?? ""
+            draft.passengers = first.passengers ?? ""
+            draft.reference = first.reference ?? ""
+            draft.travelDate = first.travelDate
+            draft.returnDate = first.returnDate
+            draft.priceText = amountFieldText(first.price, b.priceCurrency)
+            draft.costText = first.cost.map { amountFieldText($0, b.costCurrency) } ?? ""
+            draft.extraItems = items.dropFirst().map { item in
+                var x = ItemDraft(service: item.service)
+                x.supplier = ref(item)
+                x.description = item.description ?? ""
+                x.passengers = item.passengers ?? ""
+                x.reference = item.reference ?? ""
+                x.travelDate = item.travelDate
+                x.returnDate = item.returnDate
+                x.priceText = amountFieldText(item.price, b.priceCurrency)
+                x.costText = item.cost.map { amountFieldText($0, b.costCurrency) } ?? ""
+                return x
+            }
+        }
         return draft
     }
 
     public var hints: ServiceHints { .of(service) }
-    public var price: Int? { typedAmount(priceText, priceCurrency) }
-    public var cost: Int { typedAmount(costText, costCurrency) ?? 0 }
+    /// What the customer pays for everything; nil until every item has a price.
+    public var price: Int? {
+        guard let first = typedAmount(priceText, priceCurrency) else { return nil }
+        var total = first
+        for item in extraItems {
+            guard let p = item.price(priceCurrency) else { return nil }
+            total += p
+        }
+        return total
+    }
+    public var cost: Int { (typedAmount(costText, costCurrency) ?? 0) + extraItems.reduce(0) { $0 + $1.cost(costCurrency) } }
 
     /// The currencies this sale's rate line covers: its own two, plus dinars
     /// (a dollar sale is so often paid in dinars later), never the dollar itself.
@@ -167,7 +245,7 @@ public struct BookingDraft: Equatable, Sendable {
 
     public func input(today: Rates, enabled: [Currency]) -> BookingInput? {
         guard problem == nil, let customer, let price else { return nil }
-        return BookingInput(
+        var input = BookingInput(
             date: date, service: service, customerId: customer.id, supplierId: supplier?.id,
             description: description, passengers: passengers, reference: reference,
             travelDate: travelDate, returnDate: hints.ret == nil ? nil : returnDate,
@@ -175,6 +253,33 @@ public struct BookingDraft: Equatable, Sendable {
             agentId: agentId, notes: notes, rates: saleRates(today: today, enabled: enabled),
             segments: segments, tickets: tickets, passports: passports
         )
+        guard !extraItems.isEmpty else { return input }
+        // Several items: each as itself; the booking as a whole for older servers.
+        let first = BookingInput.Item(
+            service: service, description: description, passengers: passengers, reference: reference,
+            travelDate: travelDate, returnDate: hints.ret == nil ? nil : returnDate, supplierId: supplier?.id,
+            price: typedAmount(priceText, priceCurrency) ?? 0, cost: typedAmount(costText, costCurrency) ?? 0,
+            segments: segments, tickets: tickets)
+        let rest = extraItems.map { x in
+            BookingInput.Item(
+                service: x.service, description: x.description, passengers: x.passengers, reference: x.reference,
+                travelDate: x.travelDate, returnDate: x.hints.ret == nil ? nil : x.returnDate, supplierId: x.supplier?.id,
+                price: x.price(priceCurrency) ?? 0, cost: x.cost(costCurrency), segments: x.segments, tickets: x.tickets)
+        }
+        input.items = [first] + rest
+        input.supplierId = input.items?.first { $0.supplierId != nil }?.supplierId
+        var everyone: [String] = []
+        for item in input.items ?? [] {
+            for name in item.passengers.split(whereSeparator: \.isNewline).map({ $0.trimmingCharacters(in: .whitespaces) }) where !name.isEmpty && !everyone.contains(name) {
+                everyone.append(name)
+            }
+        }
+        input.passengers = everyone.joined(separator: "\n")
+        let allSegments = (input.items ?? []).flatMap { $0.segments ?? [] }
+        let allTickets = (input.items ?? []).flatMap { $0.tickets ?? [] }
+        if (input.items ?? []).contains(where: { $0.segments != nil }) { input.segments = allSegments }
+        if (input.items ?? []).contains(where: { $0.tickets != nil }) { input.tickets = allTickets }
+        return input
     }
 }
 
