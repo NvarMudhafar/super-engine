@@ -60,7 +60,7 @@ test('every link on the site goes somewhere', () => {
   }
 });
 
-test('the English, Kurdish and Arabic pages have the same sections', () => {
+test('the English, Kurdish and Arabic pages have the same parts', () => {
   const shape = (page: string) => {
     const html = readFileSync(site(page), 'utf8');
     return {
@@ -70,11 +70,8 @@ test('the English, Kurdish and Arabic pages have the same sections', () => {
       plans: html.split('<li>').length,
     };
   };
-  // Kurdish and Arabic share the classic design; English has the new one, with the same sections.
-  assert.deepEqual(shape('ar/index.html'), shape('ckb/index.html'));
-  assert.deepEqual(shape('index.html').ids, shape('ckb/index.html').ids);
-  assert.equal(shape('index.html').tiles, shape('ckb/index.html').tiles);
-  assert.equal(shape('index.html').steps, shape('ckb/index.html').steps);
+  assert.deepEqual(shape('ckb/index.html'), shape('index.html'));
+  assert.deepEqual(shape('ar/index.html'), shape('index.html'));
   const ckb = readFileSync(site('ckb/index.html'), 'utf8');
   assert.match(ckb, /<html lang="ckb" dir="rtl">/);
   assert.match(ckb, /app\.folioiraq\.com\/signup\?lang=ckb/, 'the Kurdish page opens the app in Kurdish');

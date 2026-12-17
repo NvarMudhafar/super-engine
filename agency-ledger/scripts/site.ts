@@ -409,8 +409,6 @@ const version = (text: string) => createHash('sha256').update(text).digest('hex'
 
 /** Number ranges (0–30) keep their order inside Kurdish and Arabic. */
 const ranges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r.replace('–', '-')}</bdi>`);
-/** The classic Kurdish and Arabic page keeps its en dash in number ranges. */
-const classicRanges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r}</bdi>`);
 
 /** Text that must read left to right inside Kurdish and Arabic: amounts, codes, numbers. */
 const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
@@ -422,7 +420,7 @@ const fill = (s: string, values: Record<string, string>) => esc(s).replace(/\{(\
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const iqd = (n: number) => `${n.toLocaleString('en-US')} IQD`;
 
-function head(lang: Lang, L: typeof TEXT.en, path: string, cssFile = 'site.css', css = CSS): string {
+function head(lang: Lang, L: typeof TEXT.en, path: string): string {
   const url = SITE + path;
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -448,7 +446,7 @@ function head(lang: Lang, L: typeof TEXT.en, path: string, cssFile = 'site.css',
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/${lang === 'en' ? 'manrope' : 'noto-kufi-arabic'}.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/${cssFile}?v=${version(css)}">
+<link rel="stylesheet" href="/site.css?v=${version(CSS)}">
 <script src="/count.js?v=${version(COUNT_JS)}" defer></script>
 <script src="/page.js?v=${version(PAGE_JS)}" defer></script>`;
 }
@@ -586,7 +584,7 @@ ${head(lang, L, home)}
 <p class="sub">${esc(L.whyP)}</p>
 </div>
 <table class="versus">
-<thead><tr><th scope="col">${esc(L.beforeT)}</th><th scope="col">${esc(L.afterT)}</th></tr></thead>
+<thead><tr><th scope="col">${DASH}<span>${esc(L.beforeT)}</span></th><th scope="col">${CHECK}<span>${esc(L.afterT)}</span></th></tr></thead>
 <tbody>
 ${L.before.map((t, i) => `<tr><td>${DASH}<span>${esc(t)}</span></td><td>${CHECK}<span>${esc(L.after[i])}</span></td></tr>`).join('\n')}
 </tbody>
@@ -679,7 +677,7 @@ ${L.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${ranges(esc(a)
 <footer class="foot">
 <div class="container">
 <div class="foot-brand">
-${logo('folio-horizontal-positive.svg', 'logo mast')}
+${{ en: logo('folio-horizontal-positive.svg', 'logo mast'), ckb: logo('folio-sorani-first-positive.svg', 'logo mast'), ar: logo('folio-arabic-first-positive.svg', 'logo mast') }[lang]}
 <div class="foot-lines">
 <span>${esc(L.footerLine)}</span>
 ${others.map((o) => `<span class="foot-tag" lang="${o}" dir="${o === 'en' ? 'ltr' : 'rtl'}">${esc(TEXT[o].tagline)}</span>`).join('\n')}
@@ -697,598 +695,6 @@ ${others.map((o) => `<span class="foot-tag" lang="${o}" dir="${o === 'en' ? 'ltr
 </html>
 `;
 }
-
-/** The classic page's pictures beside its four feature rows (Kurdish and Arabic). */
-function classicRowPictures(L: typeof TEXT.en): string[] {
-  const profit = `<figure class="vis figure-card" aria-hidden="true">
-<p class="label">${esc(L.oneTicket)}</p>
-<p class="big" dir="ltr">+$44<small>.00</small></p>
-<div class="figure-foot"><span class="route" dir="ltr">EBL → IST</span><span>${esc(L.price)} <b>${ltr(usd(412))}</b> · ${esc(L.cost)} <b>${ltr(usd(368))}</b></span></div>
-</figure>`;
-
-  const dinars = `<figure class="vis paper" aria-hidden="true">
-<div class="paper-head"><div><strong>${esc(L.customerPaid)}</strong><span>${esc(L.customer)}</span></div><span class="chip paid">${esc(L.paid)}</span></div>
-<dl class="lines">
-<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(150))}</dd></div>
-<div><dt>${esc(L.paidInDinars)}</dt><dd>${ltr(iqd(219000))}</dd></div>
-<div><dt>${esc(L.dollarRate)}</dt><dd>${ltr('1,460')}</dd></div>
-<div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(0))}</dd></div>
-</dl>
-</figure>`;
-
-  // What the demo agency's customers owe, by age; the four add up to the phone's $14,953.45.
-  const ages = [6120, 4380, 2700, 1753.45];
-  const most = Math.max(...ages);
-  const owes = `<div class="vis stack" aria-hidden="true">
-<figure class="paper">
-<div class="paper-head"><div><strong>${esc(L.owe)}</strong></div><strong class="owed">${ltr(usd(14953.45))}</strong></div>
-<ul class="ages">${ages.map((n, i) => `<li><span>${classicRanges(esc(L.ages[i]))}</span><span class="age-bar"><i class="a${i}" style="width:${Math.round((n / most) * 100)}%"></i></span><b>${ltr(usd(n))}</b></li>`).join('')}</ul>
-</figure>
-<figure class="bubble"><span class="bubble-label">${icon('reminder')}${esc(L.reminder)}</span><p>${fill(L.reminderText, { agency: 'Demo Travel', amount: usd(412), ref: 'B-1042' })}</p></figure>
-</div>`;
-
-  const invoice = `<figure class="vis paper invoice" aria-hidden="true">
-<div class="fold small"></div>
-<div class="inv-top"><span class="agency">Demo Travel &amp; Tourism</span><span class="inv-no">${esc(L.invoice)} ${ltr('B-1042')}</span></div>
-<p class="bill">${esc(L.billTo)}</p>
-<dl class="lines">
-<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(412))}</dd></div>
-<div><dt>${esc(L.paidSoFar)}</dt><dd>${ltr(usd(262))}</dd></div>
-<div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(150))}</dd></div>
-</dl>
-<p class="credit">${esc(L.madeWith)}</p>
-</figure>`;
-
-  return [profit, dinars, owes, invoice];
-}
-
-/** The classic home page, kept for Kurdish and Arabic while English has the new design. */
-function classicHomePage(lang: Lang): string {
-  const L = TEXT[lang];
-  // The tagline in the other languages, in the footer (no Kurdish letters on the Arabic page).
-  const others = (['en', 'ckb', 'ar'] as Lang[]).filter((l) => l !== lang && !(lang === 'ar' && l === 'ckb'));
-  const home = HOME[lang];
-  const appQuery = lang === 'en' ? '' : `?lang=${lang}`;
-  const signup = `${APP}/signup${appQuery}`;
-  const signin = `${APP}/${appQuery}`;
-  const wa = `https://wa.me/${WHATSAPP_DIGITS}?text=${encodeURIComponent(L.whatsappText)}`;
-  const brand = { en: logo('folio-horizontal-positive.svg', 'logo'), ckb: logo('folio-sorani-first-positive.svg', 'logo sorani'), ar: logo('folio-arabic-first-positive.svg', 'logo sorani') }[lang];
-  const names: Record<Lang, string> = { ckb: 'کوردی', ar: 'عربي', en: 'English' };
-  const langLinks = (['ckb', 'ar', 'en'] as Lang[])
-    .map((l) => (l === lang ? `<span aria-current="page">${names[l]}</span>` : `<a href="${HOME[l]}" lang="${l}" hreflang="${l}">${names[l]}</a>`))
-    .join('');
-  const pictures = classicRowPictures(L);
-
-  const plans = PLANS.map((p) => {
-    const featured = p === 'basic';
-    return `<article class="plan${featured ? ' featured' : ''}">
-${featured ? '<div class="fold small" aria-hidden="true"></div>\n' : ''}<h3>${esc(L.plan[p])}</h3>
-<p class="price">${ltr(`$${PRICES[p]}`)} <span>${esc(L.perMonth)}</span></p>
-<p class="year">${esc(L.perYear[0])} ${ltr(`$${PRICES[p] * YEAR_MONTHS}`)} ${esc(L.perYear[1])}</p>
-<p class="for">${esc(L.planFor[p])}</p>
-<ul>${PLAN_FEATURES[p].map((f) => `<li>${CHECK}<span>${esc(L.feature(f))}</span></li>`).join('')}</ul>
-<a class="btn ${featured ? 'solid' : 'outline'}" href="${signup}">${esc(L.start)}</a>
-</article>`;
-  }).join('\n');
-
-  return `<!doctype html>
-<!-- Written by scripts/site.ts: edit that, then npm run site. -->
-<html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
-<head>
-${head(lang, L, home, 'classic.css', CLASSIC_CSS)}
-</head>
-<body>
-<header class="bar">
-<div class="top wrap">
-<a class="home" href="${home}" aria-label="${esc(L.homeLabel)}">${brand}</a>
-<nav class="main" aria-label="${esc(L.navLabel)}"><a href="#features">${esc(L.navFeatures)}</a><a href="#how">${esc(L.navHow)}</a><a href="#pricing">${esc(L.navPricing)}</a><a href="#faq">${esc(L.navFaq)}</a></nav>
-<div class="actions">
-<span class="langs">${langLinks}</span>
-<a class="signin" href="${signin}">${esc(L.signIn)}</a>
-<a class="btn solid" href="${signup}">${esc(L.startShort)}</a>
-</div>
-</div>
-</header>
-
-<main>
-<section class="hero wrap">
-<div class="panel">
-<div class="fold" aria-hidden="true"></div>
-<div class="pitch">
-<p class="eyebrow">${esc(L.eyebrow)}</p>
-<h1>${esc(L.h1)}</h1>
-<p class="lead">${esc(L.lead)}</p>
-<p class="lead-short">${esc(L.leadShort)}</p>
-<div class="ctas">
-<a class="btn big light" href="${signup}">${esc(L.start)}</a>
-<a class="btn big ghost" href="#demo">${esc(L.demo)}</a>
-</div>
-<ul class="trust">${L.trust.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join('')}</ul>
-</div>
-<div class="show">
-<div class="phone"><img src="/img/phone-home-${lang}.webp" width="320" height="657" alt="${esc(L.phoneAlt)}" fetchpriority="high"></div>
-<figure class="float" aria-hidden="true">
-<p class="label">${esc(L.oneTicket)}</p>
-<p class="big" dir="ltr">+$44.00</p>
-<p class="small"><span class="route" dir="ltr">EBL → IST</span> · ${esc(L.price)} ${ltr(usd(412))} · ${esc(L.cost)} ${ltr(usd(368))}</p>
-</figure>
-</div>
-</div>
-</section>
-
-<section class="services wrap" aria-labelledby="services-h">
-<h2 id="services-h">${esc(L.servicesH)}</h2>
-<ul>${L.services.map((s, i) => `<li>${icon(SERVICE_ICONS[i])}<span>${esc(s)}</span></li>`).join('')}</ul>
-</section>
-
-<section id="why" class="wrap section">
-<h2>${esc(L.whyH)}</h2>
-<p class="sub">${esc(L.whyP)}</p>
-<div class="compare">
-<article class="side before"><h3>${esc(L.beforeT)}</h3><ul>${L.before.map((t) => `<li>${DASH}<span>${esc(t)}</span></li>`).join('')}</ul></article>
-<article class="side after"><h3>${esc(L.afterT)}</h3><ul>${L.after.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join('')}</ul></article>
-</div>
-</section>
-
-<section id="features" class="band">
-<div class="wrap section">
-<h2 class="center">${esc(L.featuresH)}</h2>
-${L.rows
-  .map(
-    ([kicker, h, p], i) => `<article class="row">
-<div class="row-copy"><p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${classicRanges(esc(p))}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
-${pictures[i]}
-</article>`,
-  )
-  .join('\n')}
-</div>
-</section>
-
-<section id="trade" class="wrap section">
-<h2>${esc(L.tradeH)}</h2>
-<p class="sub">${esc(L.tradeP)}</p>
-<div class="grid">
-${L.tiles.map(([h, p], i) => `<article class="tile">${icon(TILE_ICONS[i])}<h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('\n')}
-</div>
-</section>
-
-<section id="how" class="band">
-<div class="wrap section">
-<h2>${esc(L.howH)}</h2>
-<ol class="steps">
-${L.steps.map(([h, p], i) => `<li><span class="num">${i + 1}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n')}
-</ol>
-</div>
-</section>
-
-<section id="pricing" class="wrap section">
-<h2>${esc(L.pricingH)}</h2>
-<p class="sub">${esc(L.pricingP)}</p>
-<div class="plans">
-${plans}
-</div>
-<p class="fine">${esc(L.pricingNote)}</p>
-<aside class="pays">
-<p class="pays-figure" dir="ltr">+$44.00</p>
-<div><h3>${esc(L.paysH)}</h3><p>${fill(L.paysP, { plan: L.plan.basic, price: `$${PRICES.basic}`, profit: '+' + usd(44), route: 'EBL → IST' })}</p></div>
-</aside>
-</section>
-
-<section id="faq" class="band">
-<div class="wrap section faq-wrap">
-<h2>${esc(L.faqH)}</h2>
-<div class="faq">
-${L.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}
-</div>
-</div>
-</section>
-
-<section id="demo" class="dark">
-<div class="wrap demo">
-<div>
-<p class="sign">${phrases(L.tagline)}</p>
-<h2>${esc(L.demoH)}</h2>
-<p>${esc(L.demoP)}</p>
-</div>
-<div class="ctas">
-<a class="btn big light" href="${esc(wa)}">${esc(L.whatsapp)}</a>
-<a class="btn big ghost" href="tel:+${WHATSAPP_DIGITS}">${ltr(WHATSAPP)}</a>
-<a class="btn big ghost" href="${signup}">${esc(L.start)}</a>
-</div>
-</div>
-</section>
-</main>
-
-<footer class="foot wrap">
-<div class="foot-brand">
-${logo('folio-horizontal-positive.svg', 'logo small')}
-<span>${esc(L.footerLine)}</span>
-${others.map((o) => `<span class="foot-tag" lang="${o}" dir="${o === 'en' ? 'ltr' : 'rtl'}">${esc(TEXT[o].tagline)}</span>`).join('\n')}
-</div>
-<div class="foot-end">
-<nav class="links" aria-label="Folio"><a href="${signin}">${esc(L.signIn)}</a><a href="${APP}/terms" hreflang="en">${esc(L.terms)}</a><a href="${APP}/privacy" hreflang="en">${esc(L.privacy)}</a><a href="mailto:${EMAIL}">${ltr(EMAIL)}</a></nav>
-<span class="copy">${ltr('© 2026')} ${{ en: 'Folio', ckb: 'فۆلیۆ', ar: 'فوليو' }[lang]}</span>
-</div>
-</footer>
-
-<div class="stick" aria-hidden="true"><a class="btn solid" href="${signup}" tabindex="-1">${esc(L.startShort)}</a><a class="btn outline" href="${esc(wa)}" tabindex="-1">${esc(L.whatsappShort)}</a></div>
-</body>
-</html>
-`;
-}
-
-const CLASSIC_CSS = `/* Written by scripts/site.ts: edit that, then npm run site. */
-@font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
-@font-face{font-family:'Noto Kufi Arabic';src:url(/fonts/noto-kufi-arabic.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--bg:#F5F7F6;--ink:#0B2A27;--muted:#4E6461;--teal:#0C5E57;--teal-dark:#0A4A45;--mint:#DCEFE9;--line:#D5DEDB;--hair:#E6ECEA;--apricot:#F0956A;--apricot-700:#A6532C;--apricot-100:#FDECE3;--deep:#0B2A27;--ease:cubic-bezier(.2,.8,.2,1)}
-*{box-sizing:border-box}
-html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
-body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,'Noto Kufi Arabic','Helvetica Neue',Arial,sans-serif;font-variant-numeric:tabular-nums lining-nums}
-[lang=ckb],[lang=ar]{font-family:'Noto Kufi Arabic',Manrope,sans-serif}
-[lang=en]{font-family:Manrope,'Noto Kufi Arabic',sans-serif}
-[dir=rtl] body,body[dir=rtl]{line-height:1.8}
-a{color:var(--teal)}a:hover{color:var(--teal-dark)}
-a:focus-visible,summary:focus-visible{outline:3px solid var(--apricot);outline-offset:2px;border-radius:6px}
-bdi{unicode-bidi:isolate}
-[dir=ltr]{unicode-bidi:isolate}
-.nb{white-space:nowrap}
-.wrap{max-width:1200px;margin:0 auto;padding-inline:24px}
-h1,h2,h3{margin:0}
-[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0!important}
-.route{font-weight:700;letter-spacing:.06em;font-family:Manrope,sans-serif;white-space:nowrap}
-
-/* Header: stays in reach while the page scrolls. */
-.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid transparent}
-@media (hover:hover) and (pointer:fine){@supports (animation-timeline:scroll()){.bar{animation:barline linear both;animation-timeline:scroll();animation-range:0 80px}}}
-@media not ((hover:hover) and (pointer:fine)){.bar{border-bottom-color:var(--line)}}
-@keyframes barline{to{border-bottom-color:var(--line)}}
-.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding-block:14px}
-.home{display:block;line-height:0}
-.logo{height:34px;width:auto;display:block}
-.logo.sorani{height:40px}
-.logo.small{height:28px}
-nav.main{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;font-weight:600}
-nav.main a{color:var(--ink);text-decoration:none}
-nav.main a:hover{color:var(--teal)}
-.actions{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
-.langs{display:flex;gap:12px;font-size:14px;font-weight:600}
-.langs a{text-decoration:none}
-.langs [aria-current]{color:var(--muted)}
-.signin{font-size:15px;font-weight:700;text-decoration:none}
-
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:700;text-align:center;transition:background-color .16s var(--ease),transform .16s var(--ease)}
-.btn:active{transform:translateY(1px)}
-.btn.solid{background:var(--teal);color:#fff}.btn.solid:hover{background:var(--teal-dark);color:#fff}
-.btn.outline{border:1.5px solid var(--teal);color:var(--teal)}.btn.outline:hover{background:var(--mint)}
-.btn.big{min-height:52px;padding:0 28px;font-size:16px}
-.btn.light{background:#fff;color:var(--teal);font-weight:800}.btn.light:hover{background:var(--mint);color:var(--teal-dark)}
-.btn.ghost{border:1px solid var(--mint);color:#fff}.btn.ghost:hover{background:var(--teal-dark);color:#fff}
-
-/* Hero: a teal page of the account book, ruled, with the one fold. */
-.hero{padding-block:12px 40px}
-.panel{--f:72px;position:relative;background:var(--teal);color:#fff;border-radius:0 0 28px 28px;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);padding:clamp(36px,5.5vw,72px) clamp(24px,5.5vw,72px) 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:end;overflow:hidden}
-.fold{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--apricot);clip-path:polygon(0 0,0 100%,100% 100%);transform-origin:top;animation:fold .24s var(--ease) .2s both}
-@keyframes fold{from{transform:scaleY(0)}}
-.fold.small{--f:24px;animation:none}
-.pitch{display:flex;flex-direction:column;gap:20px;padding-bottom:clamp(36px,5.5vw,72px);align-self:center}
-.eyebrow{margin:0;display:inline-flex;align-self:flex-start;align-items:center;gap:8px;background:var(--teal-dark);color:var(--mint);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
-.hero h1{font-size:clamp(40px,5.4vw,68px);line-height:1.02;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
-[dir=rtl] .hero h1{font-size:clamp(32px,4vw,52px);line-height:1.45;text-wrap:balance}
-.lead{margin:0;font-size:19px;line-height:1.6;max-width:560px;color:#fff}
-.lead-short{display:none;margin:0;font-size:17px;line-height:1.55;color:#fff}
-.ctas{display:flex;flex-wrap:wrap;gap:12px}
-.trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;font-weight:600;color:var(--mint)}
-.trust li{display:flex;gap:6px;align-items:center}
-.trust .tick{width:18px;height:18px;margin:0;color:var(--apricot)}
-.show{position:relative;display:flex;justify-content:center;min-width:0}
-.phone{width:min(320px,100%);background:var(--deep);border-radius:46px 46px 0 0;padding:12px 12px 0;box-shadow:0 -8px 40px rgba(11,42,39,.35)}
-.phone img{display:block;width:100%;height:auto;border-radius:36px 36px 0 0;aspect-ratio:320/520;object-fit:cover;object-position:top}
-.float{position:absolute;inset-inline-start:max(0px,calc(50% - 300px));bottom:56px;margin:0;background:#fff;color:var(--ink);border-radius:14px;padding:16px 20px;box-shadow:0 16px 40px rgba(11,42,39,.28);min-width:230px;animation:rise .5s var(--ease) .35s both}
-.float .label{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
-.float .big{margin:2px 0 0;font-size:40px;line-height:1.1;font-weight:800;color:var(--teal);letter-spacing:-.02em;padding-bottom:6px;border-bottom:4px double var(--teal);text-align:left}
-.float .small{margin:8px 0 0;font-size:13px;color:var(--muted);white-space:nowrap}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}}
-@keyframes enter{from{opacity:0;transform:translateY(10px)}}
-@keyframes lift{from{opacity:0;transform:translateY(40px)}}
-.pitch>*{animation:enter .5s var(--ease) both}
-.pitch>:nth-child(2){animation-delay:.06s}.pitch>:nth-child(3){animation-delay:.12s}.pitch>:nth-child(4){animation-delay:.18s}.pitch>:nth-child(5){animation-delay:.24s}
-.phone{animation:lift .7s var(--ease) .1s both}
-.services li{animation:enter .4s var(--ease) both}
-.services li:nth-child(2){animation-delay:.04s}.services li:nth-child(3){animation-delay:.08s}.services li:nth-child(4){animation-delay:.12s}.services li:nth-child(5){animation-delay:.16s}.services li:nth-child(6){animation-delay:.2s}.services li:nth-child(7){animation-delay:.24s}.services li:nth-child(8){animation-delay:.28s}
-.services li{transition:border-color .16s var(--ease),transform .16s var(--ease)}
-.services li:hover{border-color:var(--teal);transform:translateY(-1px)}
-.tile{transition:border-color .2s var(--ease),transform .2s var(--ease),box-shadow .2s var(--ease)}
-.tile:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(11,42,39,.08)}
-.tile .ico{transition:background-color .2s var(--ease),color .2s var(--ease)}
-.tile:hover .ico{background:var(--teal);color:#fff}
-.more span{display:inline-block;transition:transform .16s var(--ease)}
-.more:hover span{transform:translateX(3px)}
-[dir=rtl] .more:hover span{transform:translateX(-3px)}
-.vis{transition:transform .25s var(--ease)}
-.row:hover .vis{transform:translateY(-3px)}
-.plan .fold,.invoice .fold{transform-origin:top;transition:transform .24s var(--ease)}
-.plan.featured:hover .fold,.row:hover .invoice .fold{transform:scaleY(.55)}
-.age-bar i{transform-origin:left;animation:grow .9s var(--ease) .3s both}
-[dir=rtl] .age-bar i{transform-origin:right}
-@keyframes grow{from{transform:scaleX(0)}}
-.faq details[open] p{animation:enter .25s var(--ease) both}
-
-/* What agencies sell. */
-.services{padding-block:16px 80px;display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
-.services h2{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.services ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.services li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:700}
-[dir=rtl] .services li{padding:7px 10px 7px 14px}
-.ico{width:24px;height:24px;flex:none;color:var(--teal)}
-
-.section{padding-block:0 96px}
-.section h2,.dark h2{font-size:clamp(30px,3.4vw,44px);line-height:1.12;font-weight:800;letter-spacing:-.025em;margin-bottom:10px;text-wrap:balance}
-[dir=rtl] .section h2,[dir=rtl] .dark h2{line-height:1.5;font-size:clamp(26px,2.9vw,38px)}
-.center{text-align:center}
-.sub{margin:0 0 36px;font-size:18px;line-height:1.6;color:var(--muted);max-width:680px}
-
-/* Daftar against Folio. */
-.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px}
-.side{border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:16px}
-.side h3{font-size:20px;font-weight:800}
-.side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.side li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.5}
-.before{background:transparent;border:1px dashed var(--line);color:var(--muted)}
-.before .tick{color:var(--muted)}
-.after{background:#fff;border:2px solid var(--teal)}
-.after h3{color:var(--teal)}
-.tick{flex:none;width:20px;height:20px;margin-top:2px;color:var(--teal)}
-
-/* Feature rows, each with its picture. */
-.band{background:#fff;border-block:1px solid var(--line)}
-.band .section{padding-block:96px}
-#features h2{margin-bottom:64px}
-#trade{padding-top:96px}
-#why{padding-top:8px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:center}
-.row+.row{margin-top:88px}
-.row:nth-of-type(even) .row-copy{order:2}
-.row-copy{display:flex;flex-direction:column;align-items:flex-start}
-.kicker{margin:0 0 12px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
-[dir=rtl] .kicker{text-transform:none;letter-spacing:0;font-size:15px}
-.row-copy h3{font-size:clamp(24px,2.4vw,32px);line-height:1.2;font-weight:800;letter-spacing:-.015em;margin-bottom:14px;text-wrap:balance}
-[dir=rtl] .row-copy h3{font-size:clamp(22px,2vw,27px);font-weight:700;line-height:1.65}
-[dir=rtl] .row-copy>p:not(.kicker){font-size:16px;line-height:1.9}
-.row-copy>p:not(.kicker){margin:0 0 18px;font-size:17px;line-height:1.65;color:var(--muted);max-width:520px}
-.more{font-weight:800;text-decoration:none;font-size:15px}
-.more:hover{text-decoration:underline}
-.vis{margin:0}
-.paper{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px}
-.paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
-.paper-head div{display:flex;flex-direction:column}
-.paper-head strong{font-size:18px;font-weight:800}
-.paper-head span{font-size:14px;color:var(--muted)}
-.chip{border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
-.chip.paid{background:var(--mint);color:var(--teal)}
-.lines{margin:0;display:flex;flex-direction:column}
-.lines div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
-.lines dt{color:var(--muted)}
-.lines dd{margin:0;font-weight:700;white-space:nowrap}
-.lines .total{border-bottom:4px double var(--teal);font-size:17px}
-.lines .total dt{color:var(--ink);font-weight:800}
-.lines .total dd{color:var(--teal);font-weight:800}
-
-.figure-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:clamp(24px,3vw,40px)}
-.figure-card .label{margin:0;font-size:18px;font-weight:700;color:var(--muted)}
-.figure-card .big{margin:0;font-size:clamp(64px,8vw,112px);line-height:1.05;font-weight:800;color:var(--teal);letter-spacing:-.04em;padding-bottom:8px;border-bottom:5px double var(--teal);text-align:left}
-.figure-card .big small{font-size:.42em;letter-spacing:0}
-.figure-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin-top:14px;font-size:15px;color:var(--muted)}
-.figure-foot .route{color:var(--ink)}
-.figure-foot b{color:var(--ink)}
-
-.stack{display:flex;flex-direction:column;gap:14px}
-.stack .paper{width:100%;margin:0}
-.owed{color:var(--apricot-700);font-size:20px!important}
-.ages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.ages li{display:grid;grid-template-columns:minmax(96px,auto) 1fr auto;align-items:center;gap:12px;font-size:14px}
-.ages li span:first-child{color:var(--muted);white-space:nowrap}
-.ages b{font-weight:700;min-width:84px;text-align:end}
-.age-bar{height:12px;background:var(--hair);border-radius:999px;overflow:hidden;display:flex}
-.age-bar i{display:block;height:100%;border-radius:999px}
-.age-bar .a0{background:#B7DDD3}.age-bar .a1{background:#4FA593}.age-bar .a2{background:#0C5E57}.age-bar .a3{background:#0B2A27}
-.bubble{margin:0;align-self:flex-end;max-width:88%;background:var(--mint);border-radius:18px 18px 4px 18px;padding:14px 18px}
-[dir=rtl] .bubble{align-self:flex-start;border-radius:18px 18px 18px 4px}
-.bubble-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--teal);margin-bottom:4px}
-.bubble-label .ico{width:18px;height:18px}
-.bubble p{margin:0;font-size:15px;line-height:1.6}
-
-.invoice{background:#fff;box-shadow:0 1px 0 var(--line),0 12px 32px rgba(11,42,39,.10);clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);border-start-end-radius:0}
-[dir=rtl] .invoice{border-start-end-radius:14px;border-top-right-radius:0}
-.invoice .fold{--f:24px}
-.inv-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:2px solid var(--ink)}
-.agency{font-family:Manrope,sans-serif;font-size:18px;font-weight:800}
-.inv-no{font-size:14px;font-weight:700;color:var(--muted)}
-.bill{margin:14px 0 4px;font-size:15px;font-weight:700}
-.credit{margin:18px 0 0;font-size:12px;color:var(--muted);text-align:center}
-
-/* The travel trade. */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
-.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:10px;transition:border-color .16s var(--ease)}
-.tile:hover{border-color:var(--teal)}
-.tile .ico{width:40px;height:40px;padding:8px;background:var(--mint);border-radius:10px;margin-bottom:4px}
-.tile h3{font-size:18px;line-height:1.35;font-weight:800}
-.tile p,.steps p{margin:0;font-size:15px;line-height:1.6;color:var(--muted)}
-
-.band h2{margin-bottom:32px}
-.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:32px;counter-reset:s}
-.steps li{display:flex;flex-direction:column;gap:10px}
-.num{width:48px;height:48px;border-radius:999px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
-.steps h3{font-size:20px;line-height:1.4;font-weight:800}
-
-#pricing{padding-top:96px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}
-.plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:12px}
-.plan.featured{border:2px solid var(--teal);border-start-end-radius:0;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
-[dir=rtl] .plan.featured{border-start-end-radius:14px;border-top-right-radius:0}
-.plan h3{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-[dir=rtl] .plan h3{font-size:16px}
-.plan.featured h3{color:var(--teal)}
-.price{margin:0;font-size:48px;line-height:1.1;font-weight:800}
-.price span{font-size:16px;font-weight:600;color:var(--muted)}
-.year{margin:4px 0 0;font-size:14px;color:var(--muted)}
-.for{margin:0;font-size:16px;color:var(--muted)}
-.plan ul{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
-.plan li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
-.plan .btn{align-self:stretch}
-.fine{margin:16px 0 0;font-size:14px;color:var(--muted)}
-.pays{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px;background:var(--mint);border-radius:14px;padding:24px 28px}
-.pays-figure{margin:0;font-size:44px;line-height:1.1;font-weight:800;color:var(--teal);letter-spacing:-.02em;padding-bottom:4px;border-bottom:4px double var(--teal)}
-.pays div{flex:1 1 360px}
-.pays h3{font-size:20px;font-weight:800;margin-bottom:4px}
-.pays p{margin:0;font-size:16px;line-height:1.6;color:var(--ink)}
-
-/* Questions. */
-.faq-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 64px;align-items:start}
-.faq-wrap h2{margin:0}
-.faq{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.faq details{border-bottom:1px solid var(--line)}
-.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:18px;font-weight:800;transition:color .16s var(--ease)}
-.faq summary:hover{color:var(--teal)}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';flex:none;width:32px;height:32px;border-radius:999px;background:var(--mint);color:var(--teal);display:flex;align-items:center;justify-content:center;font:800 20px/1 Manrope,sans-serif;transition:transform .16s var(--ease)}
-.faq details[open] summary::after{transform:rotate(45deg)}
-.faq p{margin:0 0 20px;font-size:16px;line-height:1.7;color:var(--muted);max-width:720px}
-
-.dark{background:var(--deep);color:#fff}
-.demo{padding-block:88px;display:flex;flex-wrap:wrap;gap:28px 48px;align-items:center;justify-content:space-between}
-.demo>div:first-child{flex:1 1 460px}
-.sign{margin:0 0 10px;font-size:16px;font-weight:700;color:var(--apricot)}
-.demo p:not(.sign){margin:0;font-size:18px;line-height:1.6;color:var(--mint)}
-.demo .ctas{flex:0 1 420px}
-.demo .ctas .btn{flex:1 1 100%}
-
-.foot{padding-block:40px;display:flex;flex-direction:column;gap:20px;font-size:14px;color:var(--muted)}
-.foot-brand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
-.foot-brand .logo{margin-inline-end:4px}
-.foot-tag{color:var(--muted);opacity:.85}
-.foot-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
-.foot .links{display:flex;flex-wrap:wrap;gap:8px 20px}
-
-.stick{display:none}
-
-.missing{padding-block:64px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}
-.missing h1{font-size:40px;font-weight:800;margin-top:24px}
-.missing p{margin:0;font-size:18px;color:var(--muted)}
-
-/* Scroll: things settle into place as they come into view (a fade and a short rise,
-   with translate so hover transforms still work). Only where the browser ties
-   animations to scrolling and the reader has not asked for less motion;
-   everywhere else the page is simply there. Computers only: phones' in-app
-   browsers (Instagram, Facebook) claim support and then leave things hidden. */
-@supports (animation-timeline:view()){
-@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
-@keyframes reveal{from{opacity:0;translate:0 28px}}
-@keyframes reveal-side{from{opacity:0;translate:-36px 0}}
-@keyframes reveal-side-rtl{from{opacity:0;translate:36px 0}}
-@keyframes drift{to{translate:0 -36px}}
-.section>h2,.section>.sub,.side,.row-copy,.tile,.steps li,.plan,.pays,.fine,.faq details,.demo>div,.services h2{animation:reveal linear both;animation-timeline:view();animation-range:entry 5% cover 28%}
-.row .vis{animation:reveal-side linear both;animation-timeline:view();animation-range:entry 5% cover 32%}
-.row:nth-of-type(odd) .vis{animation-name:reveal-side-rtl}
-[dir=rtl] .row .vis{animation-name:reveal-side-rtl}
-[dir=rtl] .row:nth-of-type(odd) .vis{animation-name:reveal-side}
-.tile:nth-child(4n+2),.steps li:nth-child(2),.plan:nth-child(2),.side.after,.faq details:nth-child(even){animation-range:entry 12% cover 34%}
-.tile:nth-child(4n+3),.steps li:nth-child(3){animation-range:entry 18% cover 40%}
-.tile:nth-child(4n+4){animation-range:entry 24% cover 46%}
-.age-bar i{animation:grow linear both;animation-timeline:view();animation-range:entry 20% cover 45%}
-.show{animation:drift linear both;animation-timeline:scroll();animation-range:0 700px}
-/* Stacked rows: rise straight up, so nothing waits beside the screen's edge. */
-@media (max-width:960px){.row .vis,.row:nth-of-type(odd) .vis,[dir=rtl] .row .vis,[dir=rtl] .row:nth-of-type(odd) .vis{animation-name:reveal}}
-}}
-@media (prefers-reduced-motion:reduce){
-*,*::before,*::after{animation-duration:.12s!important;animation-delay:0s!important;transition-duration:.12s!important}
-html{scroll-behavior:auto}
-}
-
-@media (max-width:960px){
-.panel{grid-template-columns:1fr;gap:8px}
-.pitch{padding-bottom:16px}
-.row{grid-template-columns:1fr}
-.row:nth-of-type(even) .row-copy{order:0}
-.faq-wrap{grid-template-columns:1fr}
-nav.main{display:none}
-}
-@media (max-width:640px){
-html{scroll-padding-top:72px}
-.top{padding-block:10px;gap:10px 14px}
-.top{flex-wrap:nowrap}
-.logo{height:30px}.logo.sorani{height:30px}
-.actions{gap:10px 14px;flex-wrap:nowrap;margin-inline-start:auto}
-.langs [aria-current]{display:none}
-.signin{white-space:nowrap}
-.actions .btn{display:none}
-.langs{gap:10px}
-.panel{--f:44px;padding:calc(var(--f) + 8px) 20px 0;border-radius:0 0 20px 20px}
-.hero{padding-inline:12px}
-/* First screen: headline, one line of pitch, one button, and the product in view. */
-.pitch{gap:14px;padding-bottom:20px}
-.eyebrow,.lead,.float{display:none}
-.lead-short{display:block}
-.hero h1{font-size:38px}
-[dir=rtl] .hero h1{font-size:30px}
-.ctas .btn{flex:1 1 100%}
-.hero .btn.ghost{min-height:0;padding:4px 0;border:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
-.hero .btn.ghost:hover{background:none}
-.trust{font-size:13px;gap:4px 14px}
-[dir=rtl] .trust{font-size:12px;line-height:1.7}
-[dir=rtl] .lead-short{font-size:15px;line-height:1.75}
-.phone{width:min(250px,72%);padding:9px 9px 0;border-radius:36px 36px 0 0}
-.phone img{border-radius:28px 28px 0 0;aspect-ratio:320/400}
-/* Shorter page: no repeated links, compact rows, one alignment. */
-.services{padding-bottom:48px;align-items:flex-start;text-align:start}
-.services ul{justify-content:flex-start}
-.services li{font-size:14px;padding:6px 12px 6px 10px}
-.center{text-align:start}
-#features h2{margin-bottom:40px}
-.more{display:none}
-.row-copy>p:not(.kicker){margin-bottom:0}
-.row{gap:24px}
-.figure-card .big{font-size:64px}
-.tile{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;row-gap:4px;padding:16px;align-items:start}
-.tile .ico{grid-row:1/3;margin:0}
-.tile h3{font-size:16px;align-self:center}
-.tile p{font-size:14px;line-height:1.55}
-.grid{gap:10px}
-.steps{gap:24px}
-.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;row-gap:4px}
-.steps .num{width:40px;height:40px;font-size:17px;grid-row:1/3}
-.steps h3{font-size:17px;align-self:center}
-.demo{padding-block:56px}
-.demo .ctas .btn:nth-child(3){display:none}
-.faq summary{font-size:16px;padding:16px 0}
-.sub{font-size:16px;margin-bottom:24px}
-.compare{gap:12px}
-.side{gap:12px}
-.side h3{font-size:18px}
-.side ul{gap:8px}
-.side li{font-size:15px}
-.plan{gap:10px}
-.plan li{font-size:14px}
-.plan ul{gap:6px}
-.price{font-size:40px}
-.pays{padding:20px;gap:8px}
-.pays-figure{display:none}
-.pays h3{font-size:18px}
-.pays p{font-size:15px}
-.section{padding-bottom:64px}
-.band .section{padding-block:64px}
-#pricing,#trade{padding-top:64px}
-.row+.row{margin-top:56px}
-.paper,.side,.plan{padding:20px}
-.ages li{grid-template-columns:1fr auto;gap:4px 12px}
-.ages .age-bar{grid-column:1/-1;grid-row:2}
-.foot{padding-bottom:96px}
-.stick{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
-.stick .btn{flex:1;white-space:nowrap;padding:0 12px;font-size:14px}
-.stick .btn.solid{flex:1.6}
-.js-stick .stick{translate:0 110%;transition:translate .25s var(--ease)}
-.js-stick .stick.show{translate:0 0}
-}
-`;
 
 function notFoundPage(): string {
   const L = TEXT.en;
@@ -1370,7 +776,7 @@ h1,h2,h3{margin:0;font-family:inherit;font-weight:800;font-synthesis:none;letter
 h2{font-size:var(--text-section);max-width:22ch}
 h3{font-size:var(--text-title);line-height:1.2;letter-spacing:-.015em;max-width:40ch}
 [dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0;font-weight:700}
-[dir=rtl] h2{line-height:1.45;font-size:clamp(1.75rem,2vw + 1rem,2.75rem)}
+[dir=rtl] h2{line-height:1.4;font-size:clamp(2rem,2.2vw + 1rem,3rem)}
 [dir=rtl] h3{line-height:1.6}
 p{margin:0;text-wrap:pretty}
 img{max-width:100%;height:auto;display:block}
@@ -1422,9 +828,7 @@ abbr[title]{text-decoration:none;cursor:help}
 .trust li{display:flex;gap:var(--space-xs);align-items:center}
 .trust .tick{width:18px;height:18px;margin:0}
 .stage{--f:64px;position:relative;height:min(600px,70svh);min-height:520px;background:var(--color-accent);border-radius:var(--radius-card);border-start-end-radius:0;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);display:flex;justify-content:center;align-items:flex-end;overflow:hidden}
-[dir=rtl] .stage{clip-path:polygon(var(--f) 0,100% 0,100% 100%,0 100%,0 var(--f));border-start-end-radius:var(--radius-card);border-start-start-radius:0}
-.fold{position:absolute;top:0;inset-inline-end:0;width:var(--f);height:var(--f);background:var(--color-fold);clip-path:polygon(0 0,0 100%,100% 100%)}
-[dir=rtl] .stage>.fold{clip-path:polygon(100% 0,0 100%,100% 100%)}
+.fold{position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--color-fold);clip-path:polygon(0 0,0 100%,100% 100%)}
 .phone{width:min(330px,78%);background:var(--color-ink);border-radius:46px 46px 0 0;padding:var(--space-sm) var(--space-sm) 0}
 .phone img{width:100%;border-radius:36px 36px 0 0;aspect-ratio:320/560;object-fit:cover;object-position:top}
 .float{position:absolute;inset-inline-start:var(--space-lg);bottom:var(--space-xl);margin:0;background:var(--color-card);color:var(--color-ink);border-radius:var(--radius-card);padding:var(--space-md) var(--space-lg);box-shadow:var(--shadow-float);min-width:240px}
@@ -1455,6 +859,7 @@ abbr[title]{text-decoration:none;cursor:help}
 /* Daftar against Folio, line by line. */
 .versus{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--text-lg)}
 .versus th{text-align:start;font-size:15px;font-weight:700;color:var(--color-muted);padding:0 0 var(--space-md);border-bottom:2px solid var(--color-ink)}
+.versus th .tick{display:inline-block;margin:0 0 0 0;margin-inline-end:var(--space-sm);vertical-align:-4px;color:inherit}
 .versus th+th{color:var(--color-accent)}
 .versus td{vertical-align:top;padding:var(--space-lg) var(--space-xl) var(--space-lg) 0;border-bottom:1px solid var(--color-rule);line-height:1.5}
 [dir=rtl] .versus td{padding:var(--space-lg) 0 var(--space-lg) var(--space-xl)}
@@ -1591,6 +996,32 @@ abbr[title]{text-decoration:none;cursor:help}
 .foot .links a{white-space:nowrap}
 .foot .links{font-size:14px}
 
+/* Kurdish and Arabic: Noto Kufi needs more size and darker ink than Manrope to read
+   as easily, and the first screen is the brand's teal page, with white type. */
+[dir=rtl] .hero{padding-block:var(--space-lg) var(--space-3xl)}
+[dir=rtl] .hero-grid{--f:72px;position:relative;width:calc(100% - 2 * var(--gutter));max-width:calc(var(--container) - 2 * var(--gutter));padding:var(--space-2xl) var(--space-2xl) 0;background:var(--color-accent);color:var(--color-on-dark);border-radius:var(--radius-card);border-top-right-radius:0;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);align-items:end;min-height:min(calc(100svh - var(--bar-h) - var(--space-lg) - var(--space-3xl)),720px)}
+[dir=rtl] .hero-grid::after{content:'';position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--color-fold);clip-path:polygon(0 0,0 100%,100% 100%)}
+[dir=rtl] .pitch{align-self:center;padding-bottom:var(--space-2xl)}
+[dir=rtl] .hero h1{color:var(--color-on-dark);font-size:clamp(2.5rem,3.4vw + 1rem,4.25rem);line-height:1.35;max-width:14ch}
+[dir=rtl] .lead,[dir=rtl] .lead-short{color:var(--color-on-dark-2);font-size:clamp(1.125rem,.4vw + 1rem,1.3rem);line-height:1.85}
+[dir=rtl] .trust{color:var(--color-on-dark-2);font-size:15px}
+[dir=rtl] .trust .tick{color:var(--color-fold)}
+[dir=rtl] .hero .btn.solid{background:var(--color-on-dark);color:var(--color-accent);font-weight:800}
+[dir=rtl] .hero .btn.solid:hover{background:var(--color-paper-3);color:var(--color-ink-2)}
+[dir=rtl] .hero .btn.outline{border-color:var(--color-on-dark-2);color:var(--color-on-dark)}
+[dir=rtl] .hero .btn.outline:hover{background:var(--color-ink-2);color:var(--color-on-dark)}
+[dir=rtl] .hero :focus-visible{outline-color:var(--color-fold)}
+[dir=rtl] .stage{background:none;clip-path:none;border-radius:0;height:auto;min-height:0;overflow:visible;align-self:end}
+[dir=rtl] .stage>.fold{display:none}
+[dir=rtl] .phone{width:min(340px,82%)}
+[dir=rtl] .sub,[dir=rtl] .faq p,[dir=rtl] .row-copy p,[dir=rtl] .versus{font-size:18px;line-height:1.85}
+[dir=rtl] .tile p,[dir=rtl] .plan li,[dir=rtl] .fine,[dir=rtl] .year,[dir=rtl] .for,[dir=rtl] .strip-head p,[dir=rtl] .bubble p,[dir=rtl] .pays div p{font-size:16px;line-height:1.85}
+[dir=rtl] .steps p{font-size:17px;line-height:1.85}
+[dir=rtl] .sub,[dir=rtl] .faq p,[dir=rtl] .row-copy p,[dir=rtl] .tile p,[dir=rtl] .versus td:first-child,[dir=rtl] .versus th,[dir=rtl] .year,[dir=rtl] .for,[dir=rtl] .fine,[dir=rtl] .strip-head p{color:var(--color-ink-2)}
+[dir=rtl] .tile h3{font-size:19px;line-height:1.6}
+[dir=rtl] .faq summary{font-size:19px}
+[dir=rtl] .cap,[dir=rtl] .versus th{font-size:16px}
+
 .stick{display:none}
 
 .missing{padding-block:var(--space-2xl);display:flex;flex-direction:column;gap:var(--space-md);align-items:flex-start}
@@ -1609,6 +1040,8 @@ nav.main{display:none}
 .hero-grid{min-height:0;gap:var(--space-xl)}
 .stage{height:auto;min-height:0;padding-top:var(--space-2xl)}
 .pin{position:static}
+[dir=rtl] .hero-grid{min-height:0;padding:var(--space-xl) var(--space-xl) 0}
+[dir=rtl] .pitch{padding-bottom:0}
 .pin h2{max-width:none}
 .grid{grid-template-columns:minmax(0,1fr)}
 .steps,.plans{grid-template-columns:minmax(0,1fr)}
@@ -1628,13 +1061,21 @@ nav.main{display:none}
 .lead,.float{display:none}
 .lead-short{display:block}
 .hero h1{font-size:2.5rem}
-[dir=rtl] .hero h1{font-size:1.9rem}
+[dir=rtl] .hero h1{font-size:2.1rem}
 .ctas .btn{flex:1 1 100%}
 .hero .btn.outline{min-height:0;padding:var(--space-2xs) 0;border:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .hero .btn.outline:hover{background:none}
+[dir=rtl] .hero-grid{--f:40px;width:calc(100% - 2 * var(--gutter));padding:var(--space-xl) var(--space-lg) 0;gap:var(--space-lg)}
+[dir=rtl] .pitch{padding-bottom:0}
+[dir=rtl] .hero .btn.outline,[dir=rtl] .hero .btn.outline:hover{border:0;background:none;color:var(--color-on-dark)}
+[dir=rtl] .stage{padding-top:0}
+.strip-head p{display:none}
+.versus thead{display:block}
+.versus thead tr{display:flex;flex-direction:column;gap:var(--space-2xs);padding-bottom:var(--space-sm);border-bottom:2px solid var(--color-ink)}
+.versus th{border:0;padding:0}
 .trust{font-size:13px;gap:var(--space-2xs) var(--space-md)}
 [dir=rtl] .trust{font-size:12px;line-height:1.7}
-[dir=rtl] .lead-short{font-size:15px;line-height:1.75}
+[dir=rtl] .lead-short{font-size:16px;line-height:1.8}
 .stage{--f:40px;padding-top:var(--space-xl)}
 .phone{width:min(250px,72%);padding:var(--space-xs) var(--space-xs) 0;border-radius:36px 36px 0 0}
 .phone img{border-radius:28px 28px 0 0;aspect-ratio:320/400}
@@ -1645,7 +1086,6 @@ nav.main{display:none}
 .quote{font-size:var(--text-section)}
 .sub{font-size:16px}
 .versus{font-size:15px;table-layout:auto}
-.versus thead{display:none}
 .versus tr{display:block;padding-block:var(--space-md);border-bottom:1px solid var(--color-rule)}
 .versus td,[dir=rtl] .versus td{display:flex;padding:var(--space-2xs) 0;border:0}
 .row{gap:var(--space-lg);padding-block:var(--space-xl)}
@@ -1725,11 +1165,10 @@ ${['/', '/ckb/', '/ar/']
 export function siteFiles(): Record<string, string> {
   return {
     'index.html': homePage('en'),
-    'ckb/index.html': classicHomePage('ckb'),
-    'ar/index.html': classicHomePage('ar'),
+    'ckb/index.html': homePage('ckb'),
+    'ar/index.html': homePage('ar'),
     '404.html': notFoundPage(),
     'site.css': CSS,
-    'classic.css': CLASSIC_CSS,
     'count.js': COUNT_JS,
     'page.js': PAGE_JS,
     'robots.txt': ROBOTS,
