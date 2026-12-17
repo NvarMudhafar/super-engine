@@ -21,19 +21,6 @@ public struct Segment: Codable, Sendable, Equatable, Hashable {
 }
 
 extension Segment {
-    public init(airline: String, flight: String, cls: String? = nil, date: String, from: String, to: String,
-                depart: String? = nil, arrive: String? = nil, nextDay: Bool = false) {
-        self.airline = airline
-        self.flight = flight
-        self.cls = cls
-        self.date = date
-        self.from = from
-        self.to = to
-        self.depart = depart
-        self.arrive = arrive
-        self.nextDay = nextDay
-    }
-
     /// A flight typed in: "TK 789", the date (YYYY-MM-DD) and the airports as
     /// three letters; times are optional. Nil when a part it needs is missing,
     /// with the same rules as the website and the server.
@@ -50,7 +37,7 @@ extension Segment {
             return a.count == 3 && a.allSatisfy({ $0.isASCII && $0.isLetter }) ? a : nil
         }
         guard let from = airport(from), let to = airport(to), date.count == 10 else { return nil }
-        return Segment(airline: airline, flight: number, date: date, from: from, to: to,
+        return Segment(airline: airline, flight: number, cls: nil, date: date, from: from, to: to,
                        depart: depart, arrive: arrive, nextDay: arrive != nil && nextDay)
     }
 }
