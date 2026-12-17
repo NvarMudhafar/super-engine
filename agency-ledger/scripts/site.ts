@@ -408,7 +408,9 @@ const phrases = (s: string) => s.split(/(?<=[,،]) /).map((part) => `<span class
 const version = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 10);
 
 /** Number ranges (0–30) keep their order inside Kurdish and Arabic. */
-const ranges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r}</bdi>`);
+const ranges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r.replace('–', '-')}</bdi>`);
+/** The classic Kurdish and Arabic page keeps its en dash in number ranges. */
+const classicRanges = (html: string) => html.replace(/\d+–\d+/g, (r) => `<bdi dir="ltr">${r}</bdi>`);
 
 /** Text that must read left to right inside Kurdish and Arabic: amounts, codes, numbers. */
 const ltr = (s: string) => `<bdi dir="ltr">${esc(s)}</bdi>`;
@@ -420,7 +422,7 @@ const fill = (s: string, values: Record<string, string>) => esc(s).replace(/\{(\
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const iqd = (n: number) => `${n.toLocaleString('en-US')} IQD`;
 
-function head(lang: Lang, L: typeof TEXT.en, path: string): string {
+function head(lang: Lang, L: typeof TEXT.en, path: string, cssFile = 'site.css', css = CSS): string {
   const url = SITE + path;
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -446,7 +448,7 @@ function head(lang: Lang, L: typeof TEXT.en, path: string): string {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/${lang === 'en' ? 'manrope' : 'noto-kufi-arabic'}.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=${version(CSS)}">
+<link rel="stylesheet" href="/${cssFile}?v=${version(css)}">
 <script src="/count.js?v=${version(COUNT_JS)}" defer></script>
 <script src="/page.js?v=${version(PAGE_JS)}" defer></script>`;
 }
@@ -456,13 +458,13 @@ function rowPictures(L: typeof TEXT.en): string[] {
   const profit = `<figure class="vis figure-card" aria-hidden="true">
 <p class="label">${esc(L.oneTicket)}</p>
 <p class="big" dir="ltr">+$44<small>.00</small></p>
-<div class="figure-foot"><span class="route" dir="ltr">EBL → IST</span><span>${esc(L.price)} <b>${ltr(usd(412))}</b> · ${esc(L.cost)} <b>${ltr(usd(368))}</b></span></div>
+<dl class="sum"><div><dt class="route" dir="ltr"><abbr title="Erbil">EBL</abbr> → <abbr title="Istanbul">IST</abbr></dt></div><div><dt>${esc(L.price)}</dt><dd>${ltr(usd(412))}</dd></div><div><dt>${esc(L.cost)}</dt><dd>${ltr(usd(368))}</dd></div></dl>
 </figure>`;
 
   const dinars = `<figure class="vis paper" aria-hidden="true">
 <div class="paper-head"><div><strong>${esc(L.customerPaid)}</strong><span>${esc(L.customer)}</span></div><span class="chip paid">${esc(L.paid)}</span></div>
 <dl class="lines">
-<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(150))}</dd></div>
+<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr"><abbr title="Erbil">EBL</abbr> → <abbr title="Istanbul">IST</abbr></span></dt><dd>${ltr(usd(150))}</dd></div>
 <div><dt>${esc(L.paidInDinars)}</dt><dd>${ltr(iqd(219000))}</dd></div>
 <div><dt>${esc(L.dollarRate)}</dt><dd>${ltr('1,460')}</dd></div>
 <div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(0))}</dd></div>
@@ -485,7 +487,7 @@ function rowPictures(L: typeof TEXT.en): string[] {
 <div class="inv-top"><span class="agency">Demo Travel &amp; Tourism</span><span class="inv-no">${esc(L.invoice)} ${ltr('B-1042')}</span></div>
 <p class="bill">${esc(L.billTo)}</p>
 <dl class="lines">
-<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(412))}</dd></div>
+<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr"><abbr title="Erbil">EBL</abbr> → <abbr title="Istanbul">IST</abbr></span></dt><dd>${ltr(usd(412))}</dd></div>
 <div><dt>${esc(L.paidSoFar)}</dt><dd>${ltr(usd(262))}</dd></div>
 <div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(150))}</dd></div>
 </dl>
@@ -528,6 +530,252 @@ ${featured ? '<div class="fold small" aria-hidden="true"></div>\n' : ''}<h3>${es
 <html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
 <head>
 ${head(lang, L, home)}
+</head>
+<body>
+<header class="bar">
+<div class="top container">
+<a class="home" href="${home}" aria-label="${esc(L.homeLabel)}">${brand}</a>
+<nav class="main" aria-label="${esc(L.navLabel)}"><a href="#features">${esc(L.navFeatures)}</a><a href="#how">${esc(L.navHow)}</a><a href="#pricing">${esc(L.navPricing)}</a><a href="#faq">${esc(L.navFaq)}</a></nav>
+<div class="actions">
+<span class="langs">${langLinks}</span>
+<a class="signin" href="${signin}">${esc(L.signIn)}</a>
+<a class="btn solid" href="${signup}">${esc(L.startShort)}</a>
+</div>
+</div>
+</header>
+
+<main>
+<section class="hero">
+<div class="container hero-grid">
+<div class="pitch">
+<h1>${esc(L.h1)}</h1>
+<p class="lead">${esc(L.lead)}</p>
+<p class="lead-short">${esc(L.leadShort)}</p>
+<div class="ctas">
+<a class="btn big solid" href="${signup}">${esc(L.start)}</a>
+<a class="btn big outline" href="#demo">${esc(L.demo)}</a>
+</div>
+<ul class="trust">${L.trust.map((t) => `<li>${CHECK}<span>${esc(t)}</span></li>`).join('')}</ul>
+</div>
+<div class="stage">
+<div class="fold" aria-hidden="true"></div>
+<div class="phone"><img src="/img/phone-home-${lang}.webp" width="320" height="657" alt="${esc(L.phoneAlt)}" fetchpriority="high"></div>
+<figure class="float" aria-hidden="true">
+<figcaption>${esc(L.oneTicket)}</figcaption>
+<p class="big" dir="ltr">+$44.00</p>
+<dl class="sum"><div><dt class="route" dir="ltr"><abbr title="Erbil">EBL</abbr> → <abbr title="Istanbul">IST</abbr></dt></div><div><dt>${esc(L.price)}</dt><dd>${ltr(usd(412))}</dd></div><div><dt>${esc(L.cost)}</dt><dd>${ltr(usd(368))}</dd></div></dl>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="services" aria-labelledby="services-h">
+<div class="container strip">
+<div class="strip-head">
+<h2 id="services-h">${esc(L.servicesH)}</h2>
+<p>${esc(L.eyebrow)}</p>
+</div>
+<ul>${L.services.map((s, i) => `<li>${icon(SERVICE_ICONS[i])}<span>${esc(s)}</span></li>`).join('')}</ul>
+</div>
+</section>
+
+<section id="why" class="section">
+<div class="container">
+<div class="head split">
+<h2 class="quote">${esc(L.whyH)}</h2>
+<p class="sub">${esc(L.whyP)}</p>
+</div>
+<table class="versus">
+<thead><tr><th scope="col">${esc(L.beforeT)}</th><th scope="col">${esc(L.afterT)}</th></tr></thead>
+<tbody>
+${L.before.map((t, i) => `<tr><td>${DASH}<span>${esc(t)}</span></td><td>${CHECK}<span>${esc(L.after[i])}</span></td></tr>`).join('\n')}
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="features" class="section tint">
+<div class="container features">
+<div class="pin">
+<h2>${esc(L.featuresH)}</h2>
+<a class="btn solid" href="${signup}">${esc(L.start)}</a>
+</div>
+<div class="rows">
+${L.rows
+  .map(
+    ([kicker, h, p], i) => `<article class="row">
+<figure class="pic">${pictures[i]}<figcaption class="cap">${esc(kicker)}</figcaption></figure>
+<div class="row-copy"><h3>${esc(h)}</h3><p>${ranges(esc(p))}</p><a class="more" href="${signup}">${esc(L.start)}</a></div>
+</article>`,
+  )
+  .join('\n')}
+</div>
+</div>
+</section>
+
+<section id="trade" class="section">
+<div class="container">
+<div class="head split">
+<h2>${esc(L.tradeH)}</h2>
+<p class="sub">${esc(L.tradeP)}</p>
+</div>
+<div class="grid">
+${L.tiles.map(([h, p], i) => `<article class="tile">${icon(TILE_ICONS[i])}<h3>${esc(h)}</h3><p>${esc(p)}</p></article>`).join('\n')}
+</div>
+</div>
+</section>
+
+<section id="how" class="section ink">
+<div class="container">
+<h2>${esc(L.howH)}</h2>
+<ol class="steps">
+${L.steps.map(([h, p], i) => `<li><span class="num">${i + 1}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n')}
+</ol>
+</div>
+</section>
+
+<section id="pricing" class="section">
+<div class="container">
+<div class="head split">
+<h2>${esc(L.pricingH)}</h2>
+<p class="sub">${esc(L.pricingP)}</p>
+</div>
+<div class="plans">
+${plans}
+</div>
+<p class="fine">${esc(L.pricingNote)}</p>
+<aside class="pays">
+<p class="pays-figure" dir="ltr">+$44.00</p>
+<div><h3>${esc(L.paysH)}</h3><p>${fill(L.paysP, { plan: L.plan.basic, price: `$${PRICES.basic}`, profit: '+' + usd(44), route: 'EBL → IST' })}</p></div>
+</aside>
+</div>
+</section>
+
+<section id="faq" class="section tint">
+<div class="container faq-wrap">
+<h2>${esc(L.faqH)}</h2>
+<div class="faq">
+${L.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${ranges(esc(a))}</p></details>`).join('\n')}
+</div>
+</div>
+</section>
+
+<section id="demo" class="dark">
+<div class="container demo">
+<div>
+<p class="sign">${phrases(L.tagline)}</p>
+<h2>${esc(L.demoH)}</h2>
+<p>${esc(L.demoP)}</p>
+</div>
+<div class="ctas">
+<a class="btn big light" href="${esc(wa)}">${esc(L.whatsapp)}</a>
+<a class="btn big ghost" href="tel:+${WHATSAPP_DIGITS}">${ltr(WHATSAPP)}</a>
+<a class="btn big ghost" href="${signup}">${esc(L.start)}</a>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="foot">
+<div class="container">
+<div class="foot-brand">
+${logo('folio-horizontal-positive.svg', 'logo mast')}
+<div class="foot-lines">
+<span>${esc(L.footerLine)}</span>
+${others.map((o) => `<span class="foot-tag" lang="${o}" dir="${o === 'en' ? 'ltr' : 'rtl'}">${esc(TEXT[o].tagline)}</span>`).join('\n')}
+</div>
+</div>
+<div class="foot-end">
+<nav class="links" aria-label="Folio"><a href="${signin}">${esc(L.signIn)}</a><a href="${APP}/terms" hreflang="en">${esc(L.terms)}</a><a href="${APP}/privacy" hreflang="en">${esc(L.privacy)}</a><a href="mailto:${EMAIL}">${ltr(EMAIL)}</a></nav>
+<span class="copy">${ltr('© 2026')} ${{ en: 'Folio', ckb: 'فۆلیۆ', ar: 'فوليو' }[lang]}</span>
+</div>
+</div>
+</footer>
+
+<div class="stick" aria-hidden="true"><a class="btn solid" href="${signup}" tabindex="-1">${esc(L.startShort)}</a><a class="btn outline" href="${esc(wa)}" tabindex="-1">${esc(L.whatsappShort)}</a></div>
+</body>
+</html>
+`;
+}
+
+/** The classic page's pictures beside its four feature rows (Kurdish and Arabic). */
+function classicRowPictures(L: typeof TEXT.en): string[] {
+  const profit = `<figure class="vis figure-card" aria-hidden="true">
+<p class="label">${esc(L.oneTicket)}</p>
+<p class="big" dir="ltr">+$44<small>.00</small></p>
+<div class="figure-foot"><span class="route" dir="ltr">EBL → IST</span><span>${esc(L.price)} <b>${ltr(usd(412))}</b> · ${esc(L.cost)} <b>${ltr(usd(368))}</b></span></div>
+</figure>`;
+
+  const dinars = `<figure class="vis paper" aria-hidden="true">
+<div class="paper-head"><div><strong>${esc(L.customerPaid)}</strong><span>${esc(L.customer)}</span></div><span class="chip paid">${esc(L.paid)}</span></div>
+<dl class="lines">
+<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(150))}</dd></div>
+<div><dt>${esc(L.paidInDinars)}</dt><dd>${ltr(iqd(219000))}</dd></div>
+<div><dt>${esc(L.dollarRate)}</dt><dd>${ltr('1,460')}</dd></div>
+<div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(0))}</dd></div>
+</dl>
+</figure>`;
+
+  // What the demo agency's customers owe, by age; the four add up to the phone's $14,953.45.
+  const ages = [6120, 4380, 2700, 1753.45];
+  const most = Math.max(...ages);
+  const owes = `<div class="vis stack" aria-hidden="true">
+<figure class="paper">
+<div class="paper-head"><div><strong>${esc(L.owe)}</strong></div><strong class="owed">${ltr(usd(14953.45))}</strong></div>
+<ul class="ages">${ages.map((n, i) => `<li><span>${classicRanges(esc(L.ages[i]))}</span><span class="age-bar"><i class="a${i}" style="width:${Math.round((n / most) * 100)}%"></i></span><b>${ltr(usd(n))}</b></li>`).join('')}</ul>
+</figure>
+<figure class="bubble"><span class="bubble-label">${icon('reminder')}${esc(L.reminder)}</span><p>${fill(L.reminderText, { agency: 'Demo Travel', amount: usd(412), ref: 'B-1042' })}</p></figure>
+</div>`;
+
+  const invoice = `<figure class="vis paper invoice" aria-hidden="true">
+<div class="fold small"></div>
+<div class="inv-top"><span class="agency">Demo Travel &amp; Tourism</span><span class="inv-no">${esc(L.invoice)} ${ltr('B-1042')}</span></div>
+<p class="bill">${esc(L.billTo)}</p>
+<dl class="lines">
+<div><dt>${esc(L.bookingLine)} · <span class="route" dir="ltr">EBL → IST</span></dt><dd>${ltr(usd(412))}</dd></div>
+<div><dt>${esc(L.paidSoFar)}</dt><dd>${ltr(usd(262))}</dd></div>
+<div class="total"><dt>${esc(L.leftToPay)}</dt><dd>${ltr(usd(150))}</dd></div>
+</dl>
+<p class="credit">${esc(L.madeWith)}</p>
+</figure>`;
+
+  return [profit, dinars, owes, invoice];
+}
+
+/** The classic home page, kept for Kurdish and Arabic while English has the new design. */
+function classicHomePage(lang: Lang): string {
+  const L = TEXT[lang];
+  // The tagline in the other languages, in the footer (no Kurdish letters on the Arabic page).
+  const others = (['en', 'ckb', 'ar'] as Lang[]).filter((l) => l !== lang && !(lang === 'ar' && l === 'ckb'));
+  const home = HOME[lang];
+  const appQuery = lang === 'en' ? '' : `?lang=${lang}`;
+  const signup = `${APP}/signup${appQuery}`;
+  const signin = `${APP}/${appQuery}`;
+  const wa = `https://wa.me/${WHATSAPP_DIGITS}?text=${encodeURIComponent(L.whatsappText)}`;
+  const brand = { en: logo('folio-horizontal-positive.svg', 'logo'), ckb: logo('folio-sorani-first-positive.svg', 'logo sorani'), ar: logo('folio-arabic-first-positive.svg', 'logo sorani') }[lang];
+  const names: Record<Lang, string> = { ckb: 'کوردی', ar: 'عربي', en: 'English' };
+  const langLinks = (['ckb', 'ar', 'en'] as Lang[])
+    .map((l) => (l === lang ? `<span aria-current="page">${names[l]}</span>` : `<a href="${HOME[l]}" lang="${l}" hreflang="${l}">${names[l]}</a>`))
+    .join('');
+  const pictures = classicRowPictures(L);
+
+  const plans = PLANS.map((p) => {
+    const featured = p === 'basic';
+    return `<article class="plan${featured ? ' featured' : ''}">
+${featured ? '<div class="fold small" aria-hidden="true"></div>\n' : ''}<h3>${esc(L.plan[p])}</h3>
+<p class="price">${ltr(`$${PRICES[p]}`)} <span>${esc(L.perMonth)}</span></p>
+<p class="year">${esc(L.perYear[0])} ${ltr(`$${PRICES[p] * YEAR_MONTHS}`)} ${esc(L.perYear[1])}</p>
+<p class="for">${esc(L.planFor[p])}</p>
+<ul>${PLAN_FEATURES[p].map((f) => `<li>${CHECK}<span>${esc(L.feature(f))}</span></li>`).join('')}</ul>
+<a class="btn ${featured ? 'solid' : 'outline'}" href="${signup}">${esc(L.start)}</a>
+</article>`;
+  }).join('\n');
+
+  return `<!doctype html>
+<!-- Written by scripts/site.ts: edit that, then npm run site. -->
+<html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">
+<head>
+${head(lang, L, home, 'classic.css', CLASSIC_CSS)}
 </head>
 <body>
 <header class="bar">
@@ -588,7 +836,7 @@ ${head(lang, L, home)}
 ${L.rows
   .map(
     ([kicker, h, p], i) => `<article class="row">
-<div class="row-copy"><p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${ranges(esc(p))}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
+<div class="row-copy"><p class="kicker">${esc(kicker)}</p><h3>${esc(h)}</h3><p>${classicRanges(esc(p))}</p><a class="more" href="${signup}">${esc(L.start)} <span aria-hidden="true">${lang === 'en' ? '→' : '←'}</span></a></div>
 ${pictures[i]}
 </article>`,
   )
@@ -669,32 +917,7 @@ ${others.map((o) => `<span class="foot-tag" lang="${o}" dir="${o === 'en' ? 'ltr
 `;
 }
 
-function notFoundPage(): string {
-  const L = TEXT.en;
-  return `<!doctype html>
-<!-- Written by scripts/site.ts: edit that, then npm run site. -->
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Not found · Folio</title>
-<meta name="robots" content="noindex">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/site.css?v=${version(CSS)}">
-</head>
-<body>
-<main class="wrap missing">
-<a class="home" href="/" aria-label="${esc(L.homeLabel)}">${logo('folio-horizontal-positive.svg', 'logo')}</a>
-<h1>${esc(L.notFoundH)}</h1>
-<p>${esc(L.notFoundP)}</p>
-<p><a class="btn solid" href="/">${esc(L.backHome)}</a> <a class="btn outline" href="/ckb/" lang="ckb">کوردی</a> <a class="btn outline" href="/ar/" lang="ar">عربي</a></p>
-</main>
-</body>
-</html>
-`;
-}
-
-const CSS = `/* Written by scripts/site.ts: edit that, then npm run site. */
+const CLASSIC_CSS = `/* Written by scripts/site.ts: edit that, then npm run site. */
 @font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:'Noto Kufi Arabic';src:url(/fonts/noto-kufi-arabic.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--bg:#F5F7F6;--ink:#0B2A27;--muted:#4E6461;--teal:#0C5E57;--teal-dark:#0A4A45;--mint:#DCEFE9;--line:#D5DEDB;--hair:#E6ECEA;--apricot:#F0956A;--apricot-700:#A6532C;--apricot-100:#FDECE3;--deep:#0B2A27;--ease:cubic-bezier(.2,.8,.2,1)}
@@ -1067,6 +1290,395 @@ html{scroll-padding-top:72px}
 }
 `;
 
+function notFoundPage(): string {
+  const L = TEXT.en;
+  return `<!doctype html>
+<!-- Written by scripts/site.ts: edit that, then npm run site. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found · Folio</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css?v=${version(CSS)}">
+</head>
+<body>
+<main class="wrap missing">
+<a class="home" href="/" aria-label="${esc(L.homeLabel)}">${logo('folio-horizontal-positive.svg', 'logo')}</a>
+<h1>${esc(L.notFoundH)}</h1>
+<p>${esc(L.notFoundP)}</p>
+<p><a class="btn solid" href="/">${esc(L.backHome)}</a> <a class="btn outline" href="/ckb/" lang="ckb">کوردی</a> <a class="btn outline" href="/ar/" lang="ar">عربي</a></p>
+</main>
+</body>
+</html>
+`;
+}
+
+const CSS = `/* Hallmark · shape: Marquee Hero, swapped to a Stage hero (draw 45606c) · genre: modern-minimal · theme: brand · redesign: full
+ * paper: oklch(97.4% 0.002 165) · accent: oklch(43.5% 0.073 186) · display: Manrope · body: Manrope, Noto Kufi Arabic · hero: Stage · nav: edge-aligned · footer: mast · signature: the profit on one ticket, +$44.00, under the brand's double rule beside the real app
+ * axes: light/geometric-sans/cool · posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, the argument is the old one (profit before the customer leaves); kept it and made the daftar against Folio a line-by-line table so a reader can disagree with each row */
+/* Hallmark · waive 44c · the phone stands centred on its own teal page, and that page meets the text one gap away · the stage is the visual, the phone sits on it */
+/* Hallmark · waive 78 · the services strip heads a ruled band of eight names, set at the item size on purpose · the strip is a list, not a section */
+/* Hallmark · waive 77 · the services strip is one band of one line and its list, once a page · one book for everything you sell, set as one line under the hero */
+/* Hallmark · dismissed 59 · ten sections because the services strip is a thin ruled band under the hero, not a section of its own */
+/* Hallmark · dismissed 23 · the profit figure in Folio Teal over the double rule is the brand kit's own device, and the stage is the declared committed posture */
+/* Hallmark · dismissed F4 · .btn.light is the same primary turned for the deep band; each screen has one filled primary */
+/* Hallmark · dropped the h3 on "With a daftar or Excel" and "With Folio" · both now head the table's columns as th */
+/* Hallmark · dismissed 58 · the words are the owner's in three languages and a redesign keeps them; the hero lead is replaced on phones by its short version */
+/* Written by scripts/site.ts: edit that, then npm run site. */
+@font-face{font-family:Manrope;src:url(/fonts/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Noto Kufi Arabic';src:url(/fonts/noto-kufi-arabic.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{
+color-scheme:light;
+--space-3xs:2px;--space-2xs:4px;--space-xs:8px;--space-sm:12px;--space-md:16px;--space-lg:24px;--space-xl:40px;--space-2xl:64px;--space-3xl:96px;--space-4xl:144px;
+--text-xs:.8125rem;--text-sm:.875rem;--text-md:1rem;--text-lg:1.125rem;--text-xl:1.5625rem;
+--text-display-s:clamp(2.25rem,4vw + .5rem,3.75rem);--text-display:clamp(2.75rem,4.6vw + 1rem,5.5rem);
+--text-section:clamp(2rem,2.5vw + 1rem,3.5rem);--text-title:clamp(1.25rem,.75vw + .875rem,1.625rem);--text-lead:clamp(1.125rem,.35vw + 1rem,1.375rem);
+--ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.7,0,.84,0);--ease-in-out:cubic-bezier(.65,0,.35,1);
+--dur-micro:120ms;--dur-short:220ms;--dur-long:420ms;
+--container:1440px;--gutter:64px;--gap-columns:32px;--section-gap-s:120px;--section-gap:144px;--section-gap-l:176px;--bar-h:72px;
+--z-raised:10;--z-sticky:200;--z-sticky-nav:300;
+/* The brand kit: Cloud paper, Deep ink, Folio Teal, Mint, and Apricot for the one fold. */
+--color-paper:oklch(97.4% .002 165);--color-paper-2:oklch(93.8% .007 174);--color-paper-3:oklch(93.6% .022 175);--color-card:oklch(99.6% .002 175);
+--color-ink:oklch(26.1% .037 186);--color-ink-2:oklch(37% .061 187);--color-muted:oklch(48.4% .027 186);--color-rule:oklch(89.3% .011 174);
+--color-accent:oklch(43.5% .073 186);--color-accent-ink:oklch(99.6% .002 175);--color-focus:oklch(50% .09 186);
+--color-fold:oklch(75.5% .124 46);--color-fold-ink:oklch(53.7% .121 44);
+--color-on-dark:oklch(99.6% .002 175);--color-on-dark-2:oklch(93.6% .022 175);--color-dark-rule:oklch(40% .04 186);
+--color-age-0:oklch(86.7% .042 178);--color-age-1:oklch(66.3% .088 178);--color-age-2:var(--color-accent);--color-age-3:var(--color-ink);
+--shadow-card:0 1px 2px oklch(26% .037 186 / .06);--shadow-float:0 18px 40px oklch(26% .037 186 / .22);
+--font-display:Manrope,'Noto Kufi Arabic',ui-sans-serif,system-ui,sans-serif;--font-body:Manrope,'Noto Kufi Arabic',ui-sans-serif,system-ui,sans-serif;--font-kufi:'Noto Kufi Arabic',Manrope,ui-sans-serif,system-ui,sans-serif;
+--radius-card:16px;--radius-inner:8px;--radius-pill:999px;
+--tracking-display:-.035em}
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--bar-h) + var(--space-lg));-webkit-text-size-adjust:100%;scrollbar-color:var(--color-muted) var(--color-paper)}
+body{margin:0;background:var(--color-paper);color:var(--color-ink);font-family:var(--font-body);font-size:var(--text-md);line-height:1.55;font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;caret-color:var(--color-accent)}
+[lang=ckb],[lang=ar]{font-family:var(--font-kufi)}
+[lang=en]{font-family:var(--font-body)}
+[dir=rtl] body,body[dir=rtl]{line-height:1.8}
+::selection{background:var(--color-paper-3);color:var(--color-ink)}
+a{color:var(--color-accent);text-decoration-thickness:1px;text-underline-offset:.16em;transition:color var(--dur-micro) var(--ease-out)}
+a:hover{color:var(--color-ink-2)}
+:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px;border-radius:6px}
+.dark :focus-visible,.ink :focus-visible{outline-color:var(--color-fold)}
+bdi{unicode-bidi:isolate}
+[dir=ltr]{unicode-bidi:isolate}
+.nb{white-space:nowrap}
+h1,h2,h3{margin:0;font-family:inherit;font-weight:800;font-synthesis:none;letter-spacing:var(--tracking-display);line-height:1.05;overflow-wrap:break-word;min-width:0;text-wrap:balance}
+h2{font-size:var(--text-section);max-width:22ch}
+h3{font-size:var(--text-title);line-height:1.2;letter-spacing:-.015em;max-width:40ch}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{letter-spacing:0;font-weight:700}
+[dir=rtl] h2{line-height:1.45;font-size:clamp(1.75rem,2vw + 1rem,2.75rem)}
+[dir=rtl] h3{line-height:1.6}
+p{margin:0;text-wrap:pretty}
+img{max-width:100%;height:auto;display:block}
+svg{display:block}
+.container{width:100%;max-width:var(--container);margin-inline:auto;padding-inline:var(--gutter)}
+.route{font-weight:700;font-family:var(--font-body);white-space:nowrap}
+.ico{width:24px;height:24px;flex:none;color:var(--color-accent)}
+.tick{flex:none;width:20px;height:20px;margin-top:var(--space-2xs);color:var(--color-accent)}
+
+/* Buttons: one filled primary, outlined secondaries; every state. */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 var(--space-lg);border-radius:var(--radius-pill);border:1.5px solid transparent;text-decoration:none;font-size:15px;font-weight:700;text-align:center;white-space:nowrap;transition:background-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out),transform var(--dur-micro) var(--ease-out)}
+.btn:active{transform:translateY(1px)}
+.btn.solid{background:var(--color-accent);color:var(--color-accent-ink)}
+.btn.solid:hover{background:var(--color-ink-2);color:var(--color-accent-ink)}
+.btn.outline{border-color:var(--color-accent);color:var(--color-accent)}
+.btn.outline:hover{background:var(--color-paper-3);color:var(--color-ink-2)}
+.btn.big{min-height:52px;padding:0 28px;font-size:16px}
+.btn.light{background:var(--color-on-dark);color:var(--color-accent);font-weight:800}
+.btn.light:hover{background:var(--color-paper-3);color:var(--color-ink-2)}
+.btn.ghost{border-color:var(--color-dark-rule);color:var(--color-on-dark)}
+.btn.ghost:hover{border-color:var(--color-on-dark-2);color:var(--color-on-dark)}
+
+/* The bar: a wordmark at one edge, the actions at the other. */
+.bar{position:sticky;top:0;z-index:var(--z-sticky-nav);background:var(--color-paper);border-bottom:1px solid var(--color-rule)}
+.top{display:flex;gap:var(--space-sm) var(--space-xl);align-items:center;min-height:var(--bar-h)}
+.home{display:block;line-height:0;border-radius:6px}
+.logo{height:34px;width:auto;display:block}
+.logo.sorani{height:40px}
+nav.main{display:flex;gap:var(--space-2xs) var(--space-lg);font-size:15px;font-weight:700;white-space:nowrap}
+nav.main a{color:var(--color-ink);text-decoration:none}
+nav.main a:hover{color:var(--color-accent)}
+.actions{margin-inline-start:auto;display:flex;gap:var(--space-sm) var(--space-lg);align-items:center}
+.langs{display:flex;gap:var(--space-sm);font-size:14px;font-weight:700}
+.langs a{text-decoration:none}
+.langs [aria-current]{color:var(--color-muted)}
+.signin{font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap}
+abbr[title]{text-decoration:none;cursor:help}
+
+/* Hero: the headline set big on the paper; the real app on a teal page with the fold. */
+.hero{padding-block:var(--space-2xl) var(--space-3xl)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-2xl);align-items:center;min-height:min(calc(100svh - var(--bar-h) - var(--space-2xl) - var(--space-3xl)),760px)}
+.pitch{display:flex;flex-direction:column;gap:var(--space-lg)}
+.hero h1{font-size:var(--text-display);line-height:1;max-width:13ch}
+[dir=rtl] .hero h1{font-size:clamp(2.25rem,3vw + 1rem,4rem);line-height:1.4;max-width:16ch}
+.lead{font-size:var(--text-lead);line-height:1.5;max-width:46ch;color:var(--color-ink-2)}
+.lead-short{display:none;font-size:17px;line-height:1.55;color:var(--color-ink-2)}
+.ctas{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-xs)}
+.trust{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--space-xs) var(--space-md);font-size:14px;font-weight:700;color:var(--color-muted)}
+.trust li{display:flex;gap:var(--space-xs);align-items:center}
+.trust .tick{width:18px;height:18px;margin:0}
+.stage{--f:64px;position:relative;height:min(600px,70svh);min-height:520px;background:var(--color-accent);border-radius:var(--radius-card);border-start-end-radius:0;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);display:flex;justify-content:center;align-items:flex-end;overflow:hidden}
+[dir=rtl] .stage{clip-path:polygon(var(--f) 0,100% 0,100% 100%,0 100%,0 var(--f));border-start-end-radius:var(--radius-card);border-start-start-radius:0}
+.fold{position:absolute;top:0;inset-inline-end:0;width:var(--f);height:var(--f);background:var(--color-fold);clip-path:polygon(0 0,0 100%,100% 100%)}
+[dir=rtl] .stage>.fold{clip-path:polygon(100% 0,0 100%,100% 100%)}
+.phone{width:min(330px,78%);background:var(--color-ink);border-radius:46px 46px 0 0;padding:var(--space-sm) var(--space-sm) 0}
+.phone img{width:100%;border-radius:36px 36px 0 0;aspect-ratio:320/560;object-fit:cover;object-position:top}
+.float{position:absolute;inset-inline-start:var(--space-lg);bottom:var(--space-xl);margin:0;background:var(--color-card);color:var(--color-ink);border-radius:var(--radius-card);padding:var(--space-md) var(--space-lg);box-shadow:var(--shadow-float);min-width:240px}
+.float figcaption{font-size:13px;font-weight:700;color:var(--color-muted)}
+.float .big{margin-top:var(--space-3xs);font-size:44px;line-height:1.1;font-weight:800;color:var(--color-accent);letter-spacing:-.02em;padding-bottom:var(--space-xs);border-bottom:4px double var(--color-accent);text-align:left}
+.sum{margin:var(--space-xs) 0 0;display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);font-size:13px;color:var(--color-muted)}
+.sum div{display:flex;gap:var(--space-2xs)}
+.sum dt.route{color:var(--color-ink)}
+.sum dd{margin:0;font-weight:700;color:var(--color-ink)}
+
+/* What agencies sell: a ruled strip under the hero. */
+.services{border-block:2px solid var(--color-ink)}
+.strip{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:var(--space-lg) var(--gap-columns);align-items:center;padding-block:var(--space-xl)}
+.strip-head{display:flex;flex-direction:column;gap:var(--space-2xs)}
+.strip-head h2{font-size:var(--text-title);line-height:1.25;letter-spacing:-.015em}
+.strip-head p{font-size:15px;color:var(--color-muted)}
+.services ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-md) var(--space-lg)}
+.services li{display:flex;align-items:center;gap:var(--space-xs);font-size:16px;font-weight:700}
+
+/* Sections. */
+.section{padding-block:var(--section-gap)}
+.section.tint{background:var(--color-paper-2)}
+.head{display:flex;flex-direction:column;gap:var(--space-md);margin-bottom:var(--space-2xl)}
+.head.split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--space-lg) var(--gap-columns);align-items:end}
+.sub{font-size:var(--text-lg);line-height:1.6;color:var(--color-muted);max-width:52ch}
+.quote{font-size:var(--text-display-s);max-width:16ch}
+
+/* Daftar against Folio, line by line. */
+.versus{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--text-lg)}
+.versus th{text-align:start;font-size:15px;font-weight:700;color:var(--color-muted);padding:0 0 var(--space-md);border-bottom:2px solid var(--color-ink)}
+.versus th+th{color:var(--color-accent)}
+.versus td{vertical-align:top;padding:var(--space-lg) var(--space-xl) var(--space-lg) 0;border-bottom:1px solid var(--color-rule);line-height:1.5}
+[dir=rtl] .versus td{padding:var(--space-lg) 0 var(--space-lg) var(--space-xl)}
+.versus td{display:table-cell}
+.versus td>*{vertical-align:top}
+.versus td .tick{display:inline-block;margin-inline-end:var(--space-sm);vertical-align:-4px}
+.versus td:first-child{color:var(--color-muted)}
+.versus td:first-child .tick{color:var(--color-muted)}
+.versus td:last-child{font-weight:700}
+
+/* Feature rows: the head stays in view while the four pictures pass. */
+.features{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:var(--gap-columns)}
+.pin{position:sticky;top:calc(var(--bar-h) + var(--space-2xl));align-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-xl)}
+.pin h2{max-width:12ch}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--space-2xl);align-items:center;padding-block:var(--space-2xl);border-top:1px solid var(--color-rule)}
+.row:first-child{padding-top:0;border-top:0}
+.row:last-child{padding-bottom:0}
+.pic{margin:0;display:flex;flex-direction:column;gap:var(--space-sm);min-width:0}
+.pic>.vis{width:100%}
+.cap{font-size:14px;font-weight:700;color:var(--color-accent)}
+.row-copy{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-md)}
+.row-copy p{font-size:17px;line-height:1.65;color:var(--color-muted)}
+[dir=rtl] .row-copy p{font-size:16px;line-height:1.9}
+.more{font-weight:700;font-size:15px}
+.vis{margin:0}
+.paper{position:relative;background:var(--color-card);border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:var(--space-lg)}
+.paper-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-sm);margin-bottom:var(--space-sm)}
+.paper-head div{display:flex;flex-direction:column}
+.paper-head strong{font-size:18px;font-weight:800}
+.paper-head span{font-size:14px;color:var(--color-muted)}
+.chip{border-radius:var(--radius-pill);padding:var(--space-2xs) var(--space-sm);font-size:13px;font-weight:700;white-space:nowrap}
+.chip.paid{background:var(--color-paper-3);color:var(--color-accent)}
+.lines{margin:0;display:flex;flex-direction:column}
+.lines div{display:flex;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) 0;border-bottom:1px solid var(--color-rule);font-size:15px}
+.lines dt{color:var(--color-muted)}
+.lines dd{margin:0;font-weight:700;white-space:nowrap}
+.lines .total{border-bottom:4px double var(--color-accent);font-size:17px}
+.lines .total dt{color:var(--color-ink);font-weight:800}
+.lines .total dd{color:var(--color-accent);font-weight:800}
+.figure-card{background:var(--color-card);border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:var(--space-xl)}
+.figure-card .label{font-size:18px;font-weight:700;color:var(--color-muted)}
+.figure-card .big{font-size:clamp(4rem,7vw,7rem);line-height:1.05;font-weight:800;color:var(--color-accent);letter-spacing:-.04em;padding-bottom:var(--space-xs);border-bottom:5px double var(--color-accent);text-align:left}
+.figure-card .big small{font-size:.42em;letter-spacing:0}
+.figure-card .sum{margin-top:var(--space-md);font-size:15px;justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:var(--space-md)}
+.owed{color:var(--color-fold-ink);font-size:20px!important}
+.ages{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-sm)}
+.ages li{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr) auto;align-items:center;gap:var(--space-sm);font-size:14px}
+.ages li span:first-child{color:var(--color-muted);white-space:nowrap}
+.ages b{font-weight:700;min-width:84px;text-align:end}
+.age-bar{height:12px;background:var(--color-paper-2);border-radius:var(--radius-pill);overflow:hidden;display:flex}
+.age-bar i{display:block;height:100%;border-radius:var(--radius-pill)}
+.age-bar .a0{background:var(--color-age-0)}.age-bar .a1{background:var(--color-age-1)}.age-bar .a2{background:var(--color-age-2)}.age-bar .a3{background:var(--color-age-3)}
+.bubble{margin:0;align-self:flex-end;max-width:88%;background:var(--color-paper-3);border-radius:18px 18px 4px 18px;padding:var(--space-sm) var(--space-md)}
+[dir=rtl] .bubble{align-self:flex-start;border-radius:18px 18px 18px 4px}
+.bubble-label{display:flex;align-items:center;gap:var(--space-2xs);font-size:13px;font-weight:800;color:var(--color-accent);margin-bottom:var(--space-2xs)}
+.bubble-label .ico{width:18px;height:18px}
+.bubble p{font-size:15px;line-height:1.6}
+.invoice{box-shadow:var(--shadow-card);clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%);border-start-end-radius:0}
+[dir=rtl] .invoice{border-start-end-radius:var(--radius-card);border-top-right-radius:0}
+.fold.small{--f:24px;width:24px;height:24px}
+.inv-top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-sm);flex-wrap:wrap;padding-bottom:var(--space-sm);border-bottom:2px solid var(--color-ink)}
+.agency{font-family:var(--font-body);font-size:18px;font-weight:800}
+.inv-no{font-size:14px;font-weight:700;color:var(--color-muted)}
+.bill{margin:var(--space-md) 0 var(--space-2xs);font-size:15px;font-weight:700}
+.credit{margin-top:var(--space-md);font-size:12px;color:var(--color-muted);text-align:center}
+
+/* The travel trade: an index of eight jobs, two columns of hairline rows. */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-2xl);border-bottom:1px solid var(--color-rule)}
+.tile{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:var(--space-md);row-gap:var(--space-xs);padding-block:var(--space-lg);border-top:1px solid var(--color-rule)}
+.tile .ico{margin-top:var(--space-3xs)}
+.tile h3{font-size:19px;line-height:1.35;letter-spacing:-.01em}
+.tile p{grid-column:2;font-size:15px;line-height:1.6;color:var(--color-muted);max-width:52ch}
+
+/* Three steps, on the ink. */
+.ink{background:var(--color-ink);color:var(--color-on-dark)}
+.ink h2{margin-bottom:var(--space-2xl)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-columns)}
+.steps li{display:flex;flex-direction:column;gap:var(--space-sm);padding-top:var(--space-lg);border-top:1px solid var(--color-dark-rule)}
+.num{font-size:var(--text-display-s);line-height:1;font-weight:800;color:var(--color-fold);letter-spacing:-.03em}
+.steps h3{color:var(--color-on-dark)}
+.steps p{font-size:16px;line-height:1.6;color:var(--color-on-dark-2);max-width:48ch}
+
+/* Pricing. */
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap-columns);align-items:stretch}
+.plan{position:relative;background:var(--color-card);border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:var(--space-xl);display:flex;flex-direction:column;gap:var(--space-sm)}
+.plan.featured{border:2px solid var(--color-accent);border-start-end-radius:0;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
+[dir=rtl] .plan.featured{border-start-end-radius:var(--radius-card);border-top-right-radius:0}
+.plan h3{font-size:var(--text-title)}
+.plan.featured h3{color:var(--color-accent)}
+.price{font-size:var(--text-display-s);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.price span{font-size:16px;font-weight:400;color:var(--color-muted);letter-spacing:0}
+.year,.for{font-size:15px;color:var(--color-muted)}
+.plan ul{list-style:none;margin:var(--space-xs) 0 var(--space-lg);padding:var(--space-md) 0 0;border-top:1px solid var(--color-rule);display:flex;flex-direction:column;gap:var(--space-xs);flex:1}
+.plan li{display:flex;gap:var(--space-sm);align-items:flex-start;font-size:15px;line-height:1.5}
+.plan .btn{align-self:stretch}
+.fine{margin-top:var(--space-md);font-size:14px;color:var(--color-muted)}
+.pays{margin-top:var(--space-3xl);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--space-lg) var(--gap-columns);align-items:end}
+.pays .pays-figure{font-size:clamp(4.5rem,9vw,9rem);line-height:.95;font-weight:800;color:var(--color-accent);letter-spacing:-.045em;padding-bottom:var(--space-sm);border-bottom:6px double var(--color-accent);text-align:left}
+.pays div{display:flex;flex-direction:column;gap:var(--space-xs);padding-bottom:var(--space-sm)}
+.pays p{font-size:17px;line-height:1.6;color:var(--color-ink-2)}
+
+/* Questions. */
+.faq-wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:var(--space-lg) var(--gap-columns);align-items:start}
+.faq-wrap h2{max-width:10ch}
+[dir=rtl] .faq-wrap h2{max-width:none}
+.faq{display:flex;flex-direction:column;border-top:2px solid var(--color-ink)}
+.faq details{border-bottom:1px solid var(--color-rule)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:var(--space-md);padding:var(--space-lg) 0;font-size:19px;font-weight:700;border-radius:6px;transition:color var(--dur-micro) var(--ease-out)}
+.faq summary:hover{color:var(--color-accent)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';flex:none;width:32px;height:32px;border-radius:var(--radius-pill);border:1.5px solid var(--color-accent);color:var(--color-accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;line-height:1;transition:transform var(--dur-short) var(--ease-in-out)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 var(--space-lg);font-size:17px;line-height:1.7;color:var(--color-muted);max-width:62ch}
+
+/* The close: the demo, on the deep. */
+.dark{background:var(--color-ink);color:var(--color-on-dark)}
+.demo{padding-block:var(--section-gap-s);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--space-xl) var(--gap-columns);align-items:end}
+.demo>div:first-child{display:flex;flex-direction:column;gap:var(--space-md)}
+.sign{font-size:16px;font-weight:700;color:var(--color-fold)}
+.demo h2{font-size:var(--text-display-s);max-width:16ch}
+.demo p:not(.sign){font-size:var(--text-lg);line-height:1.6;color:var(--color-on-dark-2);max-width:46ch}
+.demo .ctas{flex-direction:column;margin:0}
+.demo .ctas .btn{width:100%}
+
+/* The footer: the wordmark large over the links. */
+.foot{padding-block:var(--space-3xl) var(--space-xl);font-size:14px;color:var(--color-muted)}
+.foot-brand{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--space-lg);padding-bottom:var(--space-xl);border-bottom:1px solid var(--color-rule)}
+.logo.mast{height:clamp(56px,7vw,96px)}
+.foot-lines{display:flex;flex-direction:column;gap:var(--space-2xs);align-items:flex-end;text-align:end}
+.foot-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm) var(--space-lg);padding-top:var(--space-lg)}
+.foot .links{display:flex;flex-wrap:wrap;gap:var(--space-xs) var(--space-lg)}
+.foot .links a{white-space:nowrap}
+.foot .links{font-size:14px}
+
+.stick{display:none}
+
+.missing{padding-block:var(--space-2xl);display:flex;flex-direction:column;gap:var(--space-md);align-items:flex-start}
+.missing h1{font-size:var(--text-section);margin-top:var(--space-lg)}
+.missing p{font-size:18px;color:var(--color-muted)}
+
+@media (max-width:75rem){
+.hero-grid{gap:var(--space-2xl)}
+.services ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:60rem){
+:root{--gutter:24px;--section-gap-s:80px;--section-gap:96px;--section-gap-l:120px}
+nav.main{display:none}
+.hero{padding-block:var(--space-xl) var(--space-2xl)}
+.hero-grid,.strip,.head.split,.features,.row,.faq-wrap,.demo,.pays{grid-template-columns:minmax(0,1fr)}
+.hero-grid{min-height:0;gap:var(--space-xl)}
+.stage{height:auto;min-height:0;padding-top:var(--space-2xl)}
+.pin{position:static}
+.pin h2{max-width:none}
+.grid{grid-template-columns:minmax(0,1fr)}
+.steps,.plans{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:40rem){
+:root{--gutter:16px;--section-gap-s:56px;--section-gap:72px;--gap-columns:16px;--bar-h:60px}
+.top{gap:var(--space-sm)}
+.logo,.logo.sorani{height:30px}
+.actions{gap:var(--space-sm)}
+.langs [aria-current]{display:none}
+.signin{white-space:nowrap}
+.actions .btn{display:none}
+.langs{gap:var(--space-sm)}
+/* First screen: the headline, one line of pitch, one button, and the product in view. */
+.hero{padding-block:var(--space-lg) var(--space-xl)}
+.pitch{gap:var(--space-md)}
+.lead,.float{display:none}
+.lead-short{display:block}
+.hero h1{font-size:2.5rem}
+[dir=rtl] .hero h1{font-size:1.9rem}
+.ctas .btn{flex:1 1 100%}
+.hero .btn.outline{min-height:0;padding:var(--space-2xs) 0;border:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.hero .btn.outline:hover{background:none}
+.trust{font-size:13px;gap:var(--space-2xs) var(--space-md)}
+[dir=rtl] .trust{font-size:12px;line-height:1.7}
+[dir=rtl] .lead-short{font-size:15px;line-height:1.75}
+.stage{--f:40px;padding-top:var(--space-xl)}
+.phone{width:min(250px,72%);padding:var(--space-xs) var(--space-xs) 0;border-radius:36px 36px 0 0}
+.phone img{border-radius:28px 28px 0 0;aspect-ratio:320/400}
+.services ul{gap:var(--space-sm) var(--space-md)}
+.services li{font-size:15px}
+.strip{padding-block:var(--space-lg)}
+.head{margin-bottom:var(--space-xl)}
+.quote{font-size:var(--text-section)}
+.sub{font-size:16px}
+.versus{font-size:15px;table-layout:auto}
+.versus thead{display:none}
+.versus tr{display:block;padding-block:var(--space-md);border-bottom:1px solid var(--color-rule)}
+.versus td,[dir=rtl] .versus td{display:flex;padding:var(--space-2xs) 0;border:0}
+.row{gap:var(--space-lg);padding-block:var(--space-xl)}
+.more{display:none}
+.row-copy p{font-size:16px}
+.figure-card{padding:var(--space-lg)}
+.figure-card .big{font-size:4rem}
+.paper,.plan{padding:20px}
+.ages li{grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2xs) var(--space-sm)}
+.ages .age-bar{grid-column:1/-1;grid-row:2}
+.tile{padding-block:var(--space-md)}
+.tile h3{font-size:17px}
+.tile p{font-size:14px;line-height:1.55}
+.num{font-size:2.5rem}
+.pays{margin-top:var(--space-2xl)}
+.pays .pays-figure{font-size:4rem}
+.faq summary{font-size:16px;padding:var(--space-md) 0}
+.demo h2{font-size:var(--text-section)}
+.demo .ctas .btn:nth-child(3){display:none}
+.foot{padding-bottom:var(--space-3xl)}
+.foot-lines{align-items:flex-start;text-align:start}
+.stick{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:var(--z-sticky);gap:var(--space-sm);padding:var(--space-sm) var(--space-sm) calc(var(--space-sm) + env(safe-area-inset-bottom));background:var(--color-card);border-top:1px solid var(--color-rule)}
+.stick .btn{flex:1;padding:0 var(--space-sm);font-size:14px}
+.stick .btn.solid{flex:1.6}
+.js-stick .stick{transform:translateY(110%);transition:transform var(--dur-short) var(--ease-out)}
+.js-stick .stick.show{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+html{scroll-behavior:auto}
+}
+`;
+
 /**
  * The visit counter. Only on folioiraq.com itself (not previews or copies).
  * A link shared as folioiraq.com/?ref=whatsapp counts as coming from WhatsApp.
@@ -1113,10 +1725,11 @@ ${['/', '/ckb/', '/ar/']
 export function siteFiles(): Record<string, string> {
   return {
     'index.html': homePage('en'),
-    'ckb/index.html': homePage('ckb'),
-    'ar/index.html': homePage('ar'),
+    'ckb/index.html': classicHomePage('ckb'),
+    'ar/index.html': classicHomePage('ar'),
     '404.html': notFoundPage(),
     'site.css': CSS,
+    'classic.css': CLASSIC_CSS,
     'count.js': COUNT_JS,
     'page.js': PAGE_JS,
     'robots.txt': ROBOTS,
