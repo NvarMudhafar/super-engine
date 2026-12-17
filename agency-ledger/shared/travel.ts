@@ -1,9 +1,76 @@
 /**
- * What a booking knows about the trip beyond the sale: flights and tickets
- * (from a pasted PNR or typed), passports, and where a visa application is.
- * Shared by the server, the website and the iPhone app's API.
+ * What a booking knows about the trip beyond the sale: flights and tickets,
+ * passports, and where a visa application is. Shared by the server, the
+ * website and the iPhone app's API.
  */
-export type { PnrSegment as Segment, PnrTicket as Ticket, PnrPassport as Passport } from './pnr.ts';
+
+/** A flight on a ticket. */
+export interface Segment {
+  airline: string;
+  flight: string;
+  /** Booking class letter, when shown. */
+  cls: string | null;
+  /** YYYY-MM-DD. */
+  date: string;
+  from: string;
+  to: string;
+  /** HH:MM, local time. */
+  depart: string | null;
+  arrive: string | null;
+  /** Arrives the day after (or later): shown as +1. */
+  nextDay: boolean;
+}
+
+export interface Ticket {
+  number: string;
+  passenger: string | null;
+}
+
+export interface Passport {
+  name: string;
+  number: string;
+  nationality: string | null;
+  /** YYYY-MM-DD. */
+  expiry: string | null;
+}
+
+/** The airlines Iraqi and Kurdish agencies sell most, for the route line. */
+export const AIRLINES: Record<string, string> = {
+  IA: 'Iraqi Airways',
+  IF: 'Fly Baghdad',
+  TK: 'Turkish Airlines',
+  VF: 'AJet',
+  PC: 'Pegasus',
+  XQ: 'SunExpress',
+  QR: 'Qatar Airways',
+  EK: 'Emirates',
+  FZ: 'flydubai',
+  EY: 'Etihad',
+  G9: 'Air Arabia',
+  '3L': 'Air Arabia Abu Dhabi',
+  RJ: 'Royal Jordanian',
+  ME: 'Middle East Airlines',
+  GF: 'Gulf Air',
+  KU: 'Kuwait Airways',
+  WY: 'Oman Air',
+  SV: 'Saudia',
+  XY: 'flynas',
+  F3: 'flyadeal',
+  MS: 'EgyptAir',
+  J2: 'Azerbaijan Airlines',
+  A3: 'Aegean',
+  OS: 'Austrian',
+  LH: 'Lufthansa',
+  AF: 'Air France',
+  KL: 'KLM',
+  BA: 'British Airways',
+  W5: 'Mahan Air',
+  IR: 'Iran Air',
+  UX: 'Air Europa',
+  PS: 'Ukraine International',
+  SU: 'Aeroflot',
+  QS: 'Smartwings',
+};
 
 /** A visa application, from the day the agency takes it to the day it's handed over. */
 export const VISA_STAGES = ['received', 'submitted', 'approved', 'rejected', 'delivered'] as const;

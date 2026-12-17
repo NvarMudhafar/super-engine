@@ -84,19 +84,6 @@ public struct ItemDraft: Equatable, Sendable, Identifiable {
     public var hints: ServiceHints { .of(service) }
     public func price(_ currency: Currency) -> Int? { typedAmount(priceText, currency) }
     public func cost(_ currency: Currency) -> Int { typedAmount(costText, currency) ?? 0 }
-
-    /// Fill this ticket in from a pasted PNR, as the booking's first item does.
-    public mutating func apply(_ p: PnrResult) {
-        if !p.passengers.isEmpty { passengers = p.passengers.joined(separator: "\n") }
-        if let locator = p.locator { reference = locator }
-        if !p.segments.isEmpty {
-            description = p.description
-            segments = p.segments
-        }
-        if let d = p.travelDate { travelDate = d }
-        if let d = p.returnDate { returnDate = d }
-        if !p.tickets.isEmpty { tickets = p.tickets }
-    }
 }
 
 public struct BookingDraft: Equatable, Sendable {

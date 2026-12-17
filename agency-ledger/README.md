@@ -68,15 +68,10 @@ formal written Arabic of Iraqi offices, with their words: قاصة, زبون, م
   the booking page offers an itinerary and a voucher per stay, and a refund
   is for one item. All items of a booking are sold in one currency and bought
   in one currency.
-- **Paste a PNR**: on a flight, copy the reservation from Amadeus, Galileo or
-  Sabre and paste it. The booking fills itself in: passengers, route and
-  airline, dates, the PNR, ticket numbers (with their passenger) and passports
-  from SSR DOCS. The flights are kept with the booking. No airline contract or
-  API: it reads the text (`shared/pnr.ts`; `POST /api/pnr` for the app).
-- **Passports**: number and expiry for each passenger (typed, or from the
-  PNR). A booking warns when one ends before the trip or less than six months
-  after it starts, in the list and on the booking, and the first screen lists
-  the trips in the next four months that need a look.
+- **Passports**: number and expiry for each passenger. A booking warns when
+  one ends before the trip or less than six months after it starts, in the
+  list and on the booking, and the first screen lists the trips in the next
+  four months that need a look.
 - **Visa stages**: a visa booking moves from received to submitted, approved
   or rejected, and delivered, with one tap on the booking (anyone who sells).
   The list filters by stage; the first screen counts those still in hand.
@@ -447,8 +442,6 @@ Likely next steps, roughly in order of what agencies ask for first:
   translations were written for this release and have not yet been reviewed
   by Kurdish or Arabic-speaking agents.
 - **Sign in with a phone number** instead of an email address.
-- **Ticket import** from the GDS / airline portals (Amadeus, Sabre, Iraqi
-  Airways…) instead of typing each ticket in.
 - **Online subscription payment** through FIB or FastPay merchant APIs, so
   renewals don't need you to record them.
 - **Email**: password reset by email (today the owner, or you as platform

@@ -1952,7 +1952,7 @@ label.btn.disabled {
   color: var(--accent-text);
 }
 
-/* Booking form: flights from a PNR, passports, the paste box. */
+/* Booking form: a ticket's flights, passports. */
 .trip-summary {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1984,13 +1984,6 @@ label.btn.disabled {
   .passport-name {
     grid-column: 1 / -1;
   }
-}
-.pnr-input {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.45;
-  white-space: pre;
-  overflow-x: auto;
 }
 .good {
   color: var(--good);

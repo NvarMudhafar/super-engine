@@ -6,10 +6,9 @@ import { Link, navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, BookingList, UserRow } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
-import { Badge, Card, Empty, ErrorNote, Field, FormModal, Loading, MoneyField, Page } from '../components/ui.tsx';
-import { parsePnr, pnrDates, pnrDescription, type Pnr } from '../../shared/pnr.ts';
+import { Badge, Card, Empty, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
 import { VISA_STAGE_LABELS, VISA_STAGES, passportIssue, type Passport, type Segment, type Ticket, type VisaStage } from '../../shared/travel.ts';
-import { t, tp } from '../lib/i18n.tsx';
+import { t } from '../lib/i18n.tsx';
 
 interface FormState {
   date: string;
@@ -205,8 +204,6 @@ function SaleForm({ id }: { id?: number }) {
           ],
         },
   );
-  /** The item a PNR is being pasted for. */
-  const [pasting, setPasting] = useState<string | null>(null);
   /** Items whose passport fields are open (they open by themselves once one is filled). */
   const [passportsOpen, setPassportsOpen] = useState<string[]>([]);
   const [error, setError] = useState<string>();
@@ -271,7 +268,6 @@ function SaleForm({ id }: { id?: number }) {
   const price = form.items.reduce((a, i) => a + (i.price ?? 0), 0);
   const cost = form.items.reduce((a, i) => a + (i.cost ?? 0), 0);
   const hasVisa = form.items.some((i) => i.service === 'visa');
-  const flightItem = form.items.find((i) => i.service === 'flight' || i.service === 'change');
   const base = me.company.baseCurrency;
   // The rate line covers the currencies this sale touches, plus dinars, since
   // a dollar sale is so often paid in dinars later.
@@ -370,13 +366,6 @@ function SaleForm({ id }: { id?: number }) {
       <form onSubmit={submit} className="stack" style={{ maxWidth: 880 }}>
         <Card
           title={t("Customer")}
-          actions={
-            flightItem && !several && (
-              <button type="button" className="btn sm" onClick={() => setPasting(flightItem.key)}>
-                {t("Paste a PNR")}
-              </button>
-            )
-          }
         >
           <div className="form-grid">
             <Field label={t("Customer")} htmlFor="bf-customer" className="full" hint={t("Type a name. New customers can be added right here.")}>
@@ -394,11 +383,6 @@ function SaleForm({ id }: { id?: number }) {
               actions={
                 several && (
                   <span className="row" style={{ gap: 6 }}>
-                    {(item.service === 'flight' || item.service === 'change') && (
-                      <button type="button" className="btn sm" onClick={() => setPasting(item.key)}>
-                        {t("Paste a PNR")}
-                      </button>
-                    )}
                     <button
                       type="button"
                       className="btn ghost sm"
@@ -446,7 +430,7 @@ function SaleForm({ id }: { id?: number }) {
                 {item.segments.length > 0 && (
                   <div className="full trip-summary">
                     <div className="row" style={{ justifyContent: 'space-between' }}>
-                      <strong>{t("Flights from the PNR")}</strong>
+                      <strong>{t("Flights")}</strong>
                       <button type="button" className="btn ghost sm" onClick={() => setItem(item.key, { segments: [], tickets: [] })}>
                         {t("Remove")}
                       </button>
@@ -622,44 +606,6 @@ function SaleForm({ id }: { id?: number }) {
           )}
         </div>
 
-        {pasting && (
-          <PnrPaste
-            today={form.date || me.today}
-            onClose={() => setPasting(null)}
-            onFill={(p) => {
-              const dates = pnrDates(p.segments);
-              setForm((f) => {
-                if (!f) return f;
-                // Passports from the PNR replace any typed for the same passenger.
-                const kept = f.passports.filter((x) => !p.passports.some((y) => y.name === x.name));
-                // The flights go on the first ticket item.
-                const target = f.items.find((i) => i.key === pasting) ?? f.items.find((i) => i.service === 'flight' || i.service === 'change') ?? f.items[0];
-                return {
-                  ...f,
-                  passports: [...kept, ...p.passports],
-                  items: f.items.map((i) =>
-                    i.key !== target.key
-                      ? i
-                      : {
-                          ...i,
-                          passengers: p.passengers.length ? p.passengers.join('\n') : i.passengers,
-                          segments: p.segments.length ? p.segments : i.segments,
-                          tickets: p.tickets.length ? p.tickets : i.tickets,
-                          reference: p.locator ?? i.reference,
-                          description: p.segments.length ? pnrDescription(p.segments) : i.description,
-                          travelDate: dates.travelDate ?? i.travelDate,
-                          returnDate: dates.returnDate ?? i.returnDate,
-                        },
-                  ),
-                };
-              });
-              if (p.passports.length && pasting) setPassportsOpen((o) => [...o, pasting]);
-              setPasting(null);
-              toast(t("Filled in from the PNR. Check it, then save."));
-            }}
-          />
-        )}
-
         <ErrorNote error={error} />
         <div className="row">
           <button type="submit" className="btn primary" disabled={saving} style={{ height: 44, padding: '0 28px', fontSize: 15 }}>
@@ -770,54 +716,5 @@ function PassportFields({
         );
       })}
     </div>
-  );
-}
-
-/** Paste the reservation display; see what was found; fill the booking in. */
-function PnrPaste({ today, onClose, onFill }: { today: string; onClose: () => void; onFill: (p: Pnr) => void }) {
-  const [text, setText] = useState('');
-  const p = text.trim() ? parsePnr(text, today) : null;
-  const found = p
-    ? [
-        p.locator && t('PNR {ref}', { ref: p.locator }),
-        p.passengers.length && tp('{n} passenger', '{n} passengers', p.passengers.length),
-        p.segments.length && tp('{n} flight', '{n} flights', p.segments.length),
-        p.tickets.length && tp('{n} ticket', '{n} tickets', p.tickets.length),
-        p.passports.length && tp('{n} passport', '{n} passports', p.passports.length),
-      ].filter(Boolean)
-    : [];
-  return (
-    <FormModal
-      title={t("Paste a PNR")}
-      submitLabel={t("Fill in the booking")}
-      wide
-      onClose={onClose}
-      onSubmit={async () => {
-        if (!p || !found.length) throw new Error(t("Nothing to fill in yet. Paste the whole reservation, as the system shows it."));
-        onFill(p);
-      }}
-    >
-      <p className="muted" style={{ marginTop: 0 }}>
-        {t("Copy the reservation from Amadeus, Galileo or Sabre and paste it here. Folio fills in the passengers, flights, dates, PNR, tickets and passports it finds.")}
-      </p>
-      <textarea
-        className="textarea pnr-input"
-        rows={10}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        aria-label={t("Reservation")}
-        spellCheck={false}
-        autoFocus
-        dir="ltr"
-      />
-      <div className="small" style={{ marginTop: 8 }}>
-        {found.length ? (
-          <span className="good">{t('Found: {what}', { what: found.join(' · ') })}</span>
-        ) : text.trim() ? (
-          <span className="muted">{t("Nothing found yet. Paste the whole reservation, as the system shows it.")}</span>
-        ) : null}
-      </div>
-      {p && p.segments.length > 0 && <FlightList segments={p.segments} />}
-    </FormModal>
   );
 }

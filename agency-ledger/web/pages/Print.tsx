@@ -12,7 +12,7 @@ import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
 import { APRICOT, Fold } from '../components/brand.tsx';
 import { useAgencyLogo } from '../lib/logo.ts';
-import { AIRLINES } from '../../shared/pnr.ts';
+import { AIRLINES } from '../../shared/travel.ts';
 import { nights } from '../../shared/travel.ts';
 
 function PrintFrame({

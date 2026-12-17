@@ -15,12 +15,16 @@ func tripBookingJSON(service: String = "flight") -> String {
         """#)
 }
 
-let pnrJSON = """
-{"locator":"7XQK2L","passengers":["MOHAMMAD ALI","FATIMA ALI"],
- "segments":[{"airline":"TK","flight":"789","cls":"Y","date":"2027-01-15","from":"EBL","to":"IST","depart":"03:10","arrive":"05:30","nextDay":false}],
+/// Flights, a ticket and a passport, as a booking from before has them.
+struct TripFields: Decodable {
+    let segments: [Segment]
+    let tickets: [Ticket]
+    let passports: [Passport]
+}
+let tripJSON = """
+{"segments":[{"airline":"TK","flight":"789","cls":"Y","date":"2027-01-15","from":"EBL","to":"IST","depart":"03:10","arrive":"05:30","nextDay":false}],
  "tickets":[{"number":"235-2401234567","passenger":"MOHAMMAD ALI"}],
- "passports":[{"name":"MOHAMMAD ALI","number":"A12345678","nationality":"IRQ","expiry":"2027-03-15"}],
- "description":"EBL → IST, Turkish Airlines","travelDate":"2027-01-15","returnDate":null}
+ "passports":[{"name":"MOHAMMAD ALI","number":"A12345678","nationality":"IRQ","expiry":"2027-03-15"}]}
 """
 
 @Suite struct TripsTests {
@@ -41,26 +45,8 @@ let pnrJSON = """
         #expect(old.booking.segments == nil && old.booking.visaStatus == nil)
     }
 
-    @Test func aPastedPnrFillsTheDraftAndRidesWithTheBooking() throws {
-        let p = try decode(pnrJSON, as: PnrResult.self)
-        #expect(!p.isEmpty)
-        var draft = BookingDraft.new(today: "2026-12-12", company: company, userId: 1)
-        draft.description = "typed before"
-        draft.apply(p)
-        #expect(draft.passengers == "MOHAMMAD ALI\nFATIMA ALI")
-        #expect(draft.reference == "7XQK2L")
-        #expect(draft.description == "EBL → IST, Turkish Airlines")
-        #expect(draft.travelDate == "2027-01-15")
-        #expect(draft.returnDate == nil)
-        #expect(draft.segments?.count == 1)
-        #expect(draft.passports?.first?.expiry == "2027-03-15")
-        // Nothing found leaves the draft as it was.
-        let empty = try decode(#"{"locator":null,"passengers":[],"segments":[],"tickets":[],"passports":[],"description":"","travelDate":null,"returnDate":null}"#, as: PnrResult.self)
-        #expect(empty.isEmpty)
-    }
-
     @Test func tripFieldsAreSentOnlyWhenThereAreSome() throws {
-        let p = try decode(pnrJSON, as: PnrResult.self)
+        let p = try decode(tripJSON, as: TripFields.self)
         var input = BookingInput(date: "2026-12-12", service: "flight", customerId: 3, supplierId: nil, description: "", passengers: "",
                                  reference: "", travelDate: nil, returnDate: nil, price: 50000, priceCurrency: .USD, cost: 0,
                                  costCurrency: .USD, agentId: nil, notes: "", rates: [:])

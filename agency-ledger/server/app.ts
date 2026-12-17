@@ -42,7 +42,6 @@ import {
 import { ApiError, addDays, addMonths, badRequest, forbidden, isIsoDate, monthStart, notFound, nowIso, today } from './util.ts';
 import * as S from './schemas.ts';
 import { bookingDetail, createBooking, getBooking, listBookings, refundBooking, setVisaStage, updateBooking, voidBooking } from './bookings.ts';
-import { parsePnr, pnrDates, pnrDescription } from '../shared/pnr.ts';
 import { VISA_STAGES, type VisaStage } from '../shared/travel.ts';
 import { createVoucher, listVouchers, voidVoucher, voucherDetail } from './vouchers.ts';
 import {
@@ -1123,15 +1122,6 @@ export function createApp(sql: Sql, config: Config) {
     const b = setVisaStage(sql, ctxOf(c), id, status);
     audit(sql, c.get('user').company_id, c.get('user').id, 'booking.visa_stage', `B-${b.number}: ${status}`);
     return c.json({ visaStatus: status });
-  });
-
-  // A reservation pasted from Amadeus, Galileo or Sabre, read into what a
-  // booking needs (the website reads it in the browser; the app asks here).
-  app.post('/api/pnr', async (c) => {
-    need(c, 'bookings.write');
-    const { text, date } = S.parse(S.pnrInput, await body(c));
-    const pnr = parsePnr(text, date ?? today());
-    return c.json({ ...pnr, description: pnrDescription(pnr.segments), ...pnrDates(pnr.segments) });
   });
 
   app.post('/api/bookings/:id/void', async (c) => {

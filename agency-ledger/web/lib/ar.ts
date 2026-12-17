@@ -1109,25 +1109,9 @@ export const AR: Record<string, string> = {
   "Give both prices and the date they are kept until.": "اكتب السعرين وتاريخ انتهاء تثبيتهما.",
   "The date the price is kept until must be today or later.": "يجب أن يكون تاريخ انتهاء تثبيت السعر اليوم أو بعده.",
 
-  // Trips: PNR, travel documents, passports, visas, debt age
-  "Paste a PNR": "الصق الـPNR",
-  "Copy the reservation from Amadeus, Galileo or Sabre and paste it here. Folio fills in the passengers, flights, dates, PNR, tickets and passports it finds.": "انسخ الحجز من Amadeus أو Galileo أو Sabre والصقه هنا. يملأ فوليو ما يجده من مسافرين ورحلات وتواريخ ورقم الحجز (PNR) والتذاكر والجوازات.",
-  "Reservation": "الحجز",
-  "Fill in the booking": "املأ الحجز",
-  "Filled in from the PNR. Check it, then save.": "تم الملء من الـPNR. راجعه ثم احفظه.",
-  "Found: {what}": "تم العثور على: {what}",
-  "Nothing found yet. Paste the whole reservation, as the system shows it.": "لم يُعثر على شيء بعد. الصق الحجز كاملاً كما يظهر في النظام.",
-  "Nothing to fill in yet. Paste the whole reservation, as the system shows it.": "لا يوجد ما يُملأ بعد. الصق الحجز كاملاً كما يظهر في النظام.",
+  // Trips: travel documents, passports, visas, debt age
   "PNR {ref}": "رقم الحجز {ref}",
-  "{n} passenger": "المسافرون: {n}",
-  "{n} passengers": "المسافرون: {n}",
-  "{n} flight": "الرحلات: {n}",
-  "{n} flights": "الرحلات: {n}",
-  "{n} ticket": "التذاكر: {n}",
-  "{n} tickets": "التذاكر: {n}",
-  "{n} passport": "الجوازات: {n}",
-  "{n} passports": "الجوازات: {n}",
-  "Flights from the PNR": "الرحلات من الـPNR",
+  "Flights": "الرحلات",
   "Tickets: {numbers}": "التذاكر: {numbers}",
   "Passport numbers and expiry dates (optional)": "أرقام الجوازات وتواريخ انتهائها (اختياري)",
   "Passports: Folio warns when one ends before the trip or less than 6 months after it.": "الجوازات: ينبّهك فوليو إذا انتهى جواز قبل السفر أو بعده بأقل من 6 أشهر.",
@@ -1189,7 +1173,6 @@ export const AR: Record<string, string> = {
   "61–90 days": "61–90 يوماً",
   "Over 90 days": "أكثر من 90 يوماً",
   "Oldest unpaid: {date} ({n} days)": "أقدم مبلغ غير مدفوع: {date} (منذ {n} يوماً)",
-  "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "انسخ الحجز من Amadeus أو Galileo أو Sabre، ثم اضغط «لصق» (Paste).",
 
   // Platform admin: website visitors
   "Website visitors · last 30 days": "زوّار الموقع · آخر 30 يوماً",

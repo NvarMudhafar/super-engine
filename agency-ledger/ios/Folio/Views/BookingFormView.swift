@@ -19,11 +19,6 @@ struct BookingFormView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var key = APIClient.newIdempotencyKey()
-    /// What reading a pasted PNR found, or why it found nothing.
-    @State private var pnrNote: String?
-    @State private var pnrBusy = false
-    /// The same, for each extra ticket in the booking.
-    @State private var itemPnrNotes: [UUID: String] = [:]
 
     var body: some View {
         NavigationStack {
@@ -105,22 +100,8 @@ struct BookingFormView: View {
             if let ret = hints.ret {
                 OptionalDateRow(label: model.t(ret), iso: item(x.id, \.returnDate, default: nil), from: x.travelDate)
             }
-            if x.service == "flight" || x.service == "change" {
-                HStack {
-                    Text(model.t("Paste a PNR")).font(.folio(14, .semibold, model.language))
-                    Spacer()
-                    PasteButton(payloadType: String.self) { strings in
-                        guard let text = strings.first else { return }
-                        Task { @MainActor in await readPnr(text, into: x.id) }
-                    }
-                    .buttonBorderShape(.capsule)
-                    .tint(Folio.action)
-                }
-                if let note = itemPnrNotes[x.id] {
-                    Text(note).font(.folio(13, .medium, model.language)).foregroundStyle(x.segments == nil ? Folio.muted : Folio.profit)
-                }
-                ForEach(x.segments ?? [], id: \.self) { s in FlightRow(segment: s) }
-            }
+            // Flights a ticket already has (bookings from before keep them).
+            ForEach(x.segments ?? [], id: \.self) { s in FlightRow(segment: s) }
             // In the booking's currencies, chosen on the first item.
             MoneyField(label: model.t("Customer pays you"), text: item(x.id, \.priceText, default: ""), currency: d.priceCurrency,
                        currencies: [d.priceCurrency], onCurrency: { _ in }, hint: hints.price.map { model.t($0) })
@@ -168,38 +149,11 @@ struct BookingFormView: View {
                 }
             }
 
-            // Flights: paste the reservation and the booking fills itself in.
-            if d.service == "flight" || d.service == "change" {
+            // Flights a booking already has (bookings from before keep them).
+            if let segments = d.segments, !segments.isEmpty {
                 Section {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(model.t("Paste a PNR")).font(.folio(15, .semibold, model.language))
-                            Text(model.t("Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste."))
-                                .font(.folio(12, .regular, model.language))
-                                .foregroundStyle(Folio.muted)
-                        }
-                        Spacer()
-                        if pnrBusy {
-                            ProgressView()
-                        } else {
-                            // The system's own Paste button: no "Allow Paste" question.
-                            PasteButton(payloadType: String.self) { strings in
-                                guard let text = strings.first else { return }
-                                Task { @MainActor in await readPnr(text) }
-                            }
-                            .buttonBorderShape(.capsule)
-                            .tint(Folio.action)
-                        }
-                    }
-                    if let pnrNote {
-                        Text(pnrNote)
-                            .font(.folio(13, .medium, model.language))
-                            .foregroundStyle(d.segments == nil ? Folio.muted : Folio.profit)
-                    }
-                    if let segments = d.segments, !segments.isEmpty {
-                        ForEach(segments, id: \.self) { s in
-                            FlightRow(segment: s)
-                        }
+                    ForEach(segments, id: \.self) { s in
+                        FlightRow(segment: s)
                     }
                 }
             }
@@ -354,41 +308,6 @@ struct BookingFormView: View {
         d.priceText = "900"
         d.costText = "790"
         draft = d
-    }
-
-    /// The server reads the paste (the same reader as the website's) and the draft takes what it found.
-    private func readPnr(_ text: String, into itemId: UUID? = nil) async {
-        pnrBusy = true
-        defer { pnrBusy = false }
-        do {
-            let p = try await model.client.readPnr(text, date: draft?.date)
-            guard !p.isEmpty else {
-                let nothing = model.t("Nothing found yet. Paste the whole reservation, as the system shows it.")
-                if let itemId { itemPnrNotes[itemId] = nothing } else { pnrNote = nothing }
-                return
-            }
-            if let itemId, let i = draft?.extraItems.firstIndex(where: { $0.id == itemId }) {
-                // That ticket's flights; passports join the booking's, one per traveller.
-                draft?.extraItems[i].apply(p)
-                if !p.passports.isEmpty {
-                    let kept = (draft?.passports ?? []).filter { x in !p.passports.contains { $0.name == x.name } }
-                    draft?.passports = kept + p.passports
-                }
-            } else {
-                draft?.apply(p)
-            }
-            let found = [
-                p.locator.map { model.t("PNR {ref}", ["ref": $0]) },
-                p.passengers.isEmpty ? nil : model.tp("{n} passenger", "{n} passengers", p.passengers.count),
-                p.segments.isEmpty ? nil : model.tp("{n} flight", "{n} flights", p.segments.count),
-                p.tickets.isEmpty ? nil : model.tp("{n} ticket", "{n} tickets", p.tickets.count),
-                p.passports.isEmpty ? nil : model.tp("{n} passport", "{n} passports", p.passports.count),
-            ].compactMap { $0 }
-            let note = model.t("Found: {what}", ["what": found.joined(separator: " · ")])
-            if let itemId { itemPnrNotes[itemId] = note } else { pnrNote = note }
-        } catch {
-            self.error = model.handle(error)
-        }
     }
 
     private func save() async {

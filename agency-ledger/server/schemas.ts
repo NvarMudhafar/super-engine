@@ -104,7 +104,7 @@ export const bookingItem = z.object({
   description: text(300),
   /** Who this item is for, one per line; left out, the booking's passengers. */
   passengers: text(2000).optional(),
-  /** A ticket's flights and ticket numbers (from a pasted PNR); left out, kept as they were. */
+  /** A ticket's flights and ticket numbers; left out, kept as they were. */
   segments: z.array(segment).max(16).nullish(),
   tickets: z.array(ticket).max(60).nullish(),
   reference: text(120),
@@ -149,9 +149,6 @@ export const bookingInput = z.object({
 export type BookingInput = z.output<typeof bookingInput>;
 
 export const visaStageInput = z.object({ status: z.enum(VISA_STAGES) });
-
-/** A reservation as copied from Amadeus, Galileo or Sabre. */
-export const pnrInput = z.object({ text: z.string().max(20_000), date: isoDate.optional() });
 
 export const refundInput = z.object({
   date: isoDate,

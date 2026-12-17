@@ -1104,25 +1104,9 @@ export const CKB: Record<string, string> = {
   "Give both prices and the date they are kept until.": "هەردوو نرخەکە و ئەو ڕۆژەی تا ئەوکات دەمێننەوە بنووسە.",
   "The date the price is kept until must be today or later.": "ڕۆژی کۆتایی نرخەکە دەبێت ئەمڕۆ یان دوای ئەمڕۆ بێت.",
 
-  // Trips: PNR, travel documents, passports, visas, debt age
-  "Paste a PNR": "PNR دابنێ",
-  "Copy the reservation from Amadeus, Galileo or Sabre and paste it here. Folio fills in the passengers, flights, dates, PNR, tickets and passports it finds.": "حجزەکە لە Amadeus، Galileo یان Sabre کۆپی بکە و لێرە دایبنێ. فۆلیۆ ئەو گەشتیار، فڕین، بەروار، PNR، بلیت و پاسپۆرتانەی دەیدۆزێتەوە پڕ دەکاتەوە.",
-  "Reservation": "حجز",
-  "Fill in the booking": "حجزەکە پڕ بکەرەوە",
-  "Filled in from the PNR. Check it, then save.": "لە PNRەکەوە پڕکرایەوە. سەیری بکە، پاشان پاشەکەوتی بکە.",
-  "Found: {what}": "دۆزرایەوە: {what}",
-  "Nothing found yet. Paste the whole reservation, as the system shows it.": "هێشتا هیچ نەدۆزرایەوە. هەموو حجزەکە دابنێ، وەک سیستەمەکە پیشانی دەدات.",
-  "Nothing to fill in yet. Paste the whole reservation, as the system shows it.": "هێشتا هیچ نییە بۆ پڕکردنەوە. هەموو حجزەکە دابنێ، وەک سیستەمەکە پیشانی دەدات.",
+  // Trips: travel documents, passports, visas, debt age
   "PNR {ref}": "کۆدی PNR {ref}",
-  "{n} passenger": "{n} گەشتیار",
-  "{n} passengers": "{n} گەشتیار",
-  "{n} flight": "{n} فڕین",
-  "{n} flights": "{n} فڕین",
-  "{n} ticket": "{n} بلیت",
-  "{n} tickets": "{n} بلیت",
-  "{n} passport": "{n} پاسپۆرت",
-  "{n} passports": "{n} پاسپۆرت",
-  "Flights from the PNR": "فڕینەکان لە PNRەکەوە",
+  "Flights": "فڕینەکان",
   "Tickets: {numbers}": "بلیتەکان: {numbers}",
   "Passport numbers and expiry dates (optional)": "ژمارە و بەرواری بەسەرچوونی پاسپۆرتەکان (ئارەزوومەندانە)",
   "Passports: Folio warns when one ends before the trip or less than 6 months after it.": "پاسپۆرتەکان: فۆلیۆ ئاگادارت دەکاتەوە ئەگەر پاسپۆرتێک پێش گەشتەکە بەسەر بچێت یان کەمتر لە 6 مانگ دوای دەستپێکی گەشتەکە.",
@@ -1184,7 +1168,6 @@ export const CKB: Record<string, string> = {
   "61–90 days": "61–90 ڕۆژ",
   "Over 90 days": "زیاتر لە 90 ڕۆژ",
   "Oldest unpaid: {date} ({n} days)": "کۆنترینی نەدراو: {date} ({n} ڕۆژ)",
-  "Copy the reservation from Amadeus, Galileo or Sabre, then tap Paste.": "حجزەکە لە Amadeus، Galileo یان Sabre کۆپی بکە، پاشان دوگمەی دانان (Paste) دابگرە.",
 
   // Platform admin: website visitors
   "Website visitors · last 30 days": "سەردانکەرانی ماڵپەڕ · 30 ڕۆژی ڕابردوو",

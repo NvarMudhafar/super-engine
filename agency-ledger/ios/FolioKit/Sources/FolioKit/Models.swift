@@ -381,7 +381,7 @@ public struct BookingInput: Encodable, Sendable, Equatable {
     public var notes: String
     /// The rates the sale was made at (always sent, agreed or today's).
     public var rates: Rates
-    /// From a pasted PNR. Left nil, they're not sent, and the booking keeps
+    /// Flights, tickets and passports. Left nil, they're not sent, and the booking keeps
     /// what it has (flights or passports added on the website stay).
     public var segments: [Segment]? = nil
     public var tickets: [Ticket]? = nil

@@ -58,7 +58,7 @@ function ar(en: string): string {
 /** The brand-kit icon for each line of the services strip and each tile. */
 type Icon = 'flight' | 'ticket-change' | 'visa' | 'hotel' | 'umrah' | 'package' | 'transport' | 'insurance' | 'wallet' | 'bank' | 'statement' | 'invoice' | 'reminder' | 'exchange' | 'other' | 'cash';
 const SERVICE_ICONS: Icon[] = ['flight', 'ticket-change', 'visa', 'hotel', 'umrah', 'package', 'transport', 'insurance'];
-const TILE_ICONS: Icon[] = ['flight', 'invoice', 'visa', 'insurance', 'wallet', 'bank', 'other', 'statement'];
+const TILE_ICONS: Icon[] = ['package', 'invoice', 'visa', 'insurance', 'wallet', 'bank', 'other', 'statement'];
 
 const TEXT = {
   en: {
@@ -117,7 +117,7 @@ const TEXT = {
     tradeH: 'Made for the travel trade',
     tradeP: 'The everyday jobs of an Iraqi agency, already in the book.',
     tiles: [
-      ['Paste a PNR', 'Copy a reservation from Amadeus, Galileo or Sabre and paste it. Passengers, flights, dates, tickets and passports fill themselves in.'],
+      ['Several items in one booking', 'A ticket, a hotel and a visa on one booking, each with its own passengers, supplier and profit. The customer gets one invoice.'],
       ['Itineraries and hotel vouchers', 'An itinerary for flights and a hotel voucher for your travellers, with no prices, ready to print or send.'],
       ['Visa stages', 'Every visa moves from received to submitted, approved and delivered, so you always know whose passport is where.'],
       ['Passport warnings', 'Folio warns you when a passport ends before the trip or within six months of it, before the customer reaches the airport.'],
@@ -220,7 +220,7 @@ const TEXT = {
     tradeH: 'دروستکراوە بۆ کاری گەشت و گوزار',
     tradeP: 'کارە ڕۆژانەکانی نووسینگەیەکی عێراقی، هەر لە ئێستاوە لە دەفتەرەکەدان.',
     tiles: [
-      [ckb('Paste a PNR'), 'حجزێک لە Amadeus، Galileo یان Sabre کۆپی بکە و دایبنێ. گەشتیاران، فڕینەکان، بەروارەکان، بلیتەکان و پاسپۆرتەکان خۆیان پڕ دەبنەوە.'],
+      ['چەند بڕگە لە یەک حجزدا', 'بلیت، هۆتێل و ڤیزا لە یەک حجزدا، هەر یەکەیان بە گەشتیار، دابینکەر و قازانجی خۆی. کڕیار یەک پسووڵە وەردەگرێت.'],
       ['خشتەی گەشت و ڤاوچەری هۆتێل', 'خشتەی گەشت بۆ فڕین و ڤاوچەری هۆتێل بۆ گەشتیارەکانت، بێ نرخ، ئامادەی چاپ یان ناردن.'],
       ['قۆناغەکانی ڤیزا', 'هەر ڤیزایەک لە وەرگیراوەوە بۆ پێشکەشکراو، پەسەندکراو و ڕادەستکراو دەڕوات، بۆیە هەمیشە دەزانیت پاسپۆرتی کێ لە کوێیە.'],
       ['ئاگاداری پاسپۆرت', 'فۆلیۆ ئاگادارت دەکاتەوە کاتێک پاسپۆرتێک پێش گەشتەکە یان لە ماوەی شەش مانگدا بەسەر دەچێت، پێش ئەوەی کڕیار بگاتە فڕۆکەخانە.'],
@@ -323,7 +323,7 @@ const TEXT = {
     tradeH: 'مصمَّم لعمل السفر والسياحة',
     tradeP: 'أعمال المكتب العراقي اليومية، موجودة في الدفتر من الآن.',
     tiles: [
-      [ar('Paste a PNR'), 'انسخ الحجز من Amadeus أو Galileo أو Sabre والصقه. تُملأ أسماء المسافرين والرحلات والتواريخ والتذاكر والجوازات تلقائياً.'],
+      ['عدة بنود في حجز واحد', 'تذكرة وفندق وفيزا في حجز واحد، لكل بند مسافروه ومجهّزه وربحه. ويستلم الزبون فاتورة واحدة.'],
       ['خط سير الرحلة وفاوتشر الفندق', 'خط سير للرحلات وفاوتشر للفندق لمسافريك، بلا أسعار، جاهز للطباعة أو الإرسال.'],
       ['مراحل الفيزا', 'تنتقل كل فيزا من الاستلام إلى التقديم فالموافقة فالتسليم، فتعرف دائماً أين جواز كل زبون.'],
       ['تنبيهات الجواز', 'ينبّهك فوليو إذا كان الجواز ينتهي قبل السفر أو خلال ستة أشهر منه، قبل أن يصل الزبون إلى المطار.'],

@@ -1,8 +1,8 @@
 import Foundation
 
 /// What a booking knows about the trip beyond the sale, as the server keeps
-/// it (shared/travel.ts, shared/pnr.ts): flights and tickets from a pasted
-/// PNR, passports, and where a visa application is.
+/// it (shared/travel.ts): flights and tickets, passports, and where a visa
+/// application is.
 
 /// One flight: "TK 789 · 15 Jan · EBL → IST · 03:10 – 05:30".
 public struct Segment: Codable, Sendable, Equatable, Hashable {
@@ -54,23 +54,6 @@ public struct Passport: Codable, Sendable, Equatable, Hashable {
     }
 }
 
-/// A reservation pasted from Amadeus, Galileo or Sabre, read by the server
-/// (POST /api/pnr) into what a booking needs.
-public struct PnrResult: Decodable, Sendable, Equatable {
-    public let locator: String?
-    public let passengers: [String]
-    public let segments: [Segment]
-    public let tickets: [Ticket]
-    public let passports: [Passport]
-    /// "EBL → IST → EBL, Turkish Airlines".
-    public let description: String
-    public let travelDate: String?
-    public let returnDate: String?
-
-    /// Found anything worth filling in.
-    public var isEmpty: Bool { locator == nil && passengers.isEmpty && segments.isEmpty && tickets.isEmpty }
-}
-
 /// A visa application, from the day it's taken to the day it's handed over.
 public enum VisaStage {
     public static let all = ["received", "submitted", "approved", "rejected", "delivered"]
@@ -81,7 +64,7 @@ public enum VisaStage {
     public static func label(_ stage: String) -> String { labels[stage] ?? stage }
 }
 
-/// The airlines agencies here sell most, for an itinerary (shared/pnr.ts: AIRLINES).
+/// The airlines agencies here sell most, for an itinerary (shared/travel.ts: AIRLINES).
 public enum Airlines {
     public static let names: [String: String] = [
         "IA": "Iraqi Airways", "IF": "Fly Baghdad", "TK": "Turkish Airlines", "VF": "AJet", "PC": "Pegasus",
@@ -93,23 +76,6 @@ public enum Airlines {
         "IR": "Iran Air", "UX": "Air Europa", "PS": "Ukraine International", "SU": "Aeroflot", "QS": "Smartwings",
     ]
     public static func name(_ code: String) -> String { names[code] ?? code }
-}
-
-extension BookingDraft {
-    /// Fill the booking in from a pasted PNR: what was found replaces what was
-    /// typed; what wasn't is left alone.
-    public mutating func apply(_ p: PnrResult) {
-        if !p.passengers.isEmpty { passengers = p.passengers.joined(separator: "\n") }
-        if let locator = p.locator { reference = locator }
-        if !p.segments.isEmpty {
-            description = p.description
-            segments = p.segments
-        }
-        if let d = p.travelDate { travelDate = d }
-        if let d = p.returnDate { returnDate = d }
-        if !p.tickets.isEmpty { tickets = p.tickets }
-        if !p.passports.isEmpty { passports = p.passports }
-    }
 }
 
 extension Documents {

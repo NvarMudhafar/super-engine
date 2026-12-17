@@ -4,12 +4,16 @@ import { accountId, m, setup, signup, staffSignIn } from './helpers.ts';
 import { addDays, addMonths, today } from '../server/util.ts';
 import { passportIssue } from '../shared/travel.ts';
 
-const AMADEUS = `RP/EBLIQ2100/EBLIQ2100            AA/SU  12DEC26/0915Z   7XQK2L
-  1.ALI/MOHAMMAD MR   2.ALI/FATIMA MRS
-  3  TK 789 Y 15JAN 4 EBLIST HK2  0310 0530  15JAN  E  TK/SFMQ2P
-  4  TK 788 Y 25JAN 7 ISTEBL HK2  2050 0050  26JAN  E  TK/SFMQ2P
-  5 SSR DOCS TK HK1 P/IRQ/A12345678/IRQ/12JAN85/M/15MAR27/ALI/MOHAMMAD/P1
-  6 FA PAX 235-2401234567/ETTK/USD540.00/12DEC26/EBLIQ2100/12345678/S3-4/P1`;
+/** Flights and a ticket as a booking from before keeps them. */
+const FLIGHTS = {
+  reference: '7XQK2L',
+  passengers: ['MOHAMMAD ALI', 'FATIMA ALI'],
+  segments: [
+    { airline: 'TK', flight: '789', cls: 'Y', date: '2027-01-15', from: 'EBL', to: 'IST', depart: '03:10', arrive: '05:30', nextDay: false },
+    { airline: 'TK', flight: '788', cls: 'Y', date: '2027-01-25', from: 'IST', to: 'EBL', depart: '20:50', arrive: '00:50', nextDay: true },
+  ],
+  tickets: [{ number: '235-2401234567', passenger: 'MOHAMMAD ALI' }],
+};
 
 async function agency() {
   const { app, sql } = setup();
@@ -29,22 +33,14 @@ const sale = (customerId: number, extra: object = {}) => ({
   ...extra,
 });
 
-test('a pasted PNR is read on the server for the app, with the booking’s fields', async () => {
+test('there is no PNR reader any more', async () => {
   const { owner } = await agency();
-  const p = await owner.ok('POST', '/api/pnr', { text: AMADEUS, date: '2026-12-12' });
-  assert.equal(p.locator, '7XQK2L');
-  assert.deepEqual(p.passengers, ['MOHAMMAD ALI', 'FATIMA ALI']);
-  assert.equal(p.description, 'EBL → IST → EBL, Turkish Airlines');
-  assert.equal(p.travelDate, '2027-01-15');
-  assert.equal(p.returnDate, '2027-01-25');
-  assert.equal(p.segments.length, 2);
-  assert.deepEqual(p.tickets, [{ number: '235-2401234567', passenger: 'MOHAMMAD ALI' }]);
-  assert.equal(p.passports[0].expiry, '2027-03-15');
+  assert.equal((await owner.post('/api/pnr', { text: 'RP/EBLIQ2100 7XQK2L', date: '2026-12-12' })).status, 404);
 });
 
 test('flights, tickets and passports are kept with the booking; an app that doesn’t send them keeps them', async () => {
   const { owner, customer } = await agency();
-  const p = await owner.ok('POST', '/api/pnr', { text: AMADEUS, date: '2026-12-12' });
+  const p = { ...FLIGHTS, locator: FLIGHTS.reference };
   const travel = addDays(today(), 30);
   const id = (
     await owner.ok('POST', '/api/bookings', sale(customer, {
