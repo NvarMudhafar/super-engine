@@ -72,6 +72,30 @@ export const AIRLINES: Record<string, string> = {
   QS: 'Smartwings',
 };
 
+/** "TK 789", "tk789" or "IA 0123" to the airline code and flight number; null when it isn't one. */
+export function parseFlightCode(text: string): { airline: string; flight: string } | null {
+  const m = /^([A-Z0-9]{2})\s*(\d{1,4})$/.exec(text.trim().toUpperCase());
+  return m && /[A-Z]/.test(m[1]) ? { airline: m[1], flight: m[2] } : null;
+}
+
+/** "EBL → IST → EBL" (and " · " between trips that don't connect). */
+export function routeText(segments: Segment[]): string {
+  const trips: string[][] = [];
+  for (const s of segments) {
+    const last = trips[trips.length - 1];
+    if (last && last[last.length - 1] === s.from) last.push(s.to);
+    else trips.push([s.from, s.to]);
+  }
+  return trips.map((t) => t.join(' → ')).join(' · ');
+}
+
+/** "EBL → IST → EBL, Turkish Airlines": a ticket's description from its flights. */
+export function flightsDescription(segments: Segment[]): string {
+  if (!segments.length) return '';
+  const airlines = [...new Set(segments.map((s) => AIRLINES[s.airline] ?? s.airline))];
+  return `${routeText(segments)}, ${airlines.join(' / ')}`;
+}
+
 /** A visa application, from the day the agency takes it to the day it's handed over. */
 export const VISA_STAGES = ['received', 'submitted', 'approved', 'rejected', 'delivered'] as const;
 export type VisaStage = (typeof VISA_STAGES)[number];

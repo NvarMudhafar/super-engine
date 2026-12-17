@@ -7,7 +7,7 @@ import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, BookingList, UserRow } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
 import { Badge, Card, Empty, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
-import { VISA_STAGE_LABELS, VISA_STAGES, passportIssue, type Passport, type Segment, type Ticket, type VisaStage } from '../../shared/travel.ts';
+import { VISA_STAGE_LABELS, VISA_STAGES, flightsDescription, parseFlightCode, passportIssue, type Passport, type Segment, type Ticket, type VisaStage } from '../../shared/travel.ts';
 import { t } from '../lib/i18n.tsx';
 
 interface FormState {
@@ -148,8 +148,8 @@ interface ItemState {
   description: string;
   /** Who it is for, one per line: two tickets can be for two people. */
   passengers: string;
-  /** A ticket's flights and ticket numbers, from a pasted PNR. */
-  segments: Segment[];
+  /** A ticket's flights, as typed (one row each), and its ticket numbers. */
+  flights: FlightRow[];
   tickets: Ticket[];
   reference: string;
   travelDate: string;
@@ -165,7 +165,7 @@ const newItem = (service: Service, supplierId: number | null = null, passengers 
   service,
   description: '',
   passengers,
-  segments: [],
+  flights: [],
   tickets: [],
   reference: '',
   travelDate: '',
@@ -226,7 +226,7 @@ function SaleForm({ id }: { id?: number }) {
       description: i.description ?? '',
       passengers: i.passengers ?? b.passengers ?? '',
       // Saved before flights were kept per item: the booking's go on its one item.
-      segments: ('segments' in i && i.segments) || (d.items?.length ? [] : b.segments ?? []),
+      flights: (('segments' in i && i.segments) || (d.items?.length ? [] : b.segments ?? [])).map(flightRow),
       tickets: ('tickets' in i && i.tickets) || (d.items?.length ? [] : b.tickets ?? []),
       reference: i.reference ?? '',
       travelDate: i.travelDate ?? '',
@@ -297,22 +297,31 @@ function SaleForm({ id }: { id?: number }) {
     setError(undefined);
     if (!form.customerId) return setError(t("Choose the customer."));
     if (form.items.some((i) => i.price == null)) return setError(t("Enter what the customer pays you."));
+    // Flights: rows left empty are dropped; a row begun must be whole.
+    const flightsOf = form.items.map((i) => i.flights.filter((r) => !flightRowEmpty(r)).map(flightSegment));
+    if (flightsOf.some((list) => list.some((s) => !s))) {
+      return setError(t("Each flight needs its flight number (such as TK 789), its date, and the airports it flies from and to (such as EBL and IST)."));
+    }
     setSaving(true);
     // Passports of the passengers listed, where a number or date was given.
     const names = everyone;
-    const items = form.items.map((i) => ({
+    const items = form.items.map((i, n) => {
+      const segments = flightsOf[n] as Segment[];
+      return {
       service: i.service,
-      description: i.description || null,
+      // Left empty, the route and airline; the travel date, the first flight's.
+      description: i.description || flightsDescription(segments) || null,
       passengers: i.passengers.trim() || null,
-      segments: i.segments,
+      segments,
       tickets: i.tickets,
       reference: i.reference || null,
-      travelDate: i.travelDate || null,
+      travelDate: i.travelDate || segments[0]?.date || null,
       returnDate: HINTS[i.service].ret ? i.returnDate || null : null,
       supplierId: i.supplierId,
       price: i.price ?? 0,
       cost: i.cost ?? 0,
-    }));
+      };
+    });
     const first = items[0];
     const body = {
       date: form.date,
@@ -323,7 +332,7 @@ function SaleForm({ id }: { id?: number }) {
       agentId: form.agentId,
       notes: form.notes,
       // Every item's flights, for apps that know one item per booking.
-      segments: form.items.flatMap((i) => i.segments),
+      segments: items.flatMap((i) => i.segments),
       tickets: form.items.flatMap((i) => i.tickets),
       passports: form.passports.filter((p) => names.includes(p.name) && (p.number || p.expiry)),
       visaStatus: hasVisa ? form.visaStatus : null,
@@ -427,21 +436,13 @@ function SaleForm({ id }: { id?: number }) {
                     </select>
                   </Field>
                 )}
-                {item.segments.length > 0 && (
-                  <div className="full trip-summary">
-                    <div className="row" style={{ justifyContent: 'space-between' }}>
-                      <strong>{t("Flights")}</strong>
-                      <button type="button" className="btn ghost sm" onClick={() => setItem(item.key, { segments: [], tickets: [] })}>
-                        {t("Remove")}
-                      </button>
-                    </div>
-                    <FlightList segments={item.segments} />
-                    {item.tickets.length > 0 && (
-                      <div className="cell-sub">
-                        {t('Tickets: {numbers}', { numbers: item.tickets.map((tk) => tk.number).join(', ') })}
-                      </div>
-                    )}
-                  </div>
+                {(item.service === 'flight' || item.service === 'change' || item.flights.length > 0) && (
+                  <FlightEditor
+                    id={`bf-flights-${item.key}`}
+                    rows={item.flights}
+                    tickets={item.tickets}
+                    onChange={(flights) => setItem(item.key, { flights })}
+                  />
                 )}
                 <Field label={t(hints.reference)} htmlFor={`bf-ref-${item.key}`}>
                   <input id={`bf-ref-${item.key}`} className="input" value={item.reference} onChange={(e) => setItem(item.key, { reference: e.target.value })} />
@@ -622,6 +623,104 @@ function SaleForm({ id }: { id?: number }) {
 
 /** The passenger names typed, one per line. */
 export const paxNames = (text: string) => text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+/** One flight as typed: everything a string until it's saved. */
+interface FlightRow {
+  key: string;
+  /** "TK 789". */
+  code: string;
+  date: string;
+  from: string;
+  to: string;
+  depart: string;
+  arrive: string;
+  nextDay: boolean;
+}
+
+let flightKeys = 0;
+const blankFlight = (from = ''): FlightRow => ({ key: `f${++flightKeys}`, code: '', date: '', from, to: '', depart: '', arrive: '', nextDay: false });
+const flightRow = (s: Segment): FlightRow => ({
+  key: `f${++flightKeys}`,
+  code: `${s.airline} ${s.flight}`,
+  date: s.date,
+  from: s.from,
+  to: s.to,
+  depart: s.depart ?? '',
+  arrive: s.arrive ?? '',
+  nextDay: s.nextDay,
+});
+const flightRowEmpty = (r: FlightRow) => !r.code.trim() && !r.date && !r.from.trim() && !r.to.trim() && !r.depart && !r.arrive;
+/** The flight to save, or null when a part it needs is missing. */
+function flightSegment(r: FlightRow): Segment | null {
+  const code = parseFlightCode(r.code);
+  const from = r.from.trim().toUpperCase();
+  const to = r.to.trim().toUpperCase();
+  if (!code || !r.date || !/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) return null;
+  return { ...code, cls: null, date: r.date, from, to, depart: r.depart || null, arrive: r.arrive || null, nextDay: !!r.arrive && r.nextDay };
+}
+
+/** A ticket's flights, typed one row each: flight number, date, from, to and the times. */
+function FlightEditor({ id, rows, tickets, onChange }: { id: string; rows: FlightRow[]; tickets: Ticket[]; onChange: (rows: FlightRow[]) => void }) {
+  const set = (key: string, patch: Partial<FlightRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const upper = (s: string) => s.toUpperCase();
+  return (
+    <div className="full trip-summary" id={id}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <strong>{t("Flights")}</strong>
+        <span className="muted small">{t("For the itinerary. Optional.")}</span>
+      </div>
+      {rows.map((r, n) => (
+        <div key={r.key} className="flight-row">
+          <label className="flight-cell code">
+            <span>{t("Flight number")}</span>
+            <input className="input" value={r.code} onChange={(e) => set(r.key, { code: upper(e.target.value) })} placeholder="TK 789" dir="ltr" autoComplete="off" spellCheck={false} />
+          </label>
+          <label className="flight-cell">
+            <span>{t("Date")}</span>
+            <input className="input" type="date" value={r.date} onChange={(e) => set(r.key, { date: e.target.value })} />
+          </label>
+          <label className="flight-cell iata">
+            <span>{t("From")}</span>
+            <input className="input" value={r.from} maxLength={3} onChange={(e) => set(r.key, { from: upper(e.target.value) })} placeholder="EBL" dir="ltr" autoComplete="off" spellCheck={false} />
+          </label>
+          <label className="flight-cell iata">
+            <span>{t("To")}</span>
+            <input className="input" value={r.to} maxLength={3} onChange={(e) => set(r.key, { to: upper(e.target.value) })} placeholder="IST" dir="ltr" autoComplete="off" spellCheck={false} />
+          </label>
+          <label className="flight-cell">
+            <span>{t("Departs")}</span>
+            <input className="input" type="time" value={r.depart} onChange={(e) => set(r.key, { depart: e.target.value })} />
+          </label>
+          <label className="flight-cell">
+            <span>{t("Arrives")}</span>
+            <input className="input" type="time" value={r.arrive} onChange={(e) => set(r.key, { arrive: e.target.value })} />
+          </label>
+          <label className="flight-next">
+            <input type="checkbox" checked={r.nextDay} onChange={(e) => set(r.key, { nextDay: e.target.checked })} />
+            <span>{t("Next day")}</span>
+          </label>
+          <button type="button" className="btn ghost sm" onClick={() => onChange(rows.filter((x) => x.key !== r.key))} aria-label={t('Remove flight {n}', { n: n + 1 })}>
+            {t("Remove")}
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className="btn sm"
+        style={{ marginTop: 8 }}
+        // The next flight usually leaves from where the last one landed.
+        onClick={() => onChange([...rows, blankFlight(rows[rows.length - 1]?.to ?? '')])}
+      >
+        {rows.length ? t("Add another flight") : t("Add a flight")}
+      </button>
+      {tickets.length > 0 && (
+        <div className="cell-sub" style={{ marginTop: 8 }}>
+          {t('Tickets: {numbers}', { numbers: tickets.map((tk) => tk.number).join(', ') })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Flights as a short table: date, flight, route and times. */
 export function FlightList({ segments }: { segments: Segment[] }) {

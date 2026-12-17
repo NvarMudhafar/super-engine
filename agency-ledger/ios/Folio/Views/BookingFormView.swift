@@ -100,8 +100,14 @@ struct BookingFormView: View {
             if let ret = hints.ret {
                 OptionalDateRow(label: model.t(ret), iso: item(x.id, \.returnDate, default: nil), from: x.travelDate)
             }
-            // Flights a ticket already has (bookings from before keep them).
-            ForEach(x.segments ?? [], id: \.self) { s in FlightRow(segment: s) }
+            // A ticket's flights, typed one at a time, for the itinerary.
+            if x.service == "flight" || x.service == "change" || !(x.segments ?? []).isEmpty {
+                FlightRows(segments: item(x.id, \.segments, default: nil)) { all in
+                    guard let i = draft?.extraItems.firstIndex(where: { $0.id == x.id }) else { return }
+                    if draft?.extraItems[i].description.isEmpty == true { draft?.extraItems[i].description = Flights.description(all) }
+                    if draft?.extraItems[i].travelDate == nil { draft?.extraItems[i].travelDate = all.first?.date }
+                }
+            }
             // In the booking's currencies, chosen on the first item.
             MoneyField(label: model.t("Customer pays you"), text: item(x.id, \.priceText, default: ""), currency: d.priceCurrency,
                        currencies: [d.priceCurrency], onCurrency: { _ in }, hint: hints.price.map { model.t($0) })
@@ -149,11 +155,13 @@ struct BookingFormView: View {
                 }
             }
 
-            // Flights a booking already has (bookings from before keep them).
-            if let segments = d.segments, !segments.isEmpty {
-                Section {
-                    ForEach(segments, id: \.self) { s in
-                        FlightRow(segment: s)
+            // A ticket's flights, typed one at a time, for the itinerary.
+            if d.service == "flight" || d.service == "change" || !(d.segments ?? []).isEmpty {
+                Section(model.t("Flights")) {
+                    FlightRows(segments: binding(\.segments, default: nil)) { all in
+                        // Left empty, the route and airline; the travel date, the first flight's.
+                        if draft?.description.isEmpty == true { draft?.description = Flights.description(all) }
+                        if draft?.travelDate == nil { draft?.travelDate = all.first?.date }
                     }
                 }
             }
@@ -334,6 +342,122 @@ struct BookingFormView: View {
 }
 
 /// One flight: "15 Jan · TK 789 · EBL → IST · 03:10 – 05:30 +1".
+/// A ticket's flights: one row each (swipe to remove) and a button that adds one.
+struct FlightRows: View {
+    @Environment(AppModel.self) private var model
+    @Binding var segments: [Segment]?
+    /// After a flight is added, with all of them.
+    let onAdded: ([Segment]) -> Void
+    @State private var adding = false
+
+    var body: some View {
+        ForEach(Array((segments ?? []).enumerated()), id: \.offset) { _, s in
+            FlightRow(segment: s)
+        }
+        .onDelete { offsets in
+            var list = segments ?? []
+            list.remove(atOffsets: offsets)
+            segments = list
+        }
+        Button((segments ?? []).isEmpty ? model.t("Add a flight") : model.t("Add another flight")) { adding = true }
+            .font(.folio(15, .semibold, model.language))
+            .sheet(isPresented: $adding) {
+                // The next flight usually leaves from where the last one landed.
+                FlightSheet(from: segments?.last?.to ?? "", date: segments?.last?.date) { s in
+                    let all = (segments ?? []) + [s]
+                    segments = all
+                    onAdded(all)
+                }
+            }
+    }
+}
+
+/// One flight, typed in: the flight number, the date, the airports and, if
+/// known, the times.
+struct FlightSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var date: Date
+    @State private var from: String
+    @State private var to = ""
+    @State private var withTimes = false
+    @State private var depart = FlightSheet.at(hour: 9)
+    @State private var arrive = FlightSheet.at(hour: 11)
+    @State private var nextDay = false
+    let onAdd: (Segment) -> Void
+
+    init(from: String, date: String?, onAdd: @escaping (Segment) -> Void) {
+        _from = State(initialValue: from)
+        _date = State(initialValue: ISODay.date(date) ?? .now)
+        self.onAdd = onAdd
+    }
+
+    private static func at(hour: Int) -> Date {
+        ISODay.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+    }
+
+    private static func hhmm(_ d: Date) -> String {
+        let c = ISODay.calendar.dateComponents([.hour, .minute], from: d)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
+
+    private var segment: Segment? {
+        Segment.typed(code: code, date: ISODay.string(date), from: from, to: to,
+                      depart: withTimes ? Self.hhmm(depart) : nil, arrive: withTimes ? Self.hhmm(arrive) : nil,
+                      nextDay: withTimes && nextDay)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    codeField(model.t("Flight number"), $code, "TK 789")
+                    DatePicker(model.t("Date"), selection: $date, displayedComponents: .date)
+                    codeField(model.t("From"), $from, "EBL")
+                    codeField(model.t("To"), $to, "IST")
+                } footer: {
+                    Text(model.t("Each flight needs its flight number (such as TK 789), its date, and the airports it flies from and to (such as EBL and IST)."))
+                }
+                Section {
+                    Toggle(model.t("Departure and arrival times"), isOn: $withTimes)
+                    if withTimes {
+                        DatePicker(model.t("Departs"), selection: $depart, displayedComponents: .hourAndMinute)
+                        DatePicker(model.t("Arrives"), selection: $arrive, displayedComponents: .hourAndMinute)
+                        Toggle(model.t("Next day"), isOn: $nextDay)
+                    }
+                }
+            }
+            .navigationTitle(model.t("Add a flight"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(model.t("Cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(model.t("Add")) {
+                        guard let segment else { return }
+                        onAdd(segment)
+                        dismiss()
+                    }
+                    .disabled(segment == nil)
+                }
+            }
+        }
+    }
+
+    /// A short code field (a flight number or an airport), capitals, left to right.
+    private func codeField(_ label: String, _ text: Binding<String>, _ example: String) -> some View {
+        LabeledContent(label) {
+            TextField(label, text: text, prompt: Text(verbatim: example))
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .multilineTextAlignment(.trailing)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
 struct FlightRow: View {
     @Environment(AppModel.self) private var model
     let segment: Segment

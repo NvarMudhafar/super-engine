@@ -68,6 +68,10 @@ formal written Arabic of Iraqi offices, with their words: قاصة, زبون, م
   the booking page offers an itinerary and a voucher per stay, and a refund
   is for one item. All items of a booking are sold in one currency and bought
   in one currency.
+- **Flights**: on a flight or ticket change, type each flight: number (TK
+  789), date, from and to (EBL, IST) and, if known, the times. They print on
+  the itinerary; left empty, the description becomes the route and airline
+  and the departure date the first flight's. On the iPhone, **Add a flight**.
 - **Passports**: number and expiry for each passenger. A booking warns when
   one ends before the trip or less than six months after it starts, in the
   list and on the booking, and the first screen lists the trips in the next

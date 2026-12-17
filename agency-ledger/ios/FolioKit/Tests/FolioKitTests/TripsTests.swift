@@ -45,6 +45,20 @@ let tripJSON = """
         #expect(old.booking.segments == nil && old.booking.visaStatus == nil)
     }
 
+    @Test func aFlightCanBeTypedIn() throws {
+        let s = try #require(Segment.typed(code: "tk 789", date: "2027-01-15", from: "ebl", to: "IST", depart: "03:10", arrive: "05:30"))
+        #expect(s.airline == "TK" && s.flight == "789" && s.from == "EBL" && s.to == "IST" && s.cls == nil && !s.nextDay)
+        #expect(Segment.typed(code: "IA0123", date: "2027-01-15", from: "BGW", to: "EBL")?.flight == "0123")
+        // A part missing or wrong: nothing to save yet.
+        #expect(Segment.typed(code: "789", date: "2027-01-15", from: "EBL", to: "IST") == nil)
+        #expect(Segment.typed(code: "TK 789", date: "", from: "EBL", to: "IST") == nil)
+        #expect(Segment.typed(code: "TK 789", date: "2027-01-15", from: "Erbil", to: "IST") == nil)
+        // Next day means nothing without an arrival time.
+        #expect(Segment.typed(code: "TK 788", date: "2027-01-25", from: "IST", to: "EBL", nextDay: true)?.nextDay == false)
+        let back = try #require(Segment.typed(code: "TK 788", date: "2027-01-25", from: "IST", to: "EBL"))
+        #expect(Flights.description([s, back]) == "EBL → IST → EBL, Turkish Airlines")
+    }
+
     @Test func tripFieldsAreSentOnlyWhenThereAreSome() throws {
         let p = try decode(tripJSON, as: TripFields.self)
         var input = BookingInput(date: "2026-12-12", service: "flight", customerId: 3, supplierId: nil, description: "", passengers: "",

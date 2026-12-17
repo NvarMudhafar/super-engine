@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { accountId, m, setup, signup, staffSignIn } from './helpers.ts';
 import { addDays, addMonths, today } from '../server/util.ts';
-import { passportIssue } from '../shared/travel.ts';
+import { flightsDescription, parseFlightCode, passportIssue } from '../shared/travel.ts';
 
 /** Flights and a ticket as a booking from before keeps them. */
 const FLIGHTS = {
@@ -164,4 +164,15 @@ test('debt age is for those who see the books', async () => {
   await owner.ok('POST', '/api/users', { name: 'Dana', email: 'dana@example.com', role: 'agent', password: 'temporary pw1' });
   const agent = await staffSignIn(app, 'dana@example.com', 'temporary pw1');
   assert.equal((await agent.get('/api/reports/aging')).status, 403);
+});
+
+test('a flight typed as TK 789 is read; the description comes from the flights', () => {
+  assert.deepEqual(parseFlightCode('tk 789'), { airline: 'TK', flight: '789' });
+  assert.deepEqual(parseFlightCode('IA0123'), { airline: 'IA', flight: '0123' });
+  assert.deepEqual(parseFlightCode(' 3L 125 '), { airline: '3L', flight: '125' });
+  assert.equal(parseFlightCode('789'), null);
+  assert.equal(parseFlightCode('12 345'), null, 'an airline code has a letter');
+  assert.equal(parseFlightCode('TK 78901'), null);
+  assert.equal(flightsDescription(FLIGHTS.segments), 'EBL → IST → EBL, Turkish Airlines');
+  assert.equal(flightsDescription([]), '');
 });

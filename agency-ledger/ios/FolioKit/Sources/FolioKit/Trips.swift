@@ -20,6 +20,61 @@ public struct Segment: Codable, Sendable, Equatable, Hashable {
     public let nextDay: Bool
 }
 
+extension Segment {
+    public init(airline: String, flight: String, cls: String? = nil, date: String, from: String, to: String,
+                depart: String? = nil, arrive: String? = nil, nextDay: Bool = false) {
+        self.airline = airline
+        self.flight = flight
+        self.cls = cls
+        self.date = date
+        self.from = from
+        self.to = to
+        self.depart = depart
+        self.arrive = arrive
+        self.nextDay = nextDay
+    }
+
+    /// A flight typed in: "TK 789", the date (YYYY-MM-DD) and the airports as
+    /// three letters; times are optional. Nil when a part it needs is missing,
+    /// with the same rules as the website and the server.
+    public static func typed(code: String, date: String, from: String, to: String,
+                             depart: String? = nil, arrive: String? = nil, nextDay: Bool = false) -> Segment? {
+        let compact = code.uppercased().filter { !$0.isWhitespace }
+        guard compact.count >= 3, compact.count <= 6 else { return nil }
+        let airline = String(compact.prefix(2))
+        let number = String(compact.dropFirst(2))
+        guard airline.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }), airline.contains(where: \.isLetter),
+              number.allSatisfy({ $0.isASCII && $0.isNumber }), (1...4).contains(number.count) else { return nil }
+        let airport = { (s: String) -> String? in
+            let a = s.trimmingCharacters(in: .whitespaces).uppercased()
+            return a.count == 3 && a.allSatisfy({ $0.isASCII && $0.isLetter }) ? a : nil
+        }
+        guard let from = airport(from), let to = airport(to), date.count == 10 else { return nil }
+        return Segment(airline: airline, flight: number, date: date, from: from, to: to,
+                       depart: depart, arrive: arrive, nextDay: arrive != nil && nextDay)
+    }
+}
+
+/// A ticket's flights in a line.
+public enum Flights {
+    /// "EBL → IST → EBL" (and " · " between trips that don't connect).
+    public static func route(_ segments: [Segment]) -> String {
+        var trips: [[String]] = []
+        for s in segments {
+            if let last = trips.last?.last, last == s.from { trips[trips.count - 1].append(s.to) } else { trips.append([s.from, s.to]) }
+        }
+        return trips.map { $0.joined(separator: " → ") }.joined(separator: " · ")
+    }
+
+    /// "EBL → IST → EBL, Turkish Airlines", as the website writes it.
+    public static func description(_ segments: [Segment]) -> String {
+        guard !segments.isEmpty else { return "" }
+        var airlines: [String] = []
+        for s in segments where !airlines.contains(Airlines.name(s.airline)) { airlines.append(Airlines.name(s.airline)) }
+        return "\(route(segments)), \(airlines.joined(separator: " / "))"
+    }
+}
+
 public struct Ticket: Codable, Sendable, Equatable, Hashable {
     public let number: String
     public let passenger: String?

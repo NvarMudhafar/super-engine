@@ -1963,6 +1963,52 @@ label.btn.disabled {
   padding: 4px 8px;
   border: 0;
 }
+/* A flight typed in: number, date, from, to, times, next day, remove. */
+.flight-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(136px, 1.3fr) 58px 58px minmax(130px, 1.1fr) minmax(130px, 1.1fr) auto auto;
+  gap: 6px;
+  align-items: end;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.flight-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.flight-cell > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.flight-cell .input {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 8px;
+}
+.flight-cell.code .input,
+.flight-cell.iata .input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.flight-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  min-height: 40px;
+}
+@media (max-width: 760px) {
+  .flight-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .flight-row .flight-cell.code,
+  .flight-row .flight-cell:nth-child(2) {
+    grid-column: span 1;
+  }
+}
 .passport-row {
   display: grid;
   /* The same columns on every row, warning or not, so they line up. */
