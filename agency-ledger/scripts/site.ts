@@ -725,7 +725,7 @@ const CSS = `/* Hallmark · shape: Marquee Hero, swapped to a Stage hero (draw 4
  * paper: oklch(97.4% 0.002 165) · accent: oklch(43.5% 0.073 186) · display: Manrope · body: Manrope, Noto Kufi Arabic · hero: Stage · nav: edge-aligned · footer: mast · signature: the profit on one ticket, +$44.00, under the brand's double rule beside the real app
  * axes: light/geometric-sans/cool · posture: committed · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, the argument is the old one (profit before the customer leaves); kept it and made the daftar against Folio a line-by-line table so a reader can disagree with each row */
-/* Hallmark · waive 44c · the phone stands centred on its own teal page, and that page meets the text one gap away · the stage is the visual, the phone sits on it */
+/* Hallmark · waive 44c · the phone stands on the hero's own teal page beside the text, as the brand's first screen does · the teal page is the visual, the phone sits on it */
 /* Hallmark · waive 78 · the services strip heads a ruled band of eight names, set at the item size on purpose · the strip is a list, not a section */
 /* Hallmark · waive 77 · the services strip is one band of one line and its list, once a page · one book for everything you sell, set as one line under the hero */
 /* Hallmark · dismissed 59 · ten sections because the services strip is a thin ruled band under the hero, not a section of its own */
@@ -860,7 +860,8 @@ abbr[title]{text-decoration:none;cursor:help}
 .versus{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--text-lg)}
 .versus th{text-align:start;font-size:15px;font-weight:700;color:var(--color-muted);padding:0 0 var(--space-md);border-bottom:2px solid var(--color-ink)}
 .versus th .tick{display:inline-block;margin:0 0 0 0;margin-inline-end:var(--space-sm);vertical-align:-4px;color:inherit}
-.versus th+th{color:var(--color-accent)}
+.versus th+th{color:var(--color-accent);background:var(--color-paper-3);padding:var(--space-md) var(--space-lg);border-radius:var(--radius-card) var(--radius-card) 0 0}
+.versus th:first-child{padding-top:var(--space-md)}
 .versus td{vertical-align:top;padding:var(--space-lg) var(--space-xl) var(--space-lg) 0;border-bottom:1px solid var(--color-rule);line-height:1.5}
 [dir=rtl] .versus td{padding:var(--space-lg) 0 var(--space-lg) var(--space-xl)}
 .versus td{display:table-cell}
@@ -868,7 +869,8 @@ abbr[title]{text-decoration:none;cursor:help}
 .versus td .tick{display:inline-block;margin-inline-end:var(--space-sm);vertical-align:-4px}
 .versus td:first-child{color:var(--color-muted)}
 .versus td:first-child .tick{color:var(--color-muted)}
-.versus td:last-child{font-weight:700}
+.versus td:last-child,[dir=rtl] .versus td:last-child{font-weight:700;color:var(--color-ink);background:var(--color-paper-3);padding-inline:var(--space-lg)}
+.versus tbody tr:last-child td:last-child{border-radius:0 0 var(--radius-card) var(--radius-card);border-bottom-color:transparent}
 
 /* Feature rows: the head stays in view while the four pictures pass. */
 .features{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:var(--gap-columns)}
@@ -996,24 +998,27 @@ abbr[title]{text-decoration:none;cursor:help}
 .foot .links a{white-space:nowrap}
 .foot .links{font-size:14px}
 
-/* Kurdish and Arabic: Noto Kufi needs more size and darker ink than Manrope to read
-   as easily, and the first screen is the brand's teal page, with white type. */
-[dir=rtl] .hero{padding-block:var(--space-lg) var(--space-3xl)}
-[dir=rtl] .hero-grid{--f:72px;position:relative;width:calc(100% - 2 * var(--gutter));max-width:calc(var(--container) - 2 * var(--gutter));padding:var(--space-2xl) var(--space-2xl) 0;background:var(--color-accent);color:var(--color-on-dark);border-radius:var(--radius-card);border-top-right-radius:0;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);align-items:end;min-height:min(calc(100svh - var(--bar-h) - var(--space-lg) - var(--space-3xl)),720px)}
-[dir=rtl] .hero-grid::after{content:'';position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--color-fold);clip-path:polygon(0 0,0 100%,100% 100%)}
-[dir=rtl] .pitch{align-self:center;padding-bottom:var(--space-2xl)}
-[dir=rtl] .hero h1{color:var(--color-on-dark);font-size:clamp(2.5rem,3.4vw + 1rem,4.25rem);line-height:1.35;max-width:14ch}
-[dir=rtl] .lead,[dir=rtl] .lead-short{color:var(--color-on-dark-2);font-size:clamp(1.125rem,.4vw + 1rem,1.3rem);line-height:1.85}
-[dir=rtl] .trust{color:var(--color-on-dark-2);font-size:15px}
-[dir=rtl] .trust .tick{color:var(--color-fold)}
-[dir=rtl] .hero .btn.solid{background:var(--color-on-dark);color:var(--color-accent);font-weight:800}
-[dir=rtl] .hero .btn.solid:hover{background:var(--color-paper-3);color:var(--color-ink-2)}
-[dir=rtl] .hero .btn.outline{border-color:var(--color-on-dark-2);color:var(--color-on-dark)}
-[dir=rtl] .hero .btn.outline:hover{background:var(--color-ink-2);color:var(--color-on-dark)}
-[dir=rtl] .hero :focus-visible{outline-color:var(--color-fold)}
-[dir=rtl] .stage{background:none;clip-path:none;border-radius:0;height:auto;min-height:0;overflow:visible;align-self:end}
-[dir=rtl] .stage>.fold{display:none}
-[dir=rtl] .phone{width:min(340px,82%)}
+/* The first screen is the brand's teal page, with white type and the fold. Kurdish
+   and Arabic: Noto Kufi needs more size and darker ink than Manrope to read as easily. */
+.hero{padding-block:var(--space-lg) var(--space-3xl)}
+.hero-grid{--f:72px;position:relative;width:calc(100% - 2 * var(--gutter));max-width:calc(var(--container) - 2 * var(--gutter));padding:var(--space-2xl) var(--space-2xl) 0;background:var(--color-accent);color:var(--color-on-dark);border-radius:var(--radius-card);border-top-right-radius:0;clip-path:polygon(0 0,calc(100% - var(--f)) 0,100% var(--f),100% 100%,0 100%);align-items:end;min-height:min(calc(100svh - var(--bar-h) - var(--space-lg) - var(--space-3xl)),720px)}
+.hero-grid::after{content:'';position:absolute;top:0;right:0;width:var(--f);height:var(--f);background:var(--color-fold);clip-path:polygon(0 0,0 100%,100% 100%)}
+.pitch{align-self:center;padding-bottom:var(--space-2xl)}
+.hero h1{color:var(--color-on-dark)}
+[dir=rtl] .hero h1{font-size:clamp(2.5rem,3.4vw + 1rem,4.25rem);line-height:1.35;max-width:14ch}
+.lead,.lead-short{color:var(--color-on-dark-2)}
+[dir=rtl] .lead,[dir=rtl] .lead-short{font-size:clamp(1.125rem,.4vw + 1rem,1.3rem);line-height:1.85}
+.trust{color:var(--color-on-dark-2)}
+[dir=rtl] .trust{font-size:15px}
+.trust .tick{color:var(--color-fold)}
+.hero .btn.solid{background:var(--color-on-dark);color:var(--color-accent);font-weight:800}
+.hero .btn.solid:hover{background:var(--color-paper-3);color:var(--color-ink-2)}
+.hero .btn.outline{border-color:var(--color-on-dark-2);color:var(--color-on-dark)}
+.hero .btn.outline:hover{background:var(--color-ink-2);color:var(--color-on-dark)}
+.hero :focus-visible{outline-color:var(--color-fold)}
+.stage{background:none;clip-path:none;border-radius:0;height:auto;min-height:0;overflow:visible;align-self:end}
+.stage>.fold{display:none}
+.phone{width:min(340px,82%)}
 [dir=rtl] .sub,[dir=rtl] .faq p,[dir=rtl] .row-copy p,[dir=rtl] .versus{font-size:18px;line-height:1.85}
 [dir=rtl] .tile p,[dir=rtl] .plan li,[dir=rtl] .fine,[dir=rtl] .year,[dir=rtl] .for,[dir=rtl] .strip-head p,[dir=rtl] .bubble p,[dir=rtl] .pays div p{font-size:16px;line-height:1.85}
 [dir=rtl] .steps p{font-size:17px;line-height:1.85}
@@ -1040,8 +1045,8 @@ nav.main{display:none}
 .hero-grid{min-height:0;gap:var(--space-xl)}
 .stage{height:auto;min-height:0;padding-top:var(--space-2xl)}
 .pin{position:static}
-[dir=rtl] .hero-grid{min-height:0;padding:var(--space-xl) var(--space-xl) 0}
-[dir=rtl] .pitch{padding-bottom:0}
+.hero-grid{min-height:0;padding:var(--space-xl) var(--space-xl) 0}
+.pitch{padding-bottom:0}
 .pin h2{max-width:none}
 .grid{grid-template-columns:minmax(0,1fr)}
 .steps,.plans{grid-template-columns:minmax(0,1fr)}
@@ -1065,10 +1070,10 @@ nav.main{display:none}
 .ctas .btn{flex:1 1 100%}
 .hero .btn.outline{min-height:0;padding:var(--space-2xs) 0;border:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .hero .btn.outline:hover{background:none}
-[dir=rtl] .hero-grid{--f:40px;width:calc(100% - 2 * var(--gutter));padding:var(--space-xl) var(--space-lg) 0;gap:var(--space-lg)}
-[dir=rtl] .pitch{padding-bottom:0}
-[dir=rtl] .hero .btn.outline,[dir=rtl] .hero .btn.outline:hover{border:0;background:none;color:var(--color-on-dark)}
-[dir=rtl] .stage{padding-top:0}
+.hero-grid{--f:40px;width:calc(100% - 2 * var(--gutter));padding:var(--space-xl) var(--space-lg) 0;gap:var(--space-lg)}
+.pitch{padding-bottom:0}
+.hero .btn.outline,.hero .btn.outline:hover{border:0;background:none;color:var(--color-on-dark)}
+.stage{padding-top:0}
 .strip-head p{display:none}
 .versus thead{display:block}
 .versus thead tr{display:flex;flex-direction:column;gap:var(--space-2xs);padding-bottom:var(--space-sm);border-bottom:2px solid var(--color-ink)}
@@ -1088,6 +1093,9 @@ nav.main{display:none}
 .versus{font-size:15px;table-layout:auto}
 .versus tr{display:block;padding-block:var(--space-md);border-bottom:1px solid var(--color-rule)}
 .versus td,[dir=rtl] .versus td{display:flex;padding:var(--space-2xs) 0;border:0}
+.versus td:last-child,[dir=rtl] .versus td:last-child,.versus tbody tr:last-child td:last-child{padding:var(--space-xs) var(--space-sm);margin-top:var(--space-2xs);border-radius:var(--radius-inner)}
+.versus th+th{align-self:flex-start;padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-inner)}
+.versus th:first-child{padding-top:0}
 .row{gap:var(--space-lg);padding-block:var(--space-xl)}
 .more{display:none}
 .row-copy p{font-size:16px}
