@@ -1327,12 +1327,15 @@ a.list-item:hover {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
-.print-page .table th {
+.print-page .table th,
+.print-measure .table th {
   background: var(--folio-surface);
   color: var(--folio-ink-muted);
 }
 .print-page .table td,
-.print-page .table th {
+.print-page .table th,
+.print-measure .table td,
+.print-measure .table th {
   border-color: var(--folio-border);
 }
 .print-head {
@@ -1504,6 +1507,7 @@ label.btn.disabled {
    under a thin rule of it, echoing the fold at the top. Text stays Deep,
    whatever the colour. Printed even with "background graphics" off. */
 .print-page .table tr.print-total-row td,
+.print-measure .table tr.print-total-row td,
 .print-total {
   background: color-mix(in srgb, var(--doc-accent) 18%, #ffffff);
   border-top: 2px solid var(--doc-accent);
@@ -1528,9 +1532,20 @@ label.btn.disabled {
 .print-push {
   flex: 1 0 40px;
 }
-/* Its parts are laid out in the sheet itself, so .print-push can fill the page. */
-.print-end {
-  display: contents;
+/* The whole document at the narrowest width it prints at (A4 with 25 mm margins,
+   where text wraps the most), for dealing into pages (web/lib/paginate.ts). Never seen. */
+.print-measure {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 160mm;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+/* Its margins count towards its height. */
+.print-body {
+  display: flow-root;
 }
 .print-credit {
   padding-top: 10px;
@@ -1581,14 +1596,20 @@ label.btn.disabled {
   .no-print {
     display: none !important;
   }
-  /* The frame around the sheet is for the screen: its height and padding would
-     push the credit onto a page of its own. */
-  .print-root {
-    min-height: 0 !important;
-    padding: 0 !important;
+  .print-measure {
+    display: none;
   }
-  /* Fills the page to its foot, whatever the paper and margins (in print, 100vh
-     is the page inside its margins), less a hair so rounding never adds a page. */
+  /* 100% of the page inside its margins, whatever the paper: the one height
+     Chrome and Safari agree on (100vh is the window's in Safari). */
+  html:has(.print-root),
+  :has(.print-root) > body,
+  #root:has(.print-root) {
+    height: 100%;
+    margin: 0;
+  }
+  .print-root {
+    display: contents;
+  }
   .print-page {
     margin: 0;
     padding: 0;
@@ -1597,7 +1618,8 @@ label.btn.disabled {
     width: auto;
     max-width: none;
     aspect-ratio: auto;
-    min-height: calc(100vh - 1.5mm);
+    min-height: calc(100% - 1mm);
+    break-inside: avoid;
     --fold: var(--folio-fold-print);
     clip-path: none;
   }
@@ -1611,36 +1633,9 @@ label.btn.disabled {
   .print-push {
     flex-basis: 16px;
   }
-  /* Safari may take 100vh from the window instead: A4 inside its margins, with
-     room for the date and address it can print. */
-  @supports (font: -apple-system-body) {
-    .print-page {
-      min-height: 256mm;
-    }
-  }
-  .print-page.long {
-    display: block;
-    min-height: 0;
-  }
-  .print-page.long .print-push {
-    display: none;
-  }
-  .print-page.long .print-credit {
-    margin-top: 24px;
-  }
-  /* The total, the note and the credit go over to a new page together or not at all. */
-  .print-page.long .print-end {
-    display: block;
-    break-inside: avoid;
-  }
-  .print-page .table tr,
-  .print-total,
-  .signatures {
-    break-inside: avoid;
-  }
-  /* A table's foot once, at its end: it otherwise prints on every page. */
-  .print-page .table tfoot {
-    display: table-row-group;
+  .print-page ~ .print-page,
+  .print-root ~ .print-root .print-page {
+    break-before: page;
   }
   @page {
     size: A4;
@@ -2165,9 +2160,6 @@ label.btn.disabled {
 
 /* Itineraries of several tickets: each on its own page. */
 .print-root + .print-root { min-height: 0 !important; padding-top: 0; }
-@media print {
-  .print-root + .print-root .print-page { break-before: page; page-break-before: always; }
-}
 /* "Which itineraries?": a checklist of the booking's tickets. */
 .pick-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 8px; }
 .pick-list { display: flex; flex-direction: column; gap: 8px; }

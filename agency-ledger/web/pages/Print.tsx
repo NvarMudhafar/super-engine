@@ -1,4 +1,5 @@
-import { useEffect, type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { useEffect, type CSSProperties, type ReactNode, useRef, useState, useLayoutEffect } from 'react';
+import { paginate } from '../lib/paginate.ts';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
@@ -15,8 +16,12 @@ import { useAgencyLogo } from '../lib/logo.ts';
 import { AIRLINES } from '../../shared/travel.ts';
 import { nights } from '../../shared/travel.ts';
 
-/** The most a one-page document holds, in CSS pixels: 226 mm, inside A4 and US Letter alike. */
-const ONE_PAGE = (226 / 25.4) * 96;
+/** One page's part of the document. */
+function PageBody({ nodes }: { nodes: Node[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => ref.current?.replaceChildren(...nodes), [nodes]);
+  return <div className="print-body" ref={ref} />;
+}
 
 function PrintFrame({
   title,
@@ -32,7 +37,7 @@ function PrintFrame({
   meta: ReactNode;
   /** Off for the second page on of a printout of several (itineraries). */
   toolbar?: boolean;
-  /** How the document ends (the total, a note): on one page with the credit, which is then never alone on it. */
+  /** How the document ends (the total, a note): kept together on one page. */
   end?: ReactNode;
   /** Kept at the foot of the page, above the credit (signature lines). */
   foot?: ReactNode;
@@ -44,28 +49,27 @@ function PrintFrame({
   useEffect(() => {
     document.title = title;
   }, [title]);
-  const sheet = useRef<HTMLElement>(null);
-  const [long, setLong] = useState(false);
-  // Too tall for one page: it flows, with the credit after the last line, rather
-  // than stretching to put the credit at the page's foot. The sheet on screen is as
-  // wide as the printed one; on a narrow screen it reads taller, which only means
-  // the credit follows the text.
-  useEffect(() => {
-    const el = sheet.current;
-    if (!el) return;
-    const measure = () => {
-      const push = el.querySelector<HTMLElement>('.print-push');
-      const credit = el.querySelector<HTMLElement>('.print-credit');
-      if (!push || !credit || !push.offsetHeight) return;
-      const above = push.offsetTop - parseFloat(getComputedStyle(el).paddingTop);
-      const below = credit.offsetTop + credit.offsetHeight - (push.offsetTop + push.offsetHeight);
-      setLong(above + below > ONE_PAGE);
+  // Laid out once out of sight, then dealt into pages, each with its own footer.
+  const source = useRef<HTMLDivElement>(null);
+  const bench = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<Node[][]>([]);
+  useLayoutEffect(() => {
+    const from = source.current;
+    const on = bench.current;
+    if (!from || !on) return;
+    const split = () => setPages(paginate(from, on));
+    split();
+    // Again once the fonts or the logo arrive, or the document changes.
+    const size = new ResizeObserver(split);
+    size.observe(from);
+    const change = new MutationObserver(split);
+    change.observe(from, { childList: true, subtree: true, characterData: true });
+    return () => {
+      size.disconnect();
+      change.disconnect();
     };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
   }, []);
+  const accent = { '--doc-accent': c.docAccent ?? APRICOT } as CSSProperties;
   return (
     <div className="print-root folio-light" style={{ minHeight: '100vh', paddingBottom: 24 }}>
       {toolbar && <div className="print-toolbar no-print">
@@ -91,37 +95,39 @@ function PrintFrame({
           </>
         )}
       </div>}
-      <article
-        ref={sheet}
-        className={`print-page${c.docFold ? '' : ' no-fold'}${long ? ' long' : ''}`}
-        style={{ '--doc-accent': c.docAccent ?? APRICOT } as CSSProperties}
-      >
-        {c.docFold && <Fold color={c.docAccent ?? APRICOT} />}
-        <header className="print-head">
-          <div>
-            {logo && <img className="print-logo" src={logo} alt="" />}
-            <div className="print-agency">{c.name}</div>
-            <div className="print-sub">
-              {/* bdi: an English address keeps its order on a Kurdish page ("100 Meter Street"). */}
-              {(c.address || c.city) && <bdi>{[c.address, c.city].filter(Boolean).join(', ')}</bdi>}
-              {(c.address || c.city) && <br />}
-              {[ltr(c.phone), ltr(c.email)].filter(Boolean).join(' · ')}
+      <div className={`print-measure${c.docFold ? '' : ' no-fold'}`} style={accent} aria-hidden="true">
+        <div className="print-body" ref={source}>
+          <header className="print-head">
+            <div>
+              {logo && <img className="print-logo" src={logo} alt="" />}
+              <div className="print-agency">{c.name}</div>
+              <div className="print-sub">
+                {/* bdi: an English address keeps its order on a Kurdish page ("100 Meter Street"). */}
+                {(c.address || c.city) && <bdi>{[c.address, c.city].filter(Boolean).join(', ')}</bdi>}
+                {(c.address || c.city) && <br />}
+                {[ltr(c.phone), ltr(c.email)].filter(Boolean).join(' · ')}
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="print-title">{docTitle}</div>
-            <div className="print-sub" style={{ textAlign: 'end' }}>{meta}</div>
-          </div>
-        </header>
-        {children}
-        <div className="print-end">
-          {end}
+            <div>
+              <div className="print-title">{docTitle}</div>
+              <div className="print-sub" style={{ textAlign: 'end' }}>{meta}</div>
+            </div>
+          </header>
+          {children}
+          {end && <div className="print-end">{end}</div>}
+        </div>
+        <div className="print-body" ref={bench} />
+      </div>
+      {pages.map((nodes, n) => (
+        <article key={n} className={`print-page${c.docFold && n === 0 ? '' : ' no-fold'}`} style={accent}>
+          {c.docFold && n === 0 && <Fold color={c.docAccent ?? APRICOT} />}
+          <PageBody nodes={nodes} />
           {/* Takes up whatever room is left, so the credit sits at the foot of the page. */}
           <div className="print-push" aria-hidden="true" />
-          {foot}
+          {n === pages.length - 1 && foot}
           <footer className="print-credit">{t("Made with folioiraq.com")}</footer>
-        </div>
-      </article>
+        </article>
+      ))}
     </div>
   );
 }
