@@ -210,7 +210,7 @@ function needPro(c: C) {
  * Staff without finance access (sales agents) never receive cost, profit or
  * supplier balances from the API — hiding them in the UI alone would not be enough.
  */
-const COST_FIELDS = ['cost', 'refundedCost', 'profitBase'] as const;
+const COST_FIELDS = ['cost', 'costs', 'refundedCost', 'profitBase'] as const;
 function withoutCosts<T extends object>(row: T): Omit<T, (typeof COST_FIELDS)[number]> {
   const copy = { ...row } as Record<string, unknown>;
   for (const f of COST_FIELDS) delete copy[f];
@@ -1139,6 +1139,12 @@ export function createApp(sql: Sql, config: Config) {
     const input = S.parse(S.refundInput, await body(c));
     const id = idParam(c);
     if (input.payBackFrom) need(c, 'cash.write');
+    // Handed back in the currency that item was sold in.
+    const refundCurrency = (refundId: number) =>
+      sql.get<{ currency: Currency }>(
+        `SELECT i.price_currency AS currency FROM booking_refunds r JOIN booking_items i ON i.id = r.item_id WHERE r.id = ?`,
+        refundId,
+      )!.currency;
     const result = sql.tx(() => {
       const refundId = refundBooking(sql, ctxOf(c), id, input);
       if (!input.payBackFrom || input.customerAmount === 0) return { id: refundId, voucherId: null };
@@ -1150,7 +1156,7 @@ export function createApp(sql: Sql, config: Config) {
         moneyAccountId: input.payBackFrom,
         amount: input.customerAmount,
         partyId: b.customer_id,
-        appliedCurrency: b.price_currency,
+        appliedCurrency: refundCurrency(refundId),
         bookingId: b.id,
         reference: null,
         memo: 'Refund handed back',
@@ -1159,7 +1165,7 @@ export function createApp(sql: Sql, config: Config) {
     });
     // Recorded at the counter by someone without the cash: whoever holds it is told.
     if (!result.voucherId && input.customerAmount > 0) {
-      notifier.refundToHandBack(c.get('user').company_id, c.get('user').id, id, input.customerAmount);
+      notifier.refundToHandBack(c.get('user').company_id, c.get('user').id, id, input.customerAmount, refundCurrency(result.id));
     }
     return c.json(result, 201);
   });

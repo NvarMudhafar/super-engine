@@ -1,21 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { SERVICES, serviceLabel, type Currency, type Service } from '../../shared/domain.ts';
 import { post, put, qs, useQuery } from '../lib/api.ts';
-import { date, money, profitText, rateText, toBase, usdRate } from '../lib/format.ts';
+import { date, money, profitText, rateText, toBase, totalsText, usdRate } from '../lib/format.ts';
 import { Link, navigate, useLocation } from '../lib/router.tsx';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail, BookingList, UserRow } from '../lib/types.ts';
 import { PartyPicker } from '../components/parties.tsx';
-import { Badge, Card, Empty, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
+import { Amounts, Badge, Card, Empty, ErrorNote, Field, Loading, MoneyField, Page } from '../components/ui.tsx';
 import { VISA_STAGE_LABELS, VISA_STAGES, flightsDescription, parseFlightCode, passportIssue, type Passport, type Segment, type Ticket, type VisaStage } from '../../shared/travel.ts';
 import { t } from '../lib/i18n.tsx';
 
 interface FormState {
   date: string;
   customerId: number | null;
-  /** One selling and one buying currency for the whole booking. */
-  priceCurrency: Currency;
-  costCurrency: Currency;
   agentId: number | null;
   notes: string;
   /** Rates agreed for this sale; a currency left out uses today's rate. */
@@ -120,14 +117,14 @@ function RefundStart() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="cell-main">
                       B-{b.number} · {b.customerName}{' '}
-                      {b.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                      {b.prices.some((p) => p.refunded > 0) && <Badge>{t('Refunded {amount}', { amount: totalsText(b.prices.filter((p) => p.refunded > 0).map((p) => ({ currency: p.currency, amount: p.refunded }))) })}</Badge>}
                     </div>
                     <div className="cell-sub">
                       {(b.services?.length ? b.services : [b.service]).map((s) => t(serviceLabel(s))).join(' + ')} · {date(b.date, true)}
                       {b.description ? ` · ${b.description}` : ''}
                     </div>
                   </div>
-                  <span className="num">{money(b.price, b.priceCurrency)}</span>
+                  <span className="num" style={{ textAlign: 'end' }}><Amounts list={b.prices} gross /></span>
                   <Link to={`/bookings/${b.id}?refund=1`} className="btn sm">
                     {t("Refund")}
                   </Link>
@@ -141,7 +138,7 @@ function RefundStart() {
   );
 }
 
-/** One thing sold, as typed. Its price and cost are in the booking's currencies. */
+/** One thing sold, as typed: how many, and what one costs, in its own currencies. */
 interface ItemState {
   key: string;
   service: Service;
@@ -154,24 +151,33 @@ interface ItemState {
   reference: string;
   travelDate: string;
   returnDate: string;
+  /** Null while the box is empty. */
+  quantity: number | null;
+  /** For one of them. */
   price: number | null;
+  priceCurrency: Currency;
   cost: number | null;
+  costCurrency: Currency;
   supplierId: number | null;
 }
+const MAX_QUANTITY = 999;
 
 let itemKeys = 0;
-const newItem = (service: Service, supplierId: number | null = null, passengers = ''): ItemState => ({
+const newItem = (service: Service, priceCurrency: Currency, costCurrency: Currency, supplierId: number | null = null): ItemState => ({
   key: `i${++itemKeys}`,
   service,
   description: '',
-  passengers,
+  passengers: '',
   flights: [],
   tickets: [],
   reference: '',
   travelDate: '',
   returnDate: '',
+  quantity: 1,
   price: null,
+  priceCurrency,
   cost: null,
+  costCurrency,
   supplierId,
 });
 
@@ -189,8 +195,6 @@ function SaleForm({ id }: { id?: number }) {
       : {
           date: me.today,
           customerId: Number(query.get('customerId')) || null,
-          priceCurrency: defaultCur,
-          costCurrency: defaultCur,
           agentId: me.user.id,
           notes: '',
           rates: {},
@@ -199,6 +203,8 @@ function SaleForm({ id }: { id?: number }) {
           items: [
             newItem(
               (SERVICES.find((s) => s.key === query.get('service'))?.key ?? 'flight') as Service,
+              defaultCur,
+              defaultCur,
               Number(query.get('supplierId')) || null,
             ),
           ],
@@ -216,30 +222,26 @@ function SaleForm({ id }: { id?: number }) {
     const d = existing.data;
     if (!d || form) return;
     const b = d.booking;
-    // Bookings saved before items had none to send: the booking is its one item.
-    const items: ItemState[] = (d.items?.length
-      ? d.items
-      : [{ service: b.service, description: b.description, passengers: b.passengers, reference: b.reference, travelDate: b.travelDate, returnDate: b.returnDate, price: b.price, cost: b.cost, supplierId: b.supplierId }]
-    ).map((i) => ({
+    const items: ItemState[] = d.items.map((i) => ({
       key: `i${++itemKeys}`,
       service: i.service as Service,
       description: i.description ?? '',
       passengers: i.passengers ?? b.passengers ?? '',
-      // Saved before flights were kept per item: the booking's go on its one item.
-      flights: (('segments' in i && i.segments) || (d.items?.length ? [] : b.segments ?? [])).map(flightRow),
-      tickets: ('tickets' in i && i.tickets) || (d.items?.length ? [] : b.tickets ?? []),
+      flights: (i.segments ?? []).map(flightRow),
+      tickets: i.tickets ?? [],
       reference: i.reference ?? '',
       travelDate: i.travelDate ?? '',
       returnDate: i.returnDate ?? '',
-      price: i.price,
-      cost: i.cost,
+      quantity: i.quantity,
+      price: i.price / i.quantity,
+      priceCurrency: i.priceCurrency,
+      cost: i.cost / i.quantity,
+      costCurrency: i.costCurrency,
       supplierId: i.supplierId,
     }));
     setForm({
       date: b.date,
       customerId: b.customerId,
-      priceCurrency: b.priceCurrency,
-      costCurrency: b.costCurrency,
       agentId: b.agentId,
       notes: b.notes ?? '',
       rates: b.rates ?? {},
@@ -265,14 +267,27 @@ function SaleForm({ id }: { id?: number }) {
   const several = form.items.length > 1;
   // Everyone on the booking, each name once: for passports and the itinerary.
   const everyone = [...new Set(form.items.flatMap((i) => paxNames(i.passengers)))];
-  const price = form.items.reduce((a, i) => a + (i.price ?? 0), 0);
-  const cost = form.items.reduce((a, i) => a + (i.cost ?? 0), 0);
+  // Added up per currency, never across them.
+  const totals = (side: 'price' | 'cost') => {
+    const out: { currency: Currency; amount: number }[] = [];
+    for (const i of form.items) {
+      const amount = (i[side] ?? 0) * (i.quantity ?? 0);
+      const cur = side === 'price' ? i.priceCurrency : i.costCurrency;
+      const sum = out.find((s) => s.currency === cur);
+      if (sum) sum.amount += amount;
+      else out.push({ currency: cur, amount });
+    }
+    const real = out.filter((s) => s.amount);
+    return real.length ? real : out.slice(0, 1);
+  };
+  const prices = totals('price');
+  const costs = totals('cost');
   const hasVisa = form.items.some((i) => i.service === 'visa');
   const base = me.company.baseCurrency;
   // The rate line covers the currencies this sale touches, plus dinars, since
   // a dollar sale is so often paid in dinars later.
   const rateCurrencies = [
-    ...new Set<Currency>([form.priceCurrency, form.costCurrency, ...(currencies.includes('IQD') ? (['IQD'] as Currency[]) : [])]),
+    ...new Set<Currency>([...form.items.flatMap((i) => [i.priceCurrency, i.costCurrency]), ...(currencies.includes('IQD') ? (['IQD'] as Currency[]) : [])]),
   ].filter((c) => c !== 'USD');
   const saleRates: Partial<Record<Currency, number>> = {};
   for (const c of rateCurrencies) {
@@ -282,14 +297,15 @@ function SaleForm({ id }: { id?: number }) {
   const effectiveRates = { ...me.rates, ...saleRates };
   const changedRate = rateCurrencies.some((c) => form.rates[c] && form.rates[c] !== me.rates[c]);
 
-  const profit =
-    form.priceCurrency === form.costCurrency
-      ? { value: price - cost, cur: form.priceCurrency, approx: false }
-      : (() => {
-          const p = toBase(price, form.priceCurrency, base, effectiveRates);
-          const c = toBase(cost, form.costCurrency, base, effectiveRates);
-          return p == null || c == null ? null : { value: p - c, cur: base, approx: true };
-        })();
+  // In one currency the profit is exact; across two, both are valued at the rates below.
+  const parts = [...prices, ...costs.map((c) => ({ ...c, amount: -c.amount }))].filter((p) => p.amount);
+  const sameCur = parts.every((p) => p.currency === parts[0].currency);
+  const inBase = parts.map((p) => toBase(p.amount, p.currency, base, effectiveRates));
+  const profit = sameCur
+    ? { value: parts.reduce((a, p) => a + p.amount, 0), cur: parts[0]?.currency ?? prices[0].currency, approx: false }
+    : inBase.some((v) => v == null)
+      ? null
+      : { value: inBase.reduce<number>((a, v) => a + v!, 0), cur: base, approx: true };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -297,6 +313,7 @@ function SaleForm({ id }: { id?: number }) {
     setError(undefined);
     if (!form.customerId) return setError(t("Choose the customer."));
     if (form.items.some((i) => i.price == null)) return setError(t("Enter what the customer pays you."));
+    if (form.items.some((i) => !i.quantity)) return setError(t("Enter how many were sold."));
     // Flights: rows left empty are dropped; a row begun must be whole.
     const flightsOf = form.items.map((i) => i.flights.filter((r) => !flightRowEmpty(r)).map(flightSegment));
     if (flightsOf.some((list) => list.some((s) => !s))) {
@@ -318,8 +335,12 @@ function SaleForm({ id }: { id?: number }) {
       travelDate: i.travelDate || segments[0]?.date || null,
       returnDate: HINTS[i.service].ret ? i.returnDate || null : null,
       supplierId: i.supplierId,
-      price: i.price ?? 0,
-      cost: i.cost ?? 0,
+      quantity: i.quantity!,
+      // Saved for all of them together.
+      price: (i.price ?? 0) * i.quantity!,
+      priceCurrency: i.priceCurrency,
+      cost: (i.cost ?? 0) * i.quantity!,
+      costCurrency: i.costCurrency,
       };
     });
     const first = items[0];
@@ -327,8 +348,6 @@ function SaleForm({ id }: { id?: number }) {
       date: form.date,
       customerId: form.customerId,
       passengers: everyone.join('\n'),
-      priceCurrency: form.priceCurrency,
-      costCurrency: form.costCurrency,
       agentId: form.agentId,
       notes: form.notes,
       // Every item's flights, for apps that know one item per booking.
@@ -346,8 +365,10 @@ function SaleForm({ id }: { id?: number }) {
       travelDate: first.travelDate,
       returnDate: first.returnDate,
       supplierId: items.find((i) => i.supplierId)?.supplierId ?? null,
-      price,
-      cost,
+      price: first.price,
+      priceCurrency: first.priceCurrency,
+      cost: first.cost,
+      costCurrency: first.costCurrency,
     };
     try {
       if (id) {
@@ -385,6 +406,10 @@ function SaleForm({ id }: { id?: number }) {
 
         {form.items.map((item, n) => {
           const hints = HINTS[item.service];
+          const many = (item.quantity ?? 1) > 1;
+          // "3 × $300.00 = $900.00", once there is more than one.
+          const each = (amount: number | null, cur: Currency) =>
+            many && amount ? <span className="num">{item.quantity} × {money(amount, cur)} = <strong>{money(amount * item.quantity!, cur)}</strong></span> : undefined;
           return (
             <Card
               key={item.key}
@@ -457,31 +482,36 @@ function SaleForm({ id }: { id?: number }) {
                     </Field>
                   )}
                 </div>
-                <Field label={t("Customer pays you")} htmlFor={`bf-price-${item.key}`} hint={hints.price ? t(hints.price) : undefined}>
-                  <MoneyField
-                    id={`bf-price-${item.key}`}
-                    value={item.price}
-                    currency={form.priceCurrency}
-                    // One selling currency per booking: chosen on the first item.
-                    currencies={n === 0 ? currencies : [form.priceCurrency]}
-                    onChange={(v) => setItem(item.key, { price: v })}
-                    // The supplier is usually paid in the same currency; it can be changed after.
-                    onCurrency={(c) => setForm((f) => (f ? { ...f, priceCurrency: c, costCurrency: c } : f))}
-                  />
-                </Field>
-                <Field label={t("You pay the supplier")} htmlFor={`bf-cost-${item.key}`} hint={t(hints.cost ?? 'Leave at 0 if it is your own service.')}>
-                  <MoneyField
-                    id={`bf-cost-${item.key}`}
-                    value={item.cost}
-                    currency={form.costCurrency}
-                    currencies={n === 0 ? currencies : [form.costCurrency]}
-                    onChange={(v) => setItem(item.key, { cost: v })}
-                    onCurrency={(c) => set('costCurrency', c)}
-                  />
-                </Field>
-                <Field label={t("Supplier")} htmlFor={`bf-supplier-${item.key}`} className="full" hint={t("Who you bought it from: ticketing agent, airline, hotel, visa office.")}>
-                  <PartyPicker id={`bf-supplier-${item.key}`} kind="supplier" value={item.supplierId} onChange={(v) => setItem(item.key, { supplierId: v })} placeholder={t("Search suppliers…")} />
-                </Field>
+                {/* Together on their own rows, whatever the fields above come to. */}
+                <div className="form-grid full">
+                  <Field label={t("Supplier")} htmlFor={`bf-supplier-${item.key}`} hint={t("Who you bought it from: ticketing agent, airline, hotel, visa office.")}>
+                    <PartyPicker id={`bf-supplier-${item.key}`} kind="supplier" value={item.supplierId} onChange={(v) => setItem(item.key, { supplierId: v })} placeholder={t("Search suppliers…")} />
+                  </Field>
+                  <Field label={t("Quantity")} htmlFor={`bf-qty-${item.key}`} hint={t("How many of the same: three tickets on one flight, two visas.")}>
+                    <QuantityField id={`bf-qty-${item.key}`} value={item.quantity} onChange={(quantity) => setItem(item.key, { quantity })} />
+                  </Field>
+                  <Field label={many ? t("Customer pays you, each") : t("Customer pays you")} htmlFor={`bf-price-${item.key}`} hint={each(item.price, item.priceCurrency) ?? (hints.price ? t(hints.price) : undefined)}>
+                    <MoneyField
+                      id={`bf-price-${item.key}`}
+                      value={item.price}
+                      currency={item.priceCurrency}
+                      currencies={currencies}
+                      onChange={(v) => setItem(item.key, { price: v })}
+                      // The supplier is usually paid in the same currency; it can be changed after.
+                      onCurrency={(c) => setItem(item.key, { priceCurrency: c, costCurrency: c })}
+                    />
+                  </Field>
+                  <Field label={many ? t("You pay the supplier, each") : t("You pay the supplier")} htmlFor={`bf-cost-${item.key}`} hint={each(item.cost, item.costCurrency) ?? t(hints.cost ?? 'Leave at 0 if it is your own service.')}>
+                    <MoneyField
+                      id={`bf-cost-${item.key}`}
+                      value={item.cost}
+                      currency={item.costCurrency}
+                      currencies={currencies}
+                      onChange={(v) => setItem(item.key, { cost: v })}
+                      onCurrency={(c) => setItem(item.key, { costCurrency: c })}
+                    />
+                  </Field>
+                </div>
               </div>
             </Card>
           );
@@ -495,8 +525,8 @@ function SaleForm({ id }: { id?: number }) {
               // A new item starts as the next thing usually sold with a trip.
               const last = form.items[form.items.length - 1];
               const next: Service = last.service === 'flight' ? 'hotel' : last.service === 'hotel' ? 'visa' : 'flight';
-              // Its passengers start empty: each item says who it is for.
-              setForm((f) => (f ? { ...f, items: [...f.items, newItem(next)] } : f));
+              // Its passengers start empty: each item says who it is for. Its currencies start as the last one's.
+              setForm((f) => (f ? { ...f, items: [...f.items, newItem(next, last.priceCurrency, last.costCurrency)] } : f));
             }}
           >
             + {t("Add another item: ticket, hotel, visa…")}
@@ -508,10 +538,10 @@ function SaleForm({ id }: { id?: number }) {
             {several && (
               <div className="totals">
                 <div>
-                  <span className="muted">{t("Customer pays you")}</span> <strong className="num">{money(price, form.priceCurrency)}</strong>
+                  <span className="muted">{t("Customer pays you")}</span> <strong className="num"><Amounts list={prices} /></strong>
                 </div>
                 <div>
-                  <span className="muted">{t("You pay suppliers")}</span> <strong className="num">{money(cost, form.costCurrency)}</strong>
+                  <span className="muted">{t("You pay suppliers")}</span> <strong className="num"><Amounts list={costs} /></strong>
                 </div>
               </div>
             )}
@@ -520,9 +550,9 @@ function SaleForm({ id }: { id?: number }) {
               <strong className="num">{profit ? profitText(profit.value, profit.cur) : '—'}</strong>
               <span className="hint">
                 {profit?.approx
-                  ? t("Price and cost are in different currencies, so this uses the exchange rate below.")
-                  : price > 0 && profit
-                    ? t('{pct}% of the price', { pct: ((profit.value / price) * 100).toFixed(1) })
+                  ? t("This sale is in more than one currency, so this uses the exchange rate below.")
+                  : profit && prices[0].amount > 0
+                    ? t('{pct}% of the price', { pct: ((profit.value / prices[0].amount) * 100).toFixed(1) })
                     : t("Fills in as you type.")}
               </span>
             </div>
@@ -618,6 +648,29 @@ function SaleForm({ id }: { id?: number }) {
         </div>
       </form>
     </Page>
+  );
+}
+
+/** How many were sold: a number to type, with a step down and up beside it. */
+function QuantityField({ id, value, onChange }: { id: string; value: number | null; onChange: (n: number | null) => void }) {
+  const step = (by: number) => onChange(Math.min(MAX_QUANTITY, Math.max(1, (value ?? 1) + by)));
+  return (
+    <div className="input-group quantity">
+      <button type="button" className="step" onClick={() => step(-1)} disabled={(value ?? 1) <= 1} aria-label={t("One fewer")}>−</button>
+      <input
+        id={id}
+        className="input num"
+        inputMode="numeric"
+        autoComplete="off"
+        value={value ?? ''}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 3);
+          onChange(digits && Number(digits) ? Number(digits) : null);
+        }}
+        onBlur={() => value == null && onChange(1)}
+      />
+      <button type="button" className="step" onClick={() => step(1)} disabled={(value ?? 1) >= MAX_QUANTITY} aria-label={t("One more")}>+</button>
+    </div>
   );
 }
 

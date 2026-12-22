@@ -103,6 +103,10 @@ public struct Dashboard: Decodable, Sendable {
         public let priceCurrency: Currency
         public let customerName: String
         public let status: String
+        /// In each currency it was sold in (older servers: nil).
+        public let prices: [CurrencyTotal]?
+        public let quantity: Int?
+        public var totals: [CurrencyTotal] { prices ?? [CurrencyTotal(currency: priceCurrency, amount: price)] }
     }
 
     public struct MoneyAccount: Decodable, Sendable, Identifiable {
@@ -140,6 +144,35 @@ public struct Dashboard: Decodable, Sendable {
 
 // MARK: - Bookings
 
+/// What a booking comes to in one currency; dollars and dinars are never added together.
+public struct CurrencyTotal: Decodable, Sendable, Equatable, Hashable {
+    public let currency: Currency
+    public let amount: Int
+    public let refunded: Int
+    public var net: Int { amount - refunded }
+
+    public init(currency: Currency, amount: Int, refunded: Int = 0) {
+        self.currency = currency
+        self.amount = amount
+        self.refunded = refunded
+    }
+
+    /// Amounts added up per currency, in the order they first appear. A zero is
+    /// left out beside a real amount.
+    static func sum(_ parts: [(Currency, Int)]) -> [CurrencyTotal] {
+        var out: [CurrencyTotal] = []
+        for (currency, amount) in parts {
+            if let i = out.firstIndex(where: { $0.currency == currency }) {
+                out[i] = CurrencyTotal(currency: currency, amount: out[i].amount + amount)
+            } else {
+                out.append(CurrencyTotal(currency: currency, amount: amount))
+            }
+        }
+        let real = out.filter { $0.amount != 0 }
+        return real.isEmpty ? Array(out.prefix(1)) : real
+    }
+}
+
 public struct BookingRow: Decodable, Sendable, Identifiable, Hashable {
     public let id: Int
     public let number: Int
@@ -161,7 +194,12 @@ public struct BookingRow: Decodable, Sendable, Identifiable, Hashable {
     public let cost: Int?
     public let costCurrency: Currency?
     public let profitBase: Int?
+    /// In each currency it was sold in (older servers: nil).
+    public let prices: [CurrencyTotal]?
+    /// How many were sold, for a booking of one item.
+    public let quantity: Int?
 
+    public var totals: [CurrencyTotal] { prices ?? [CurrencyTotal(currency: priceCurrency, amount: price, refunded: refundedPrice)] }
     public var isVoid: Bool { status == "void" }
     public var ref: String { "B-\(number)" }
 }
@@ -206,6 +244,9 @@ public struct BookingDetail: Decodable, Sendable {
         public let cost: Int?
         public let refundedCost: Int?
         public let profitBase: Int?
+        /// The totals in each currency; price and cost above are only those in the first (older servers: nil).
+        public let prices: [CurrencyTotal]?
+        public let costs: [CurrencyTotal]?
 
         public var isActive: Bool { status == "active" }
         public var ref: String { "B-\(number)" }
@@ -218,7 +259,7 @@ public struct BookingDetail: Decodable, Sendable {
         public let email: String?
     }
 
-    /// One thing sold in a booking: a ticket, a hotel, a visa… in the booking's currencies.
+    /// One thing sold in a booking: a ticket, a hotel, a visa…, one or several of it, in its own currencies.
     public struct Item: Decodable, Sendable, Identifiable {
         public let id: Int
         public let service: String
@@ -233,8 +274,14 @@ public struct BookingDetail: Decodable, Sendable {
         public let returnDate: String?
         public let supplierId: Int?
         public let supplierName: String?
+        /// For all of them together.
         public let price: Int
         public let refundedPrice: Int
+        /// How many were sold, and the item's own currencies (older servers: nil).
+        public let quantity: Int?
+        public let priceCurrency: Currency?
+        public let costCurrency: Currency?
+        public var count: Int { max(1, quantity ?? 1) }
         // Owners and accountants only:
         public let cost: Int?
         public let refundedCost: Int?
@@ -253,6 +300,8 @@ public struct BookingDetail: Decodable, Sendable {
         /// Owners and accountants only.
         public let supplierAmount: Int?
         public let note: String?
+        /// The refunded item's currency (older servers: nil, the booking's).
+        public let customerCurrency: Currency?
     }
 
     public struct Payment: Decodable, Sendable, Identifiable {
@@ -283,10 +332,34 @@ public struct BookingDetail: Decodable, Sendable {
     public let refunds: [Refund]
     public let vouchers: [Payment]
 
-    /// What the customer has paid for this booking, less anything handed back
-    /// to them, in the booking's currency (the website's rule).
-    public var received: Int {
-        vouchers.filter { $0.status == "active" && $0.partyId == customer.id && $0.appliedCurrency == booking.priceCurrency }
+    /// What was sold, in each currency.
+    public var prices: [CurrencyTotal] {
+        booking.prices ?? [CurrencyTotal(currency: booking.priceCurrency, amount: booking.price, refunded: booking.refundedPrice)]
+    }
+    /// What it cost, in each currency; nil for sales agents.
+    public var costs: [CurrencyTotal]? {
+        booking.costs ?? booking.cost.map { [CurrencyTotal(currency: booking.costCurrency, amount: $0, refunded: booking.refundedCost ?? 0)] }
+    }
+
+    /// One currency of the booking: what it comes to, what came in, what is left.
+    public struct Due: Sendable, Equatable, Hashable {
+        public let currency: Currency
+        public let net: Int
+        public let received: Int
+        public var left: Int { max(0, net - received) }
+    }
+    /// Each currency is settled on its own: dollars paid leave the dinars still owed.
+    public var dues: [Due] { prices.map { Due(currency: $0.currency, net: $0.net, received: received(in: $0.currency)) } }
+    /// The currencies with something still to collect.
+    public var owing: [Due] { dues.filter { $0.left > 0 } }
+
+    /// What the customer has paid for this booking in the booking's own currency.
+    public var received: Int { received(in: booking.priceCurrency) }
+
+    /// What the customer has paid for this booking in a currency, less anything
+    /// handed back to them (the website's rule).
+    public func received(in currency: Currency) -> Int {
+        vouchers.filter { $0.status == "active" && $0.partyId == customer.id && $0.appliedCurrency == currency }
             .reduce(0) { sum, v in
                 sum + (v.type == "receipt" ? 1 : v.type == "payment" ? -1 : 0) * (v.appliedAmount ?? 0)
             }
@@ -386,11 +459,11 @@ public struct BookingInput: Encodable, Sendable, Equatable {
     public var segments: [Segment]? = nil
     public var tickets: [Ticket]? = nil
     public var passports: [Passport]? = nil
-    /// A booking of several things (two tickets, a hotel and a visa); nil for one,
-    /// which the fields above describe.
+    /// Everything sold, each with its quantity and currencies. The fields above
+    /// describe the booking for servers that know one item per booking.
     public var items: [Item]? = nil
 
-    /// One thing sold, priced in the booking's currencies.
+    /// One thing sold: how many, in its own currencies.
     public struct Item: Encodable, Sendable, Equatable {
         public var service: String
         public var description: String
@@ -399,14 +472,19 @@ public struct BookingInput: Encodable, Sendable, Equatable {
         public var travelDate: String?
         public var returnDate: String?
         public var supplierId: Int?
+        public var quantity: Int
+        /// For all of them together.
         public var price: Int
+        public var priceCurrency: Currency
         public var cost: Int
+        public var costCurrency: Currency
         /// A ticket's flights and ticket numbers; nil keeps what it has.
         public var segments: [Segment]? = nil
         public var tickets: [Ticket]? = nil
 
         enum CodingKeys: String, CodingKey {
-            case service, description, passengers, reference, travelDate, returnDate, supplierId, price, cost, segments, tickets
+            case service, description, passengers, reference, travelDate, returnDate, supplierId
+            case quantity, price, priceCurrency, cost, costCurrency, segments, tickets
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -418,8 +496,11 @@ public struct BookingInput: Encodable, Sendable, Equatable {
             try c.encode(travelDate, forKey: .travelDate)
             try c.encode(returnDate, forKey: .returnDate)
             try c.encode(supplierId, forKey: .supplierId)
+            try c.encode(quantity, forKey: .quantity)
             try c.encode(price, forKey: .price)
+            try c.encode(priceCurrency, forKey: .priceCurrency)
             try c.encode(cost, forKey: .cost)
+            try c.encode(costCurrency, forKey: .costCurrency)
             try c.encodeIfPresent(segments, forKey: .segments)
             try c.encodeIfPresent(tickets, forKey: .tickets)
         }

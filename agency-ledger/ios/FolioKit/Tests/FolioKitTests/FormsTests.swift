@@ -135,9 +135,59 @@ func bookingJSON(supplier: Bool = true, cost: Bool = true, refunds: String = "[]
         #expect(input.passengers == "Aram Ali\nShno Aziz", "everyone on it, each once")
         let json = String(decoding: try JSONEncoder().encode(input), as: UTF8.self)
         #expect(json.contains(#""items":[{"#))
-        // One item: sent as before, without a list.
+        // One item: a list of one, so its quantity and currencies are said too.
         d.extraItems = []
-        #expect(try #require(d.input(today: todayRates, enabled: company.currencies)).items == nil)
+        #expect(try #require(d.input(today: todayRates, enabled: company.currencies)).items?.count == 1)
+    }
+
+    @Test func itemsInDollarsAndDinarsWithAQuantity() throws {
+        var d = BookingDraft.new(today: "2026-12-05", company: company, userId: 1)
+        d.customer = PartyRef(id: 3, name: "Hawre")
+        d.quantity = 3
+        d.priceText = "300"
+        d.costText = "270"
+        d.addItem()
+        #expect(d.extraItems[0].priceCurrency == .USD, "starts as the last item's")
+        d.extraItems[0].service = "visa"
+        d.extraItems[0].quantity = 2
+        d.extraItems[0].priceCurrency = .IQD
+        d.extraItems[0].priceText = "146,000"
+        d.extraItems[0].costText = "60"
+        #expect(d.prices == [CurrencyTotal(currency: .USD, amount: 90_000), CurrencyTotal(currency: .IQD, amount: 29_200_000)])
+        #expect(d.costs == [CurrencyTotal(currency: .USD, amount: 93_000)])
+        // $900 + $200 of dinars − $930, at 1,460.
+        #expect(d.profit(base: .USD, today: todayRates, enabled: company.currencies) == .init(value: 17_000, currency: .USD, approximate: true))
+        let input = try #require(d.input(today: todayRates, enabled: company.currencies))
+        #expect(input.items?.map(\.quantity) == [3, 2])
+        #expect(input.items?.map(\.price) == [90_000, 29_200_000], "for all of them together")
+        #expect(input.items?.map(\.priceCurrency) == [.USD, .IQD])
+        #expect(input.price == 90_000 && input.priceCurrency == .USD, "never dollars and dinars added up")
+    }
+
+    @Test func aBookingOwedInTwoCurrenciesIsSettledInEach() throws {
+        let items = #"""
+        [{"id":1,"service":"flight","description":"EBL → IST","passengers":null,"reference":null,"travelDate":null,"returnDate":null,"supplierId":null,"supplierName":null,"quantity":3,"price":90000,"priceCurrency":"USD","costCurrency":"USD","refundedPrice":0,
+          "segments":[{"airline":"TK","flight":"789","cls":null,"date":"2026-12-20","from":"EBL","to":"IST","depart":null,"arrive":null,"nextDay":false}]},
+         {"id":2,"service":"visa","description":"Turkey","passengers":null,"reference":null,"travelDate":null,"returnDate":null,"supplierId":null,"supplierName":null,"quantity":2,"price":30000000,"priceCurrency":"IQD","costCurrency":"USD","refundedPrice":0}]
+        """#
+        let paid = #"[{"id":1,"type":"receipt","number":1,"date":"2026-12-02","amount":90000,"currency":"USD","accountName":"Cash","partyId":3,"appliedCurrency":"USD","appliedAmount":90000,"status":"active"}]"#
+        let json = bookingJSON(vouchers: paid, items: items).replacingOccurrences(of: #""price":45000,"priceCurrency":"USD","refundedPrice":0"#,
+            with: #""price":90000,"priceCurrency":"USD","refundedPrice":0,"prices":[{"currency":"USD","amount":90000,"refunded":0},{"currency":"IQD","amount":30000000,"refunded":0}]"#)
+        let detail = try decode(json, as: BookingDetail.self)
+        #expect(detail.owing == [BookingDetail.Due(currency: .IQD, net: 30_000_000, received: 0)], "the dollars are paid, the dinars are not")
+
+        let doc = Documents.invoice(detail, company: company, .load(.en))
+        guard case let .table(table) = doc.blocks.first else { Issue.record("no table"); return }
+        #expect(table.rows[0].cells[1] == "$900.00" && table.rows[0].details.contains("3 × $300.00"))
+        #expect(table.rows[1].cells[1].contains("300,000"))
+        #expect(doc.total?.value.contains("$900.00 · ") == true)
+
+        // Editing starts from the price of one, in each item's currency, with its flights.
+        var d = BookingDraft.editing(detail)
+        #expect(d.quantity == 3 && d.priceText == "300.00" && d.segments?.count == 1)
+        #expect(d.extraItems[0].quantity == 2 && d.extraItems[0].priceCurrency == .IQD)
+        d.customer = PartyRef(id: 3, name: "Hawre")
+        #expect(d.input(today: todayRates, enabled: company.currencies)?.items?.map(\.price) == [90_000, 30_000_000])
     }
 
     @Test func editingABookingOfSeveralItemsLoadsThemAll() throws {

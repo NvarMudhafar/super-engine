@@ -98,7 +98,7 @@ const passport = z.object({
   expiry: isoDate.nullable(),
 });
 
-/** One thing sold in a booking: a ticket, a hotel, a visa… Priced in the booking's currencies. */
+/** One thing sold in a booking: a ticket, a hotel, a visa…, one or several of it, in its own currencies. */
 export const bookingItem = z.object({
   service: z.enum(SERVICE_KEYS),
   description: text(300),
@@ -111,8 +111,14 @@ export const bookingItem = z.object({
   travelDate: isoDate.nullish(),
   returnDate: isoDate.nullish(),
   supplierId: id.nullish(),
+  /** How many were sold; left out, as it was (or one). */
+  quantity: z.number().int('must be a whole number').min(1, 'must be at least 1').max(999, 'must be 999 or less').optional(),
+  /** For all of them together: three tickets at $100 is $300. */
   price: money,
+  /** Left out, the booking's currencies (older apps). */
+  priceCurrency: currency.optional(),
   cost: money,
+  costCurrency: currency.optional(),
 });
 export type BookingItemInput = z.output<typeof bookingItem>;
 

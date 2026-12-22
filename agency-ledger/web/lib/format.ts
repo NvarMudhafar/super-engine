@@ -73,6 +73,11 @@ export function roundTo(minor: number, cur: Currency): number {
   return Math.round(minor / step) * step;
 }
 
+/** "$900.00 · 375,000 IQD": totals in each currency, less what was refunded unless told otherwise. */
+export function totalsText(list: { currency: Currency; amount: number; refunded?: number }[], gross = false): string {
+  return list.map((s) => money(s.amount - (gross ? 0 : (s.refunded ?? 0)), s.currency)).join(' · ');
+}
+
 export function balancesText(b: Balances | undefined, empty = '—'): string {
   const entries = Object.entries(b ?? {}).filter(([, v]) => v) as [Currency, number][];
   if (entries.length === 0) return empty;

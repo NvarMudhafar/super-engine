@@ -6,7 +6,7 @@ import { useLocation } from '../lib/router.tsx';
 import { DEMO, OFFICE } from '../lib/env.ts';
 import { useSession } from '../lib/session.tsx';
 import type { BookingDetail, StatementSection, Voucher } from '../lib/types.ts';
-import { ErrorNote, Icon, Loading } from '../components/ui.tsx';
+import { Amounts, ErrorNote, Icon, Loading } from '../components/ui.tsx';
 import { StatementTable } from './Parties.tsx';
 import { accountName } from '../lib/labels.ts';
 import { ltr, t } from '../lib/i18n.tsx';
@@ -107,10 +107,11 @@ export function PrintBooking({ id }: { id: number }) {
     return known ? t(known.label) : key;
   };
   // One line for each thing sold (bookings saved before items had just the one).
-  const lines = q.data.items?.length ? q.data.items : [{ ...b, price: b.price }];
+  const lines = q.data.items;
+  // How many and the price of one, once something was sold more than once.
+  const counted = lines.some((i) => i.quantity > 1);
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const ref = `B-${b.number}`;
-  const due = b.price - b.refundedPrice;
   return (
     <PrintFrame
       title={t('Invoice {ref}', { ref })}
@@ -132,6 +133,8 @@ export function PrintBooking({ id }: { id: number }) {
         <thead>
           <tr>
             <th>{t("Description")}</th>
+            {counted && <th className="num">{t("Quantity")}</th>}
+            {counted && <th className="num">{t("Price each")}</th>}
             <th className="num">{t("Amount")}</th>
           </tr>
         </thead>
@@ -156,24 +159,26 @@ export function PrintBooking({ id }: { id: number }) {
                   </div>
                 )}
               </td>
-              <td className="num">{money(item.price, b.priceCurrency)}</td>
+              {counted && <td className="num">{item.quantity}</td>}
+              {counted && <td className="num nowrap">{money(item.price / item.quantity, item.priceCurrency)}</td>}
+              <td className="num nowrap">{money(item.price, item.priceCurrency)}</td>
             </tr>
           ))}
           {q.data.refunds.map((r) => (
             <tr key={r.id}>
-              <td>
+              <td colSpan={counted ? 3 : 1}>
                 {t('Refund {date}', { date: date(r.date) })}
                 {r.note ? ` — ${r.note}` : ''}
               </td>
-              <td className="num">−{money(r.customerAmount, b.priceCurrency)}</td>
+              <td className="num">−{money(r.customerAmount, r.customerCurrency)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr className="print-total-row">
-            <td style={{ textAlign: 'end' }}>{t("Total")}</td>
+            <td style={{ textAlign: 'end' }} colSpan={counted ? 3 : 1}>{t("Total")}</td>
             <td className="num" style={{ fontSize: 16 }}>
-              {money(due, b.priceCurrency)}
+              <Amounts list={b.prices} />
             </td>
           </tr>
         </tfoot>

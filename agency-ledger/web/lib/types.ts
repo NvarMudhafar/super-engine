@@ -97,6 +97,13 @@ export interface StatementSection {
   lines: StatementLine[];
 }
 
+/** What a booking comes to in one currency; dollars and dinars are never added together. */
+export interface CurrencyTotal {
+  currency: Currency;
+  amount: number;
+  refunded: number;
+}
+
 export interface BookingRow {
   id: number;
   number: number;
@@ -125,6 +132,11 @@ export interface BookingRow {
   passportIssue: PassportIssue | null;
   /** Every item's service, in order. */
   services: string[];
+  /** The totals in each currency it was sold and bought in. */
+  prices: CurrencyTotal[];
+  costs: CurrencyTotal[];
+  /** How many were sold, for a booking of one item. */
+  quantity: number;
 }
 
 export interface BookingList {
@@ -144,7 +156,7 @@ export interface JournalLine {
   baseAmount: number;
 }
 
-/** One thing sold in a booking: a ticket, a hotel, a visa… in the booking's currencies. */
+/** One thing sold in a booking: a ticket, a hotel, a visa…, one or several of it, in its own currencies. */
 export interface BookingItem {
   id: number;
   service: string;
@@ -159,8 +171,12 @@ export interface BookingItem {
   returnDate: string | null;
   supplierId: number | null;
   supplierName: string | null;
+  quantity: number;
+  /** For all of them together. */
   price: number;
+  priceCurrency: Currency;
   cost: number;
+  costCurrency: Currency;
   refundedPrice: number;
   refundedCost: number;
   profitBase: number;
@@ -185,6 +201,10 @@ export interface BookingDetail {
     costCurrency: Currency;
     refundedPrice: number;
     refundedCost: number;
+    /** The totals in each currency; price and cost above are only those in the first. */
+    prices: CurrencyTotal[];
+    costs: CurrencyTotal[];
+    quantity: number;
     profitBase: number;
     notes: string | null;
     /** The rate the sale was agreed at (units per 1 USD), if one was recorded. */
@@ -202,10 +222,10 @@ export interface BookingDetail {
   };
   customer: { id: number; name: string; phone: string | null; email: string | null };
   supplier: { id: number; name: string } | null;
-  /** What was sold: one item for most bookings; the booking's price and cost are their totals. */
+  /** What was sold: one item for most bookings. */
   items: BookingItem[];
   agent: { id: number; name: string } | null;
-  refunds: { id: number; itemId: number | null; date: string; customerAmount: number; supplierAmount: number; note: string | null; createdBy: string | null }[];
+  refunds: { id: number; itemId: number | null; date: string; customerAmount: number; customerCurrency: Currency; supplierAmount: number; supplierCurrency: Currency; note: string | null; createdBy: string | null }[];
   vouchers: {
     id: number;
     type: VoucherType;

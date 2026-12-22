@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { SERVICES, serviceLabel, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
-import { date, money, monthStartIso, profitText, profitTone } from '../lib/format.ts';
+import { date, money, monthStartIso, profitText, profitTone, totalsText } from '../lib/format.ts';
 import { Link, navigate, setQuery, useLocation } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
 import type { BookingList, BookingRow } from '../lib/types.ts';
-import { Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+import { Amounts, Badge, Card, DateRange, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { t, tp } from '../lib/i18n.tsx';
 import { VISA_STAGE_LABELS, VISA_STAGES } from '../../shared/travel.ts';
 
@@ -145,6 +145,7 @@ export function BookingTable({
       <tbody>
         {rows.map((b) => {
           const pax = b.passengers?.split(/\r?\n|,/).map((s) => s.trim()).filter(Boolean) ?? [];
+          const refunded = b.prices.filter((p) => p.refunded > 0).map((p) => ({ currency: p.currency, amount: p.refunded }));
           return (
             <tr key={b.id} className={`click ${b.status === 'void' ? 'void' : ''}`} onClick={() => navigate(`/bookings/${b.id}`)}>
               <td className="nowrap">
@@ -156,16 +157,16 @@ export function BookingTable({
               <td className="nowrap">{date(b.date, true)}</td>
               {!hideCustomer && <td>{b.customerName}</td>}
               <td>
-                <div>{b.description || '—'}</div>
+                <div>{b.quantity > 1 && <span className="num">{b.quantity} × </span>}{b.description || (b.quantity > 1 ? t(serviceLabel(b.service)) : '—')}</div>
                 <div className="cell-sub">
                   {[pax.length ? `${pax[0]}${pax.length > 1 ? ` +${pax.length - 1}` : ''}` : null, b.reference, b.travelDate ? t('travels {date}', { date: date(b.travelDate, true) }) : null]
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
-                {(b.status === 'void' || b.refundedPrice > 0 || b.visaStatus || b.passportIssue) && (
+                {(b.status === 'void' || refunded.length > 0 || b.visaStatus || b.passportIssue) && (
                   <div className="row" style={{ marginTop: 4, gap: 6 }}>
                     {b.status === 'void' && <Badge tone="bad">{t("Deleted")}</Badge>}
-                    {b.status !== 'void' && b.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+                    {b.status !== 'void' && refunded.length > 0 && <Badge>{t('Refunded {amount}', { amount: totalsText(refunded) })}</Badge>}
                     {b.status !== 'void' && b.visaStatus && (
                       <Badge tone={b.visaStatus === 'rejected' ? 'bad' : b.visaStatus === 'delivered' ? 'good' : 'info'}>{t(VISA_STAGE_LABELS[b.visaStatus])}</Badge>
                     )}
@@ -177,8 +178,8 @@ export function BookingTable({
                   </div>
                 )}
               </td>
-              <td className="num">{money(b.price - b.refundedPrice, b.priceCurrency)}</td>
-              {finance && <td className="num">{money(b.cost - b.refundedCost, b.costCurrency)}</td>}
+              <td className="num"><Amounts list={b.prices} /></td>
+              {finance && <td className="num"><Amounts list={b.costs} /></td>}
               {finance && <td className={`num ${profitTone(b.profitBase)}`}>{profitText(b.profitBase, base)}</td>}
             </tr>
           );

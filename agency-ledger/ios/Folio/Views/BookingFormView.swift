@@ -75,9 +75,31 @@ struct BookingFormView: View {
         }
     }
 
+    /// How many of the same were sold.
+    private func quantityRow(_ value: Binding<Int>) -> some View {
+        Stepper(value: value, in: 1...999) {
+            HStack {
+                Text(model.t("Quantity")).font(.folio(15, .regular, model.language))
+                Spacer()
+                Text(verbatim: "\(value.wrappedValue)").font(.amount(16, .semibold))
+            }
+        }
+    }
+
+    /// "3 × $300.00 = $900.00", once there is more than one.
+    private func eachHint(_ text: String, _ currency: Currency, _ quantity: Int) -> String? {
+        guard quantity > 1, let one = typedAmount(text, currency), one > 0 else { return nil }
+        return "\(quantity) × \(model.money(one, currency)) = \(model.money(one * quantity, currency))"
+    }
+
+    /// "$900.00 · 375,000 IQD".
+    private func amounts(_ list: [CurrencyTotal]) -> String {
+        list.map { model.money($0.net, $0.currency) }.joined(separator: " · ")
+    }
+
     /// A second (third…) thing in the booking: its own service, travellers, supplier, price and cost.
     @ViewBuilder
-    private func extraItemSection(_ x: ItemDraft, number: Int, _ d: BookingDraft) -> some View {
+    private func extraItemSection(_ x: ItemDraft, number: Int, currencies: [Currency]) -> some View {
         let hints = x.hints
         Section {
             servicePicker(x.service) { key in item(x.id, \.service, default: x.service).wrappedValue = key }
@@ -108,12 +130,19 @@ struct BookingFormView: View {
                     if draft?.extraItems[i].travelDate == nil { draft?.extraItems[i].travelDate = all.first?.date }
                 }
             }
-            // In the booking's currencies, chosen on the first item.
-            MoneyField(label: model.t("Customer pays you"), text: item(x.id, \.priceText, default: ""), currency: d.priceCurrency,
-                       currencies: [d.priceCurrency], onCurrency: { _ in }, hint: hints.price.map { model.t($0) })
-            MoneyField(label: model.t("You pay the supplier"), text: item(x.id, \.costText, default: ""), currency: d.costCurrency,
-                       currencies: [d.costCurrency], onCurrency: { _ in },
-                       hint: model.t(hints.cost ?? "Leave at 0 if it is your own service."))
+            quantityRow(item(x.id, \.quantity, default: 1))
+            // Each item in its own currencies: a ticket in dollars, a visa in dinars.
+            MoneyField(label: model.t(x.quantity > 1 ? "Customer pays you, each" : "Customer pays you"),
+                       text: item(x.id, \.priceText, default: ""), currency: x.priceCurrency, currencies: currencies,
+                       onCurrency: { c in
+                           item(x.id, \.priceCurrency, default: c).wrappedValue = c
+                           item(x.id, \.costCurrency, default: c).wrappedValue = c
+                       },
+                       hint: eachHint(x.priceText, x.priceCurrency, x.quantity) ?? hints.price.map { model.t($0) })
+            MoneyField(label: model.t(x.quantity > 1 ? "You pay the supplier, each" : "You pay the supplier"),
+                       text: item(x.id, \.costText, default: ""), currency: x.costCurrency, currencies: currencies,
+                       onCurrency: { c in item(x.id, \.costCurrency, default: c).wrappedValue = c },
+                       hint: eachHint(x.costText, x.costCurrency, x.quantity) ?? model.t(hints.cost ?? "Leave at 0 if it is your own service."))
             PartyField(kind: "supplier", label: model.t("Supplier"), value: item(x.id, \.supplier, default: nil), optional: true)
             Button(role: .destructive) {
                 draft?.extraItems.removeAll { $0.id == x.id }
@@ -167,12 +196,14 @@ struct BookingFormView: View {
             }
 
             Section(model.t("Price")) {
+                quantityRow(binding(\.quantity, default: 1))
                 // The supplier is usually paid in the same currency; it can be changed after.
-                MoneyField(label: model.t("Customer pays you"), text: binding(\.priceText, default: ""), currency: d.priceCurrency,
-                           currencies: currencies, onCurrency: { draft?.priceCurrency = $0; draft?.costCurrency = $0 }, hint: hints.price.map { model.t($0) })
-                MoneyField(label: model.t("You pay the supplier"), text: binding(\.costText, default: ""), currency: d.costCurrency,
+                MoneyField(label: model.t(d.quantity > 1 ? "Customer pays you, each" : "Customer pays you"), text: binding(\.priceText, default: ""), currency: d.priceCurrency,
+                           currencies: currencies, onCurrency: { draft?.priceCurrency = $0; draft?.costCurrency = $0 },
+                           hint: eachHint(d.priceText, d.priceCurrency, d.quantity) ?? hints.price.map { model.t($0) })
+                MoneyField(label: model.t(d.quantity > 1 ? "You pay the supplier, each" : "You pay the supplier"), text: binding(\.costText, default: ""), currency: d.costCurrency,
                            currencies: currencies, onCurrency: { draft?.costCurrency = $0 },
-                           hint: model.t(hints.cost ?? "Leave at 0 if it is your own service."))
+                           hint: eachHint(d.costText, d.costCurrency, d.quantity) ?? model.t(hints.cost ?? "Leave at 0 if it is your own service."))
                 PartyField(kind: "supplier", label: model.t("Supplier"), value: binding(\.supplier, default: nil), optional: true)
                 if d.extraItems.isEmpty {
                     profitRow(d, me: me)
@@ -181,7 +212,7 @@ struct BookingFormView: View {
             }
 
             ForEach(Array(d.extraItems.enumerated()), id: \.element.id) { n, x in
-                extraItemSection(x, number: n + 2, d)
+                extraItemSection(x, number: n + 2, currencies: currencies)
             }
 
             Section {
@@ -195,8 +226,8 @@ struct BookingFormView: View {
 
             if !d.extraItems.isEmpty {
                 Section(model.t("Total")) {
-                    ResultRow(label: model.t("Customer pays you"), value: d.price.map { model.money($0, d.priceCurrency) } ?? "—")
-                    ResultRow(label: model.t("You pay suppliers"), value: model.money(d.cost, d.costCurrency))
+                    ResultRow(label: model.t("Customer pays you"), value: d.isPriced ? amounts(d.prices) : "—")
+                    ResultRow(label: model.t("You pay suppliers"), value: amounts(d.costs))
                     profitRow(d, me: me)
                     rateLine(d, me: me)
                 }
@@ -229,9 +260,9 @@ struct BookingFormView: View {
     private func profitRow(_ d: BookingDraft, me: Me) -> some View {
         let currencies = me.company.currencies
         let profit = d.profit(base: me.company.baseCurrency, today: me.rates, enabled: currencies)
-        let price = d.price ?? 0
+        let price = d.prices.first?.amount ?? 0
         let hint: String = {
-            if profit?.approximate == true { return model.t("Price and cost are in different currencies, so this uses the exchange rate below.") }
+            if profit?.approximate == true { return model.t("This sale is in more than one currency, so this uses the exchange rate below.") }
             if price > 0, let p = profit { return model.t("{pct}% of the price", ["pct": String(format: "%.1f", Double(p.value) / Double(price) * 100)]) }
             return model.t("Fills in as you type.")
         }()

@@ -35,6 +35,7 @@ interface BookingRow {
   customer: string;
   supplier: string | null;
   soldBy: string | null;
+  quantity: number;
   price: number;
   priceCurrency: Currency;
   refundedPrice: number;
@@ -106,6 +107,7 @@ function bookingColumns(base: Currency): Column<BookingRow>[] {
     { label: t('Return date'), value: (r) => r.returnDate },
     { label: t('Supplier'), value: (r) => r.supplier, typed: true },
     { label: t('Sold by'), value: (r) => r.soldBy, typed: true },
+    { label: t('Quantity'), value: (r) => r.quantity },
     { label: t('Price'), value: (r) => csvAmount(r.price, r.priceCurrency) },
     { label: t('Price currency'), value: (r) => r.priceCurrency },
     { label: t('Refunded to the customer'), value: (r) => csvAmount(r.refundedPrice, r.priceCurrency) },

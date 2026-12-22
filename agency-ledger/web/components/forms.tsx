@@ -1,5 +1,5 @@
 import { PRINT_VERB } from '../lib/env.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { serviceLabel, VOUCHER_PREFIX, type Currency, type VoucherType } from '../../shared/domain.ts';
 import { get, post, useQuery } from '../lib/api.ts';
 import { balancesText, convert, money, pair, profitText, rateText, toBase } from '../lib/format.ts';
@@ -27,21 +27,51 @@ export interface VoucherPreset {
   currency?: Currency;
   amount?: number;
   accountId?: number;
+  /** What is still owed on the booking, when that is in more than one currency. */
+  dues?: { currency: Currency; amount: number }[];
   /** Rates agreed on the booking this payment is for. */
   rates?: Partial<Record<Currency, number>> | null;
 }
 
-export function VoucherForm({
-  type,
-  preset = {},
-  onClose,
-  onSaved,
-}: {
+interface VoucherFormProps {
   type: VoucherType;
   preset?: VoucherPreset;
   onClose: () => void;
   onSaved?: (id: number) => void;
-}) {
+}
+
+/**
+ * A booking owed in dollars and in dinars is paid one currency at a time: the
+ * form asks which, and starts again from that amount and a cash box for it.
+ */
+export function VoucherForm(props: VoucherFormProps) {
+  // As it stood when the form opened: saving one part reloads the page behind.
+  const [dues] = useState(props.preset?.dues ?? []);
+  const [part, setPart] = useState(0);
+  if (dues.length < 2) return <OneVoucherForm {...props} />;
+  const due = dues[part];
+  return (
+    <OneVoucherForm
+      key={due.currency}
+      {...props}
+      preset={{ ...props.preset, currency: due.currency, amount: due.amount }}
+      partPicker={
+        <Field label={t("Which part are they paying?")} className="full">
+          <div>
+            <Segmented
+              value={String(part)}
+              onChange={(v) => setPart(Number(v))}
+              options={dues.map((d, n) => ({ value: String(n), label: <span className="num">{money(d.amount, d.currency)}</span> }))}
+              label={t("Which part are they paying?")}
+            />
+          </div>
+        </Field>
+      }
+    />
+  );
+}
+
+function OneVoucherForm({ type, preset = {}, onClose, onSaved, partPicker }: VoucherFormProps & { partPicker?: ReactNode }) {
   const { me, base, currencies } = useSession();
   const toast = useToast();
   const accountsQ = useQuery<{ accounts: Account[] }>('/accounts');
@@ -223,6 +253,7 @@ export function VoucherForm({
   return (
     <FormModal title={title} submitLabel={t("Save")} onClose={onClose} onSubmit={submit} wide>
       <div className="form-grid">
+        {partPicker}
         {(type === 'receipt' || type === 'payment') && (
           <>
             <div className="field full">
@@ -249,7 +280,12 @@ export function VoucherForm({
                   />
                 )}
               </div>
-              <PartyPicker kind={partyKind} value={partyId} onChange={(id) => setPartyId(id)} autoFocus={!preset.partyId} />
+              {preset.bookingId ? (
+                // The booking says who: nothing to choose, and no list over the form.
+                <strong>{party?.name ?? '…'}</strong>
+              ) : (
+                <PartyPicker kind={partyKind} value={partyId} onChange={(id) => setPartyId(id)} autoFocus={!preset.partyId} />
+              )}
               {party && (
                 <div className="hint">
                   {tn(partyKind === 'customer' ? 'They owe you: {amount}' : 'You owe them: {amount}', {
@@ -429,14 +465,20 @@ export function refundKept(
  */
 export function RefundForm({
   booking,
-  received,
+  receivedIn,
   items,
   onClose,
   onSaved,
 }: {
-  booking: {
+  booking: { id: number; number: number; rates?: Partial<Record<Currency, number>> | null };
+  /** What the customer has paid against this booking in a currency; nothing paid means nothing to hand back. */
+  receivedIn: (cur: Currency) => number;
+  /** What was sold: a booking of several items is refunded one at a time, each in its own currencies. */
+  items: {
     id: number;
-    number: number;
+    service: string;
+    description: string | null;
+    quantity: number;
     price: number;
     priceCurrency: Currency;
     /** Absent for sales agents. */
@@ -445,49 +487,52 @@ export function RefundForm({
     refundedPrice: number;
     refundedCost?: number;
     supplierId: number | null;
-    rates?: Partial<Record<Currency, number>> | null;
-  };
-  /** What the customer has paid against this booking; nothing paid means nothing to hand back. */
-  received?: number;
-  /** A booking of several items is refunded one item at a time. */
-  items?: { id: number; service: string; description: string | null; price: number; cost?: number; refundedPrice: number; refundedCost?: number; supplierId: number | null }[];
+  }[];
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { me, can } = useSession();
-  const several = (items?.length ?? 0) > 1;
-  const [itemId, setItemId] = useState<number | null>(several ? null : items?.[0]?.id ?? null);
-  const item = several ? items!.find((i) => i.id === itemId) ?? null : null;
-  // What is being refunded: the chosen item, or the whole booking when it has one.
-  const what = item ? { ...item, cost: booking.cost != null ? item.cost : undefined } : booking;
-  const seesCost = booking.cost != null;
+  const several = items.length > 1;
+  const [itemId, setItemId] = useState<number | null>(several ? null : items[0].id);
+  const item = items.find((i) => i.id === itemId) ?? null;
+  const what = item ?? items[0];
+  const priceCur = what.priceCurrency;
+  const costCur = what.costCurrency;
+  const seesCost = what.cost != null;
   const handsCash = can('cash.write');
   const accountsQ = useQuery<{ accounts: Account[] }>(handsCash ? '/accounts' : null);
-  const boxes = (accountsQ.data?.accounts ?? []).filter((a) => a.role === 'money' && !a.archived && a.currency === booking.priceCurrency);
+  const boxes = (accountsQ.data?.accounts ?? []).filter((a) => a.role === 'money' && !a.archived && a.currency === priceCur);
   const leftPrice = what.price - what.refundedPrice;
   const leftCost = seesCost ? (what.cost ?? 0) - (what.refundedCost ?? 0) : null;
   const [date, setDate] = useState(me.today);
   const [supplierAmount, setSupplierAmount] = useState<number | null>(null);
   const [customerAmount, setCustomerAmount] = useState<number | null>(null);
   const [note, setNote] = useState('');
-  const [payBack, setPayBack] = useState(handsCash && received !== 0);
+  const [payBackChoice, setPayBack] = useState<boolean | null>(null);
+  const payBack = payBackChoice ?? (handsCash && receivedIn(priceCur) !== 0);
   const [payFrom, setPayFrom] = useState<number | null>(null);
-  const from = payFrom ?? boxes[0]?.id ?? null;
+  const from = (boxes.some((a) => a.id === payFrom) ? payFrom : null) ?? boxes[0]?.id ?? null;
 
   const base = me.company.baseCurrency;
   const rates = { ...me.rates, ...(booking.rates ?? {}) };
   const sup = what.supplierId ? (supplierAmount ?? 0) : 0;
   const cust = customerAmount ?? 0;
-  const kept = sup || cust ? refundKept({ customerAmount: cust, supplierAmount: sup }, booking.priceCurrency, booking.costCurrency, base, rates) : null;
-  // The booking's profit once this refund is in: what is left of the price minus what is left of the cost.
+  const kept = sup || cust ? refundKept({ customerAmount: cust, supplierAmount: sup }, priceCur, costCur, base, rates) : null;
+  // The booking's profit once this refund is in: what is left of every price minus what is left of every cost.
   const after = (() => {
-    if (leftCost == null) return null;
-    const price = leftPrice - cust;
-    const cost = leftCost - sup;
-    if (booking.priceCurrency === booking.costCurrency) return { value: price - cost, cur: booking.priceCurrency };
-    const p = toBase(price, booking.priceCurrency, base, rates);
-    const c = toBase(cost, booking.costCurrency, base, rates);
-    return p == null || c == null ? null : { value: p - c, cur: base };
+    if (leftCost == null || !item) return null;
+    const parts = items.flatMap((i) => [
+      { cur: i.priceCurrency, amount: i.price - i.refundedPrice - (i === item ? cust : 0) },
+      { cur: i.costCurrency, amount: -((i.cost ?? 0) - (i.refundedCost ?? 0) - (i === item ? sup : 0)) },
+    ]).filter((p) => p.amount !== 0);
+    if (parts.every((p) => p.cur === parts[0].cur)) return { value: parts.reduce((s, p) => s + p.amount, 0), cur: parts[0]?.cur ?? priceCur };
+    let value = 0;
+    for (const p of parts) {
+      const v = toBase(p.amount, p.cur, base, rates);
+      if (v == null) return null;
+      value += v;
+    }
+    return { value, cur: base };
   })();
 
   return (
@@ -496,9 +541,9 @@ export function RefundForm({
       submitLabel={t("Save refund")}
       onClose={onClose}
       onSubmit={async () => {
-        if (several && !item) throw new Error(t("Choose which item is being refunded."));
+        if (!item) throw new Error(t("Choose which item is being refunded."));
         await post(`/bookings/${booking.id}/refunds`, {
-          itemId: several ? item!.id : null,
+          itemId: item.id,
           date,
           customerAmount: cust,
           supplierAmount: sup,
@@ -522,13 +567,14 @@ export function RefundForm({
                 setItemId(Number(e.target.value) || null);
                 setSupplierAmount(null);
                 setCustomerAmount(null);
+                setPayBack(null);
               }}
               autoFocus
             >
               <option value="">{t("Choose…")}</option>
-              {items!.map((i) => (
+              {items.map((i) => (
                 <option key={i.id} value={i.id} disabled={i.price - i.refundedPrice <= 0 && (i.cost ?? 0) - (i.refundedCost ?? 0) <= 0}>
-                  {[t(serviceLabel(i.service)), i.description, money(i.price, booking.priceCurrency)].filter(Boolean).join(' · ')}
+                  {[`${i.quantity > 1 ? `${i.quantity} × ` : ''}${t(serviceLabel(i.service))}`, i.description, money(i.price, i.priceCurrency)].filter(Boolean).join(' · ')}
                 </option>
               ))}
             </select>
@@ -540,28 +586,28 @@ export function RefundForm({
             hint={
               leftCost == null
                 ? t("What the airline or ticketing agent refunds, after their penalty.")
-                : t('You paid them {amount}. Take off any penalty they keep.', { amount: money(leftCost, booking.costCurrency) })
+                : t('You paid them {amount}. Take off any penalty they keep.', { amount: money(leftCost, costCur) })
             }
             htmlFor="r-supp"
           >
-            <MoneyField id="r-supp" value={supplierAmount} currency={booking.costCurrency} onChange={setSupplierAmount} autoFocus={!several} />
+            <MoneyField id="r-supp" value={supplierAmount} currency={costCur} onChange={setSupplierAmount} autoFocus={!several} />
           </Field>
         ) : (
           <div />
         )}
-        <Field label={t("Give back to the customer")} hint={t('Most you can give back: {amount}', { amount: money(leftPrice, booking.priceCurrency) })} htmlFor="r-cust">
-          <MoneyField id="r-cust" value={customerAmount} currency={booking.priceCurrency} onChange={setCustomerAmount} autoFocus={!several && !what.supplierId} />
+        <Field label={t("Give back to the customer")} hint={t('Most you can give back: {amount}', { amount: money(leftPrice, priceCur) })} htmlFor="r-cust">
+          <MoneyField id="r-cust" value={customerAmount} currency={priceCur} onChange={setCustomerAmount} autoFocus={!several && !what.supplierId} />
         </Field>
         {cust > 0 &&
           (handsCash ? (
             <div className="field full">
               <label className="check">
                 <input type="checkbox" checked={payBack && boxes.length > 0} disabled={boxes.length === 0} onChange={(e) => setPayBack(e.target.checked)} />
-                {t('Hand the customer their {amount} now', { amount: money(cust, booking.priceCurrency) })}
+                {t('Hand the customer their {amount} now', { amount: money(cust, priceCur) })}
               </label>
               {boxes.length === 0 ? (
                 <div className="hint">
-                  {t('No cash box holds {currency}. Record the refund, then pay them from Cash & bank.', { currency: booking.priceCurrency })}
+                  {t('No cash box holds {currency}. Record the refund, then pay them from Cash & bank.', { currency: priceCur })}
                 </div>
               ) : (
                 payBack && (

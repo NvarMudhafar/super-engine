@@ -13,6 +13,8 @@ struct PaymentView: View {
         var party: PartyRef?
         var booking: (id: Int, ref: String, left: Int)?
         var currency: Currency?
+        /// What is still owed on the booking in each currency: paid one at a time.
+        var dues: [BookingDetail.Due] = []
         /// The rates the booking was sold at.
         var rates: Rates?
     }
@@ -36,6 +38,11 @@ struct PaymentView: View {
     @State private var error: String?
     @State private var key = APIClient.newIdempotencyKey()
     @State private var saved: VoucherRow?
+    /// Which of the booking's currencies is being paid, when it is owed in more than one.
+    @State private var due: BookingDetail.Due?
+
+    private var settling: Currency? { due?.currency ?? preset.currency }
+    private var leftToPay: Int? { due?.left ?? preset.booking?.left }
 
     private var customerSide: Bool { kind == .customerPaid }
     private var account: Account? { accounts.first { $0.id == accountId } }
@@ -72,7 +79,22 @@ struct PaymentView: View {
             Section {
                 if let booking = preset.booking, let p = preset.party {
                     Text(verbatim: "\(booking.ref) · \(p.name)").font(.folio(15, .semibold, model.language))
-                    DetailRow(label: model.t("Left to pay"), value: model.money(booking.left, preset.currency ?? me.company.baseCurrency), valueColor: Folio.collect)
+                    if preset.dues.count > 1 {
+                        VStack(alignment: .leading, spacing: 6) {
+                            FieldLabel(text: model.t("Which part are they paying?"))
+                            Picker(model.t("Which part are they paying?"), selection: Binding(get: { due ?? preset.dues.first }, set: { d in
+                                due = d
+                                start(me)
+                            })) {
+                                ForEach(preset.dues, id: \.currency) { d in
+                                    Text(model.money(d.left, d.currency)).tag(Optional(d))
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                    } else {
+                        DetailRow(label: model.t("Left to pay"), value: model.money(leftToPay ?? booking.left, settling ?? me.company.baseCurrency), valueColor: Folio.collect)
+                    }
                 } else if preset.party != nil {
                     Text(party?.name ?? "").font(.folio(15, .semibold, model.language))
                 } else {
@@ -195,15 +217,20 @@ struct PaymentView: View {
         } catch {
             self.error = model.handle(error)
         }
+        start(me)
+    }
+
+    /// The amount, the cash box and the rate for what is being paid.
+    private func start(_ me: Me) {
         // A cash box in the currency being settled, to start with.
-        let want = preset.currency ?? me.company.baseCurrency
+        let want = settling ?? me.company.baseCurrency
         let box = accounts.first { $0.currency == want } ?? accounts.first
         accountId = box?.id
-        appliedTouched = preset.currency != nil
+        appliedTouched = settling != nil
         var d = PaymentDraft(kind: kind, accountCurrency: box?.currency ?? want, appliedCurrency: want, today: me.rates, agreed: preset.rates)
-        if let left = preset.booking?.left, left > 0, box?.currency == want { d.setAmount(amountFieldText(left, want)) }
+        if let left = leftToPay, left > 0, box?.currency == want { d.setAmount(amountFieldText(left, want)) }
         // Screenshots: a dollar booking paid in dinars.
-        if model.shot == "pay", want != .IQD, let left = preset.booking?.left, left > 0,
+        if model.shot == "pay", want != .IQD, let left = leftToPay, left > 0,
            let dinars = accounts.first(where: { $0.currency == .IQD }) {
             accountId = dinars.id
             accountTouched = true

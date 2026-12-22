@@ -66,8 +66,13 @@ formal written Arabic of Iraqi offices, with their words: قاصة, زبون, م
   item**). The customer owes the total; each supplier is owed its part; profit
   by service counts each item as what it is. The invoice has a line per item,
   the booking page offers an itinerary and a voucher per stay, and a refund
-  is for one item. All items of a booking are sold in one currency and bought
-  in one currency.
+  is for one item. Each item has its own
+  currencies: a ticket in dollars and a visa in dinars share a booking. The
+  customer then owes each currency on its own; the invoice, what is left to
+  pay and the reports keep them apart, and a payment settles one at a time.
+- **Quantity**: sell three of the same ticket on one line. You type the price
+  and cost of one; the invoice shows the quantity, the price each and the
+  amount.
 - **Flights**: on a flight or ticket change, type each flight: number (TK
   789), date, from and to (EBL, IST) and, if known, the times. They print on
   the itinerary; left empty, the description becomes the route and airline

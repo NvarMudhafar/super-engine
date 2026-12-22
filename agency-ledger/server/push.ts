@@ -179,7 +179,7 @@ export interface Notifier {
   /** A customer paid (a receipt): tell the owners and accountants. */
   customerPaid(companyId: number, actorId: number, voucherId: number): void;
   /** A refund someone else has to hand back in cash: tell whoever holds the cash. */
-  refundToHandBack(companyId: number, actorId: number, bookingId: number, amount: number): void;
+  refundToHandBack(companyId: number, actorId: number, bookingId: number, amount: number, currency: Currency): void;
   /** Wait for pushes on their way (tests, shutdown). */
   settle(): Promise<void>;
   close(): void;
@@ -240,9 +240,9 @@ export function createNotifier(sql: Sql, apns: Apns | null, log: (msg: string) =
       });
     },
 
-    refundToHandBack(companyId, actorId, bookingId, amount) {
-      const b = sql.get<{ number: number; price_currency: Currency; customer: string }>(
-        `SELECT b.number, b.price_currency, p.name AS customer FROM bookings b JOIN parties p ON p.id = b.customer_id
+    refundToHandBack(companyId, actorId, bookingId, amount, currency) {
+      const b = sql.get<{ number: number; customer: string }>(
+        `SELECT b.number, p.name AS customer FROM bookings b JOIN parties p ON p.id = b.customer_id
           WHERE b.id = ? AND b.company_id = ?`,
         bookingId,
         companyId,
@@ -250,7 +250,7 @@ export function createNotifier(sql: Sql, apns: Apns | null, log: (msg: string) =
       if (!b || amount <= 0) return;
       deliver(companyId, actorId, 'cash.write', (lang) => ({
         title: tr('Refund to hand back', lang),
-        body: tr('Give {name} back {amount} for B-{n}.', lang, { name: b.customer, amount: moneyText(amount, b.price_currency, lang), n: b.number }),
+        body: tr('Give {name} back {amount} for B-{n}.', lang, { name: b.customer, amount: moneyText(amount, currency, lang), n: b.number }),
         data: { bookingId },
         thread: 'refunds',
       }));

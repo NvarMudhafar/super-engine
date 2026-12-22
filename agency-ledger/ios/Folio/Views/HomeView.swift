@@ -182,9 +182,13 @@ struct HomeView: View {
                                     .lineLimit(1)
                             }
                             Spacer()
-                            Text(model.money(b.price, b.priceCurrency)).font(.amount(15))
-                                .foregroundStyle(b.status == "void" ? Folio.muted : Folio.ink)
-                                .strikethrough(b.status == "void")
+                            VStack(alignment: .trailing, spacing: 2) {
+                                ForEach(b.totals, id: \.currency) { p in
+                                    Text(model.money(p.amount, p.currency)).font(.amount(15))
+                                        .foregroundStyle(b.status == "void" ? Folio.muted : Folio.ink)
+                                        .strikethrough(b.status == "void")
+                                }
+                            }
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)

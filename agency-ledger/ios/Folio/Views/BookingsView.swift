@@ -83,6 +83,13 @@ struct BookingRowView: View {
     @Environment(AppModel.self) private var model
     let booking: BookingRow
 
+    /// "Flight", or "3 × Flight".
+    private var what: String {
+        let service = model.t(Service.label(booking.service))
+        guard let n = booking.quantity, n > 1 else { return service }
+        return "\(n) × \(service)"
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
@@ -92,16 +99,19 @@ struct BookingRowView: View {
                         .foregroundStyle(Folio.ink)
                     if booking.isVoid { StatusBadge(text: model.t("Deleted"), tone: .overdue) }
                 }
-                Text([model.t(Service.label(booking.service)), booking.description, model.date(booking.date, short: true)].compactMap { $0 }.joined(separator: " · "))
+                Text([what, booking.description, model.date(booking.date, short: true)].compactMap { $0 }.joined(separator: " · "))
                     .font(.folio(13, .regular, model.language))
                     .foregroundStyle(Folio.muted)
                     .lineLimit(2)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 3) {
-                Text(model.money(booking.price - booking.refundedPrice, booking.priceCurrency))
-                    .font(.amount(15))
-                    .foregroundStyle(Folio.ink)
+                // A line for each currency it was sold in.
+                ForEach(booking.totals, id: \.currency) { p in
+                    Text(model.money(p.net, p.currency))
+                        .font(.amount(15))
+                        .foregroundStyle(Folio.ink)
+                }
                 if let profit = booking.profitBase, let base = model.me?.company.baseCurrency, !booking.isVoid {
                     Text(model.money(profit, base, sign: true))
                         .font(.amount(12, .medium))
@@ -147,8 +157,9 @@ struct BookingDetailView: View {
                 case .pay:
                     PaymentView(kind: .customerPaid, preset: .init(
                         party: PartyRef(id: detail.customer.id, name: detail.customer.name),
-                        booking: (detail.booking.id, detail.booking.ref, detail.left),
-                        currency: detail.booking.priceCurrency,
+                        booking: (detail.booking.id, detail.booking.ref, detail.owing.first?.left ?? 0),
+                        currency: detail.owing.first?.currency ?? detail.booking.priceCurrency,
+                        dues: detail.owing,
                         rates: detail.booking.rates))
                 case .refund:
                     RefundView(detail: detail)
@@ -182,11 +193,11 @@ struct BookingDetailView: View {
     @ViewBuilder
     private func actionBar(_ d: BookingDetail) -> some View {
         let active = d.booking.isActive && model.canWrite
-        let canPay = active && model.can("receipts.write") && d.left > 0
+        let canPay = active && model.can("receipts.write") && !d.owing.isEmpty
         // Several items: edited and refunded item by item on the website.
         let canRefund = active && model.can("bookings.refund") && !d.hasSeveralItems
         // A refunded booking is changed with refunds, not edits.
-        let canEdit = active && model.can("bookings.manage") && d.booking.refundedPrice == 0 && (d.booking.refundedCost ?? 0) == 0
+        let canEdit = active && model.can("bookings.manage") && d.refunds.isEmpty
         VStack(spacing: 10) {
             if canPay {
                 Button { sheet = .pay } label: { Label(model.t("Customer paid"), systemImage: "banknote") }
@@ -223,10 +234,10 @@ struct BookingDetailView: View {
                 if canEdit {
                     Button { sheet = .edit } label: { Label(model.t("Edit"), systemImage: "pencil") }
                 }
-                if active, d.left > 0, Phone.whatsAppNumber(d.customer.phone) != nil {
+                if active, !d.owing.isEmpty, Phone.whatsAppNumber(d.customer.phone) != nil {
                     // Still owing: the WhatsApp tile carries the reminder for this booking.
                     WhatsAppReminder(phone: d.customer.phone, name: d.customer.name,
-                                     owing: [d.booking.priceCurrency.rawValue: d.left],
+                                     owing: Dictionary(d.owing.map { ($0.currency.rawValue, $0.left) }) { a, _ in a },
                                      booking: (ref: d.booking.ref, service: Service.label(d.booking.service)), style: .tile)
                 } else if Phone.whatsAppNumber(d.customer.phone) != nil {
                     Button { openURL.whatsApp(d.customer.phone) } label: { Label(model.t("WhatsApp"), systemImage: "message.fill") }
@@ -267,11 +278,11 @@ struct BookingDetailView: View {
             ForEach(d.items ?? []) { item in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(model.t(Service.label(item.service)))
+                        Text((item.count > 1 ? "\(item.count) × " : "") + model.t(Service.label(item.service)))
                             .font(.folio(15, .semibold, model.language))
                             .foregroundStyle(Folio.ink)
                         Spacer(minLength: 12)
-                        Text(model.money(item.price, b.priceCurrency))
+                        Text(model.money(item.price, item.priceCurrency ?? b.priceCurrency))
                             .font(.folio(15, .semibold, model.language))
                             .monospacedDigit()
                             .foregroundStyle(Folio.ink)
@@ -305,12 +316,12 @@ struct BookingDetailView: View {
             Spacer()
             if !b.isActive {
                 StatusBadge(text: model.t("Deleted"), tone: .overdue)
-            } else if d.due <= 0 {
+            } else if d.dues.allSatisfy({ $0.net <= 0 }) {
                 EmptyView()
-            } else if d.received >= d.due {
+            } else if d.owing.isEmpty {
                 StatusBadge(text: model.t("Paid"), tone: .paid)
-            } else if d.received > 0 {
-                StatusBadge(text: model.t("Part paid · {amount} left", ["amount": model.money(d.left, b.priceCurrency)]), tone: .collect)
+            } else if d.dues.contains(where: { $0.received > 0 }) {
+                StatusBadge(text: model.t("Part paid · {amount} left", ["amount": d.owing.map { model.money($0.left, $0.currency) }.joined(separator: " · ")]), tone: .collect)
             } else {
                 StatusBadge(text: model.t("Not paid yet"), tone: .collect)
             }
@@ -324,6 +335,9 @@ struct BookingDetailView: View {
         Card {
             DetailRow(label: model.t("Customer"), value: d.customer.name)
             if let phone = d.customer.phone { DetailRow(label: model.t("Phone"), value: phone) }
+            if !d.hasSeveralItems, let item = d.items?.first, item.count > 1 {
+                DetailRow(label: model.t("Quantity"), value: "\(item.count) × \(model.money(item.price / item.count, item.priceCurrency ?? b.priceCurrency))")
+            }
             if !d.hasSeveralItems, let description = b.description, !description.isEmpty { DetailRow(label: model.t("Description"), value: description) }
             if let passengers = b.passengers, !passengers.isEmpty { DetailRow(label: model.t("Passengers"), value: passengers) }
             if !d.hasSeveralItems, let reference = b.reference, !reference.isEmpty { DetailRow(label: model.t("Reference"), value: reference) }
@@ -336,15 +350,22 @@ struct BookingDetailView: View {
             if let notes = b.notes, !notes.isEmpty { DetailRow(label: model.t("Notes"), value: notes) }
         }
         Card {
-            DetailRow(label: model.t("Customer pays"), value: model.money(b.price, b.priceCurrency))
-            if b.refundedPrice > 0 { DetailRow(label: model.t("Refunded to customer"), value: model.money(-b.refundedPrice, b.priceCurrency)) }
-            DetailRow(label: model.t("Paid so far"), value: model.money(d.received, b.priceCurrency))
-            if d.left > 0, b.isActive { DetailRow(label: model.t("Left to pay"), value: model.money(d.left, b.priceCurrency), valueColor: Folio.collect) }
+            // Each currency on its own: what they pay, what came in, what is left.
+            ForEach(d.prices, id: \.currency) { p in
+                DetailRow(label: model.t("Customer pays"), value: model.money(p.amount, p.currency))
+                if p.refunded > 0 { DetailRow(label: model.t("Refunded to customer"), value: model.money(-p.refunded, p.currency)) }
+            }
+            ForEach(d.dues, id: \.currency) { due in
+                DetailRow(label: model.t("Paid so far"), value: model.money(due.received, due.currency))
+                if due.left > 0, b.isActive { DetailRow(label: model.t("Left to pay"), value: model.money(due.left, due.currency), valueColor: Folio.collect) }
+            }
             // Cost and profit: owners and accountants only (the server leaves them out for agents).
-            if let cost = b.cost {
+            if let costs = d.costs {
                 Divider().overlay(Folio.line)
-                DetailRow(label: model.t(d.hasSeveralItems ? "You pay suppliers" : "You pay the supplier"), value: model.money(cost, b.costCurrency))
-                if let back = b.refundedCost, back > 0 { DetailRow(label: model.t("Supplier gave back"), value: model.money(-back, b.costCurrency)) }
+                ForEach(costs, id: \.currency) { c in
+                    DetailRow(label: model.t(d.hasSeveralItems ? "You pay suppliers" : "You pay the supplier"), value: model.money(c.amount, c.currency))
+                    if c.refunded > 0 { DetailRow(label: model.t("Supplier gave back"), value: model.money(-c.refunded, c.currency)) }
+                }
             }
             if let profit = b.profitBase, let base = model.me?.company.baseCurrency {
                 DetailRow(label: model.t("Your profit"), value: model.money(profit, base, sign: true), valueColor: profit < 0 ? Folio.overdue : Folio.profit)
@@ -363,7 +384,7 @@ struct BookingDetailView: View {
             Card {
                 ForEach(d.refunds) { r in
                     DetailRow(label: [model.date(r.date, short: true), r.note].compactMap { $0 }.joined(separator: " · "),
-                              value: model.money(r.customerAmount, b.priceCurrency))
+                              value: model.money(r.customerAmount, r.customerCurrency ?? b.priceCurrency))
                 }
             }
         }

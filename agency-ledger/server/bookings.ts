@@ -7,10 +7,13 @@
  *                                               Cr Sales – <item's service>      item price   (each item)
  *     Dr Cost of sales – <service> item cost    Cr Suppliers (item's supplier)   item cost    (each item)
  *
- * All items share the booking's price currency and its cost currency (they
- * may differ from each other: a Turkish hotel bought in EUR and sold in USD),
- * so "what's left to pay" and the invoice stay in one currency. Profit per
- * booking, and per service, is exactly what the P&L shows for it.
+ * Each item is sold in one currency and bought in one (they may differ: a
+ * Turkish hotel bought in EUR and sold in USD), and items may differ from each
+ * other: a ticket in dollars and a visa in dinars. The customer is then charged
+ * once in each currency, and "what's left to pay" and the invoice total are
+ * kept per currency, never added together. An item's price and cost are for
+ * its whole quantity. Profit per booking, and per service, is exactly what the
+ * P&L shows for it.
  */
 import type { Sql } from './db.ts';
 import { isCurrency, serviceLabel, type Currency } from '../shared/domain.ts';
@@ -80,8 +83,11 @@ export interface ItemRow {
   travel_date: string | null;
   return_date: string | null;
   supplier_id: number | null;
+  quantity: number;
   price: number;
+  price_currency: Currency;
   cost: number;
+  cost_currency: Currency;
   price_base: number;
   cost_base: number;
   refunded_price: number;
@@ -94,9 +100,14 @@ export function bookingItems(sql: Sql, bookingId: number): ItemRow[] {
   return sql.all<ItemRow>(`SELECT * FROM booking_items WHERE booking_id = ? ORDER BY position, id`, bookingId);
 }
 
+/** An item to save, its currencies settled. */
+type SaleItem = BookingItemInput & { priceCurrency: Currency; costCurrency: Currency };
+
 /** The items a save is about: those sent, or the one the older fields describe. */
-export function itemsOf(input: BookingInput): BookingItemInput[] {
-  if (input.items?.length) return input.items;
+export function itemsOf(input: BookingInput): SaleItem[] {
+  if (input.items?.length) {
+    return input.items.map((i) => ({ ...i, priceCurrency: i.priceCurrency ?? input.priceCurrency, costCurrency: i.costCurrency ?? input.costCurrency }));
+  }
   return [
     {
       service: input.service,
@@ -110,9 +121,34 @@ export function itemsOf(input: BookingInput): BookingItemInput[] {
       returnDate: input.returnDate ?? null,
       supplierId: input.supplierId ?? null,
       price: input.price,
+      priceCurrency: input.priceCurrency,
       cost: input.cost,
+      costCurrency: input.costCurrency,
     },
   ];
+}
+
+/** Amounts in one currency: never added to another's. */
+export interface CurrencyTotal {
+  currency: Currency;
+  amount: number;
+  refunded: number;
+}
+
+/** What items come to in each currency, in the order the currencies first appear. */
+function totalsBy(items: ItemRow[], side: 'price' | 'cost'): CurrencyTotal[] {
+  const out = new Map<Currency, CurrencyTotal>();
+  for (const i of items) {
+    const currency = i[`${side}_currency`];
+    const sum = out.get(currency) ?? { currency, amount: 0, refunded: 0 };
+    sum.amount += i[side];
+    sum.refunded += i[`refunded_${side}`];
+    out.set(currency, sum);
+  }
+  const all = [...out.values()];
+  // A free item's currency is not a total worth showing beside a real one.
+  const real = all.filter((s) => s.amount);
+  return real.length ? real : all.slice(0, 1);
 }
 
 /** The names in a passenger list, one per line or comma. */
@@ -126,20 +162,25 @@ function allPassengers(input: BookingInput, items: BookingItemInput[]): string |
 }
 
 /** What the booking row keeps of its items: the totals, and a summary to list and search by. */
-function summaryOf(items: BookingItemInput[]) {
+function summaryOf(items: SaleItem[]) {
   const one = items.length === 1;
+  // The booking's own currencies are the first item's; its price and cost, what is sold in them.
+  const priceCurrency = (items.find((i) => i.price) ?? items[0]).priceCurrency;
+  const costCurrency = (items.find((i) => i.cost) ?? items[0]).costCurrency;
   const travel = items.map((i) => i.travelDate).filter((d): d is string => !!d).sort();
   const back = items.map((i) => i.returnDate ?? i.travelDate).filter((d): d is string => !!d).sort();
   const refs = [...new Set(items.map((i) => i.reference).filter((r): r is string => !!r))];
   return {
     service: items[0].service,
     supplierId: items.find((i) => i.supplierId)?.supplierId ?? null,
-    description: one ? items[0].description : items.map((i) => i.description || serviceLabel(i.service)).join(' + '),
+    description: one ? items[0].description : items.map((i) => `${(i.quantity ?? 1) > 1 ? `${i.quantity} × ` : ''}${i.description || serviceLabel(i.service)}`).join(' + '),
     reference: one ? items[0].reference : refs.join(' · ') || null,
     travelDate: one ? items[0].travelDate ?? null : travel[0] ?? null,
     returnDate: one ? items[0].returnDate ?? null : items.length && back.length && back[back.length - 1] !== travel[0] ? back[back.length - 1] : null,
-    price: items.reduce((a, i) => a + i.price, 0),
-    cost: items.reduce((a, i) => a + i.cost, 0),
+    priceCurrency,
+    costCurrency,
+    price: items.reduce((a, i) => a + (i.priceCurrency === priceCurrency ? i.price : 0), 0),
+    cost: items.reduce((a, i) => a + (i.costCurrency === costCurrency ? i.cost : 0), 0),
   };
 }
 
@@ -156,21 +197,36 @@ function splitBase(total: number, amounts: number[]): number[] {
   });
 }
 
-function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: BookingItemInput[], priceBase: number, costBase: number, passengers: string | null) {
-  // Flights left out of a save stay with the item in the same place.
-  const before = sql.all<{ segments: string | null; tickets: string | null }>(
-    `SELECT segments, tickets FROM booking_items WHERE booking_id = ? ORDER BY position, id`,
+/** Each item's share of the base value posted in its own currency. */
+function baseShares(items: SaleItem[], side: 'price' | 'cost', base: BaseValues[]): number[] {
+  const out = items.map(() => 0);
+  const cur = side === 'price' ? 'priceCurrency' : 'costCurrency';
+  for (const b of base) {
+    const at = items.flatMap((i, n) => (i[cur] === b.currency && i[side] ? [n] : []));
+    splitBase(side === 'price' ? b.priceBase : b.costBase, at.map((n) => items[n][side])).forEach((v, k) => (out[at[k]] = v));
+  }
+  return out;
+}
+
+function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: SaleItem[], base: BaseValues[], passengers: string | null) {
+  // Flights and a quantity left out of a save stay with the item in the same place.
+  const before = sql.all<{ segments: string | null; tickets: string | null; quantity: number }>(
+    `SELECT segments, tickets, quantity FROM booking_items WHERE booking_id = ? ORDER BY position, id`,
     bookingId,
   );
   sql.run(`DELETE FROM booking_items WHERE booking_id = ?`, bookingId);
-  const prices = splitBase(priceBase, items.map((i) => i.price));
-  const costs = splitBase(costBase, items.map((i) => i.cost));
+  const prices = baseShares(items, 'price', base);
+  const costs = baseShares(items, 'cost', base);
+  const kept = (n: number) => {
+    const q = before[n]?.quantity ?? 1;
+    return items[n].price % q || items[n].cost % q ? 1 : q;
+  };
   items.forEach((i, n) =>
     sql.run(
       `INSERT INTO booking_items
          (company_id, booking_id, position, service, description, passengers, segments, tickets, reference, travel_date, return_date, supplier_id,
-          price, cost, price_base, cost_base)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          quantity, price, price_currency, cost, cost_currency, price_base, cost_base)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ctx.companyId,
       bookingId,
       n + 1,
@@ -183,8 +239,11 @@ function writeItems(sql: Sql, ctx: Ctx, bookingId: number, items: BookingItemInp
       i.travelDate ?? null,
       i.returnDate ?? null,
       i.supplierId ?? null,
+      i.quantity ?? kept(n),
       i.price,
+      i.priceCurrency,
       i.cost,
+      i.costCurrency,
       prices[n],
       costs[n],
     ),
@@ -209,19 +268,24 @@ export function getBooking(sql: Sql, companyId: number, id: number): BookingRow 
   return b;
 }
 
-function memoFor(input: Pick<BookingInput, 'passengers'>, items: BookingItemInput[]): string {
+function memoFor(input: Pick<BookingInput, 'passengers'>, items: SaleItem[]): string {
   const firstPax = input.passengers?.split(/\r?\n|,/)[0]?.trim();
   const s = summaryOf(items);
-  const what = items.length === 1 ? [serviceLabel(s.service), s.description] : [s.description];
+  const many = items[0].quantity ?? 1;
+  const what = items.length === 1 ? [`${many > 1 ? `${many} × ` : ''}${serviceLabel(s.service)}`, s.description] : [s.description];
   return [...what, firstPax, s.reference].filter(Boolean).join(' · ');
 }
 
-function validate(sql: Sql, ctx: Ctx, input: BookingInput, items: BookingItemInput[]) {
+function validate(sql: Sql, ctx: Ctx, input: BookingInput, items: SaleItem[]) {
   getParty(sql, ctx.companyId, input.customerId, 'customer');
   for (const item of items) {
     const supplier = item.supplierId ? getParty(sql, ctx.companyId, item.supplierId, 'supplier') : null;
     if (item.cost > 0 && !supplier) throw badRequest('Choose the supplier this was bought from, or set the cost to zero.');
     if (item.price === 0 && item.cost === 0) throw badRequest('Enter a selling price.');
+    // The invoice shows the price of one; it has to be a whole amount.
+    if (item.quantity && (item.price % item.quantity || item.cost % item.quantity)) {
+      throw badRequest('The price and cost must divide evenly by the quantity.');
+    }
     if (item.returnDate && item.travelDate && item.returnDate < item.travelDate) {
       throw badRequest('Return date is before the travel date.');
     }
@@ -230,7 +294,7 @@ function validate(sql: Sql, ctx: Ctx, input: BookingInput, items: BookingItemInp
     const agent = sql.get(`SELECT id FROM users WHERE id = ? AND company_id = ?`, input.agentId, ctx.companyId);
     if (!agent) throw badRequest('That sales agent is not part of this company.');
   }
-  assertEnabled(sql, ctx.companyId, input.priceCurrency, input.costCurrency);
+  assertEnabled(sql, ctx.companyId, ...new Set(items.flatMap((i) => [i.priceCurrency, i.costCurrency])));
 }
 
 /**
@@ -259,24 +323,29 @@ function storedRates(b: { rates: string | null }): Partial<Record<Currency, numb
 }
 
 /** Post the sale entry and return its id with the base values of price and cost. */
-function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput, items: BookingItemInput[]) {
+function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput, items: SaleItem[]) {
   const customer = getParty(sql, ctx.companyId, input.customerId, 'customer');
   const ar = controlAccount(sql, ctx.companyId, customer);
-  const total = items.reduce((a, i) => a + i.price, 0);
-  const lines: { accountId: number; partyId?: number; currency: Currency; amount: number }[] = [
-    { accountId: ar, partyId: customer.id, currency: input.priceCurrency, amount: total },
-  ];
+  // The customer is charged once in each currency the items are sold in.
+  const charge = new Map<Currency, number>();
+  for (const i of items) charge.set(i.priceCurrency, (charge.get(i.priceCurrency) ?? 0) + i.price);
+  const lines: { accountId: number; partyId?: number; currency: Currency; amount: number }[] = [...charge].map(([currency, amount]) => ({
+    accountId: ar,
+    partyId: customer.id,
+    currency,
+    amount,
+  }));
   for (const item of items) {
     lines.push({
       accountId: systemAccount(sql, ctx.companyId, 'revenue', item.service),
-      currency: input.priceCurrency,
+      currency: item.priceCurrency,
       amount: -item.price,
     });
     if (item.cost > 0 && item.supplierId) {
       const supplier = getParty(sql, ctx.companyId, item.supplierId, 'supplier');
       lines.push(
-        { accountId: systemAccount(sql, ctx.companyId, 'cost', item.service), currency: input.costCurrency, amount: item.cost },
-        { accountId: controlAccount(sql, ctx.companyId, supplier), partyId: supplier.id, currency: input.costCurrency, amount: -item.cost },
+        { accountId: systemAccount(sql, ctx.companyId, 'cost', item.service), currency: item.costCurrency, amount: item.cost },
+        { accountId: controlAccount(sql, ctx.companyId, supplier), partyId: supplier.id, currency: item.costCurrency, amount: -item.cost },
       );
     }
   }
@@ -289,22 +358,33 @@ function postSale(sql: Sql, ctx: Ctx, bookingId: number, input: BookingInput, it
     lines,
     rates: saleRates(sql, ctx.companyId, input),
   });
-  return { entryId, ...baseValues(sql, entryId) };
+  const base = baseValues(sql, entryId);
+  return { entryId, base, ...sumBase(base) };
 }
 
-/** Base-currency value of the customer charge and supplier cost in an entry. */
-function baseValues(sql: Sql, entryId: number) {
-  const rows = sql.all<{ role: string; base: number }>(
-    `SELECT a.role, SUM(l.base_amount) AS base
+interface BaseValues {
+  currency: Currency;
+  priceBase: number;
+  costBase: number;
+}
+
+/** Base-currency value of the sale and its cost in an entry, for each currency in it. */
+function baseValues(sql: Sql, entryId: number): BaseValues[] {
+  return sql.all<BaseValues>(
+    `SELECT l.currency,
+            -SUM(CASE WHEN a.role = 'revenue' THEN l.base_amount ELSE 0 END) AS priceBase,
+            SUM(CASE WHEN a.role = 'cost' THEN l.base_amount ELSE 0 END) AS costBase
        FROM journal_lines l JOIN accounts a ON a.id = l.account_id
       WHERE l.entry_id = ? AND a.role IN ('revenue', 'cost')
-      GROUP BY a.role`,
+      GROUP BY l.currency`,
     entryId,
   );
-  const revenue = rows.find((r) => r.role === 'revenue')?.base ?? 0;
-  const cost = rows.find((r) => r.role === 'cost')?.base ?? 0;
-  return { priceBase: -revenue, costBase: cost };
 }
+
+const sumBase = (base: BaseValues[]) => ({
+  priceBase: base.reduce((a, b) => a + b.priceBase, 0),
+  costBase: base.reduce((a, b) => a + b.costBase, 0),
+});
 
 /** A list for a JSON column: null when empty. */
 const listJson = (xs: unknown[] | null | undefined) => (xs && xs.length ? JSON.stringify(xs) : null);
@@ -359,9 +439,9 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       sum.travelDate,
       sum.returnDate,
       sum.price,
-      input.priceCurrency,
+      sum.priceCurrency,
       sum.cost,
-      input.costCurrency,
+      sum.costCurrency,
       input.agentId ?? ctx.userId,
       input.notes,
       ratesJson(sql, ctx.companyId, input),
@@ -382,7 +462,7 @@ export function createBooking(sql: Sql, ctx: Ctx, input: BookingInput): number {
       posted.costBase,
       id,
     );
-    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase, input.passengers);
+    writeItems(sql, ctx, id, items, posted.base, input.passengers);
     return id;
   });
 }
@@ -392,12 +472,18 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
   sql.tx(() => {
     const b = getBooking(sql, ctx.companyId, id);
     if (b.status === 'void') throw badRequest('This booking is void.');
-    if (b.refunded_price || b.refunded_cost) {
+    const had = bookingItems(sql, id);
+    if (had.some((i) => i.refunded_price || i.refunded_cost)) {
       throw badRequest('This booking has refunds, so it can no longer be edited. Void it and enter it again instead.');
     }
     // An app that knows one item per booking must not fold several into one.
-    if (!input.items?.length && bookingItems(sql, id).length > 1) {
+    if (!input.items?.length && had.length > 1) {
       throw badRequest('This booking has more than one item. Edit it on the website.');
+    }
+    // Nor one that knows one currency per booking turn dinars into dollars.
+    const mixed = had.some((i) => i.price_currency !== had[0].price_currency || i.cost_currency !== had[0].cost_currency);
+    if (mixed && input.items?.some((i) => !i.priceCurrency || !i.costCurrency)) {
+      throw badRequest('This booking has items in different currencies. Edit it on the website, or update the app.');
     }
     const items = itemsOf(input);
     input = { ...input, passengers: allPassengers(input, items) };
@@ -423,9 +509,9 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       sum.travelDate,
       sum.returnDate,
       sum.price,
-      input.priceCurrency,
+      sum.priceCurrency,
       sum.cost,
-      input.costCurrency,
+      sum.costCurrency,
       posted.priceBase,
       posted.costBase,
       input.agentId ?? b.agent_id,
@@ -440,7 +526,7 @@ export function updateBooking(sql: Sql, ctx: Ctx, id: number, input: BookingInpu
       nowIso(),
       id,
     );
-    writeItems(sql, ctx, id, items, posted.priceBase, posted.costBase, input.passengers);
+    writeItems(sql, ctx, id, items, posted.base, input.passengers);
   });
 }
 
@@ -467,8 +553,8 @@ export function voidBooking(sql: Sql, ctx: Ctx, id: number, reason: string) {
 }
 
 /**
- * A refund credits the customer (in the price currency) and is credited by
- * the supplier (in the cost currency). The two usually differ: what the
+ * A refund is for one item: it credits the customer (in the item's price
+ * currency) and is credited by the supplier (in its cost currency). The two usually differ: what the
  * agency keeps between them, minus any supplier penalty, is its profit on the
  * cancelled sale. Paying the money back out is a separate payment voucher.
  */
@@ -499,13 +585,13 @@ export function refundBooking(
       lines.push(
         {
           accountId: systemAccount(sql, ctx.companyId, 'revenue', item.service),
-          currency: b.price_currency,
+          currency: item.price_currency,
           amount: input.customerAmount,
         },
         {
           accountId: controlAccount(sql, ctx.companyId, customer),
           partyId: customer.id,
-          currency: b.price_currency,
+          currency: item.price_currency,
           amount: -input.customerAmount,
         },
       );
@@ -517,12 +603,12 @@ export function refundBooking(
         {
           accountId: controlAccount(sql, ctx.companyId, supplier),
           partyId: supplier.id,
-          currency: b.cost_currency,
+          currency: item.cost_currency,
           amount: input.supplierAmount,
         },
         {
           accountId: systemAccount(sql, ctx.companyId, 'cost', item.service),
-          currency: b.cost_currency,
+          currency: item.cost_currency,
           amount: -input.supplierAmount,
         },
       );
@@ -551,7 +637,7 @@ export function refundBooking(
       // Valued at the sale's rate, so a full refund takes back exactly what the sale booked.
       rates: storedRates(b),
     });
-    const { priceBase, costBase } = baseValues(sql, entryId);
+    const { priceBase, costBase } = sumBase(baseValues(sql, entryId));
     // In a refund entry revenue is debited and cost credited, so both come back negated.
     sql.run(`UPDATE booking_refunds SET entry_id = ? WHERE id = ?`, entryId, refundId);
     sql.run(
@@ -560,8 +646,9 @@ export function refundBooking(
          refunded_price_base = refunded_price_base + ?, refunded_cost_base = refunded_cost_base + ?,
          updated_at = ?
        WHERE id = ?`,
-      input.customerAmount,
-      input.supplierAmount,
+      // The booking's own figures are in its own currencies; the items hold the rest.
+      item.price_currency === b.price_currency ? input.customerAmount : 0,
+      item.cost_currency === b.cost_currency ? input.supplierAmount : 0,
       -priceBase,
       -costBase,
       nowIso(),
@@ -583,6 +670,13 @@ export function refundBooking(
 }
 
 /* --------------------------------------------------------------- reads */
+
+/** A booking's totals in each currency, and how many things it sold when it is one item. */
+export const bookingTotals = (items: ItemRow[]) => ({
+  prices: totalsBy(items, 'price'),
+  costs: totalsBy(items, 'cost'),
+  quantity: items.length === 1 ? items[0].quantity : 1,
+});
 
 export interface BookingFilters {
   from?: string;
@@ -645,8 +739,18 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
   );
   // A warning for a current booking whose passport won't do for the trip; the passports themselves stay on the booking.
   const day = f.today ?? new Date().toISOString().slice(0, 10);
+  const itemsById = new Map<number, ItemRow[]>();
+  if (listed.length) {
+    const ids = listed.map((r) => r.id as number);
+    for (const i of sql.all<ItemRow>(`SELECT * FROM booking_items WHERE booking_id IN (${ids.map(() => '?').join(', ')}) ORDER BY position, id`, ...ids)) {
+      const list = itemsById.get(i.booking_id);
+      if (list) list.push(i);
+      else itemsById.set(i.booking_id, [i]);
+    }
+  }
   const rows = listed.map(({ passports, services, ...r }) => ({
     ...r,
+    ...bookingTotals(itemsById.get(r.id as number) ?? []),
     /** Every item's service, in order; one for most bookings. */
     services: typeof services === 'string' ? services.split(',') : [r.service],
     passportIssue: r.status === 'active' ? worstPassportIssue(readList<Passport>(passports), r.travelDate, day) : null,
@@ -658,12 +762,13 @@ export function listBookings(sql: Sql, companyId: number, f: BookingFilters) {
      ${from}`,
     ...params,
   )!;
+  const fromItems = from.replace('FROM bookings b', 'FROM bookings b JOIN booking_items x ON x.booking_id = b.id');
   const salesByCurrency = sql.all<{ currency: Currency; sales: number }>(
-    `SELECT b.price_currency AS currency, SUM(b.price - b.refunded_price) AS sales ${from} GROUP BY b.price_currency`,
+    `SELECT x.price_currency AS currency, SUM(x.price - x.refunded_price) AS sales ${fromItems} GROUP BY x.price_currency HAVING SUM(x.price) != 0`,
     ...params,
   );
   const costsByCurrency = sql.all<{ currency: Currency; costs: number }>(
-    `SELECT b.cost_currency AS currency, SUM(b.cost - b.refunded_cost) AS costs ${from} GROUP BY b.cost_currency`,
+    `SELECT x.cost_currency AS currency, SUM(x.cost - x.refunded_cost) AS costs ${fromItems} GROUP BY x.cost_currency HAVING SUM(x.cost) != 0`,
     ...params,
   );
 
@@ -683,8 +788,9 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
     : null;
   const refunds = sql.all(
     `SELECT r.id, r.item_id AS itemId, r.date, r.customer_amount AS customerAmount, r.supplier_amount AS supplierAmount, r.note,
+            i.price_currency AS customerCurrency, i.cost_currency AS supplierCurrency,
             u.name AS createdBy, r.created_at AS createdAt
-       FROM booking_refunds r LEFT JOIN users u ON u.id = r.created_by
+       FROM booking_refunds r LEFT JOIN booking_items i ON i.id = r.item_id LEFT JOIN users u ON u.id = r.created_by
       WHERE r.booking_id = ? ORDER BY r.date, r.id`,
     id,
   );
@@ -734,6 +840,8 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
       costCurrency: b.cost_currency,
       refundedPrice: b.refunded_price,
       refundedCost: b.refunded_cost,
+      /** The totals in each currency; one of each for most bookings. */
+      ...bookingTotals(items),
       profitBase: b.price_base - b.refunded_price_base - (b.cost_base - b.refunded_cost_base),
       notes: b.notes,
       rates: storedRates(b),
@@ -750,7 +858,7 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
     },
     customer: { id: customer.id, name: customer.name, phone: customer.phone, email: customer.email },
     supplier: supplier ? { id: supplier.id, name: supplier.name } : null,
-    /** What was sold, one or more; the booking's price and cost are their totals. */
+    /** What was sold, one or more, each in its own currencies; price and cost are for its whole quantity. */
     items: items.map((i) => ({
       id: i.id,
       service: i.service,
@@ -763,8 +871,11 @@ export function bookingDetail(sql: Sql, companyId: number, id: number, today = n
       returnDate: i.return_date,
       supplierId: i.supplier_id,
       supplierName: i.supplier_name,
+      quantity: i.quantity,
       price: i.price,
+      priceCurrency: i.price_currency,
       cost: i.cost,
+      costCurrency: i.cost_currency,
       refundedPrice: i.refunded_price,
       refundedCost: i.refunded_cost,
       profitBase: i.price_base - i.refunded_price_base - (i.cost_base - i.refunded_cost_base),

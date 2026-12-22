@@ -107,7 +107,7 @@ public enum Documents {
     public static func invoice(_ d: BookingDetail, company: Company, _ l: Localizer) -> PrintedDocument {
         let b = d.booking
         let lang = l.language
-        let money = { (v: Int) in MoneyFormat.string(v, b.priceCurrency, language: lang) }
+        let money = { (v: Int, c: Currency) in MoneyFormat.string(v, c, language: lang) }
         let date = { (iso: String?) in DateFormat.day(iso, language: lang) }
         let ref = "B-\(b.number)"
         let service = l.t(Service.label(b.service))
@@ -118,11 +118,13 @@ public enum Documents {
         if b.travelDate != nil || b.returnDate != nil {
             details.append(l.t("Travel: {date}", ["date": date(b.travelDate)]) + (b.returnDate.map { " – \(date($0))" } ?? ""))
         }
-        var rows = [PrintedDocument.Row(cells: [service + (b.description.map { $0.isEmpty ? "" : " — \($0)" } ?? ""), money(b.price)], details: details)]
-        // A booking of several items: a line for each, as the website prints it.
-        if d.hasSeveralItems, let items = d.items {
+        var rows = [PrintedDocument.Row(cells: [service + (b.description.map { $0.isEmpty ? "" : " — \($0)" } ?? ""), money(b.price, b.priceCurrency)], details: details)]
+        // A line for each thing sold, as the website prints it.
+        if let items = d.items, !items.isEmpty {
             rows = items.enumerated().map { n, item in
                 var more: [String] = []
+                let currency = item.priceCurrency ?? b.priceCurrency
+                if item.count > 1 { more.append("\(item.count) × \(money(item.price / item.count, currency))") }
                 // Each item's own travellers (two tickets can be for two people).
                 let own = (item.passengers ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 let who = item.passengers == nil && n == 0 ? pax : own
@@ -132,11 +134,11 @@ public enum Documents {
                     more.append(l.t("Travel: {date}", ["date": date(item.travelDate)]) + (item.returnDate.map { " – \(date($0))" } ?? ""))
                 }
                 let what = l.t(Service.label(item.service)) + (item.description.map { $0.isEmpty ? "" : " — \($0)" } ?? "")
-                return PrintedDocument.Row(cells: [what, money(item.price)], details: more)
+                return PrintedDocument.Row(cells: [what, money(item.price, currency)], details: more)
             }
         }
         for r in d.refunds {
-            rows.append(.init(cells: [l.t("Refund {date}", ["date": date(r.date)]) + (r.note.map { $0.isEmpty ? "" : " — \($0)" } ?? ""), "−" + money(r.customerAmount)]))
+            rows.append(.init(cells: [l.t("Refund {date}", ["date": date(r.date)]) + (r.note.map { $0.isEmpty ? "" : " — \($0)" } ?? ""), "−" + money(r.customerAmount, r.customerCurrency ?? b.priceCurrency)]))
         }
         let (name, lines) = agency(company)
         let contact = [d.customer.phone, d.customer.email].compactMap { $0?.isEmpty == false ? ltr($0!) : nil }.joined(separator: " · ")
@@ -151,7 +153,7 @@ public enum Documents {
             blocks: [.table(.init(heading: nil,
                                   columns: [.init(title: l.t("Description"), numeric: false, weight: 3), .init(title: l.t("Amount"), numeric: true, weight: 1)],
                                   rows: rows, footer: nil))],
-            total: .init(label: l.t("Total"), value: money(d.due)),
+            total: .init(label: l.t("Total"), value: d.prices.map { money($0.net, $0.currency) }.joined(separator: " · ")),
             note: company.invoiceNote?.isEmpty == false ? company.invoiceNote : nil,
             signatures: [],
             credit: l.t("Made with folioiraq.com"),

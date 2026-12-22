@@ -2,7 +2,7 @@ import type { Sql } from './db.ts';
 import { bookingRef, voucherRef, type Currency, type VoucherType } from '../shared/domain.ts';
 import { addMonths, badRequest, monthStart, notFound, today, addDays } from './util.ts';
 import { baseCurrency, companyRates, postEntry, reverseEntry, toBase, type Ctx } from './ledger.ts';
-import { assertEnabled } from './bookings.ts';
+import { assertEnabled, bookingItems, bookingTotals } from './bookings.ts';
 import { passportIssue, type Passport, type PassportIssue } from '../shared/travel.ts';
 
 type ByCurrency = Partial<Record<Currency, number>>;
@@ -96,7 +96,7 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
     opts.userId,
   )!;
 
-  const recent = sql.all(
+  const recent = sql.all<{ id: number }>(
     `SELECT b.id, b.number, b.date, b.service, b.description, b.passengers, b.price, b.price_currency AS priceCurrency,
             c.name AS customerName, b.status
        FROM bookings b JOIN parties c ON c.id = b.customer_id
@@ -104,7 +104,10 @@ export function dashboard(sql: Sql, companyId: number, opts: { finance: boolean;
       ORDER BY b.id DESC LIMIT 8`,
     companyId,
     ...(opts.finance ? [] : [opts.userId]),
-  );
+  ).map((b) => {
+    const { prices, quantity } = bookingTotals(bookingItems(sql, b.id));
+    return { ...b, prices, quantity };
+  });
 
   const company = sql.get<{ rates_updated_at: string | null }>(
     `SELECT rates_updated_at FROM companies WHERE id = ?`,
@@ -474,8 +477,8 @@ export type SalesGroup = keyof typeof GROUPS;
 
 export function salesSummary(sql: Sql, companyId: number, from: string, to: string, groupBy: SalesGroup) {
   const g = GROUPS[groupBy];
-  const fromSql = `FROM bookings b
-      ${g.items ? 'JOIN booking_items x ON x.booking_id = b.id' : 'JOIN bookings x ON x.id = b.id'}
+  const from_ = (items: boolean) => `FROM bookings b
+      ${items ? 'JOIN booking_items x ON x.booking_id = b.id' : 'JOIN bookings x ON x.id = b.id'}
       JOIN parties c ON c.id = b.customer_id
       LEFT JOIN parties s ON s.id = x.supplier_id
       LEFT JOIN users u ON u.id = b.agent_id
@@ -484,16 +487,17 @@ export function salesSummary(sql: Sql, companyId: number, from: string, to: stri
     `SELECT ${g.key} AS key, ${g.label} AS label, COUNT(*) AS n,
             SUM(x.price_base - x.refunded_price_base) AS salesBase,
             SUM(x.cost_base - x.refunded_cost_base) AS costBase
-       ${fromSql}
+       ${from_(g.items)}
       GROUP BY ${g.key}`,
     companyId,
     from,
     to,
   );
   const perCurrency = sql.all<{ key: string | number | null; currency: Currency; sales: number }>(
-    `SELECT ${g.key} AS key, b.price_currency AS currency, SUM(x.price - x.refunded_price) AS sales
-       ${fromSql}
-      GROUP BY ${g.key}, b.price_currency`,
+    // Always from the items: one booking can be sold in two currencies.
+    `SELECT ${g.key} AS key, x.price_currency AS currency, SUM(x.price - x.refunded_price) AS sales
+       ${from_(true)}
+      GROUP BY ${g.key}, x.price_currency HAVING SUM(x.price) != 0`,
     companyId,
     from,
     to,

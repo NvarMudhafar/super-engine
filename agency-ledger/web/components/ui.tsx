@@ -265,6 +265,20 @@ export function MoneyField({
   );
 }
 
+/** Totals in each currency, one under the other: dollars and dinars are never added together. */
+export function Amounts({ list, gross, minus }: { list: { currency: Currency; amount: number; refunded?: number }[]; gross?: boolean; minus?: boolean }) {
+  return (
+    <>
+      {list.map((s) => (
+        <div key={s.currency} className="nowrap">
+          {minus ? '−' : ''}
+          {money(s.amount - (gross ? 0 : (s.refunded ?? 0)), s.currency)}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function Segmented<T extends string>({
   value,
   options,

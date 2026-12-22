@@ -467,6 +467,18 @@ export const MIGRATIONS: string[] = [
                 WHERE i.booking_id = booking_items.booking_id AND i.service IN ('flight', 'change')
                 ORDER BY i.position, i.id LIMIT 1);
   `,
+  /* 18 — each item in its own currencies, and how many of it were sold: a
+     ticket in dollars and a visa in dinars on one booking, three of the same
+     ticket on one line. price and cost stay the line's totals (three tickets at
+     $100 is a price of $300). The booking's own price and cost are now those in
+     its first item's currency; totals come from the items, per currency. */ `
+  ALTER TABLE booking_items ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE booking_items ADD COLUMN price_currency TEXT NOT NULL DEFAULT 'USD';
+  ALTER TABLE booking_items ADD COLUMN cost_currency TEXT NOT NULL DEFAULT 'USD';
+  UPDATE booking_items
+     SET price_currency = (SELECT b.price_currency FROM bookings b WHERE b.id = booking_items.booking_id),
+         cost_currency = (SELECT b.cost_currency FROM bookings b WHERE b.id = booking_items.booking_id);
+  `,
 ];
 
 function migrate(sql: Sql) {

@@ -5,7 +5,8 @@ import { balancesText, date, money, monthName, profitText, profitTone, type Bala
 import { Link, navigate } from '../lib/router.tsx';
 import { useSession } from '../lib/session.tsx';
 import { VoucherForm, type VoucherPreset } from '../components/forms.tsx';
-import { Badge, Card, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
+import type { CurrencyTotal } from '../lib/types.ts';
+import { Amounts, Badge, Card, Empty, ErrorNote, Icon, Loading, Page } from '../components/ui.tsx';
 import { VISA_STAGE_LABELS } from '../../shared/travel.ts';
 import { accountName } from '../lib/labels.ts';
 import { t, tn, tp } from '../lib/i18n.tsx';
@@ -43,8 +44,7 @@ interface DashboardData {
     service: string;
     description: string | null;
     passengers: string | null;
-    price: number;
-    priceCurrency: Currency;
+    prices: CurrencyTotal[];
     customerName: string;
     status: string;
   }[];
@@ -297,7 +297,7 @@ export function Dashboard() {
                           {b.description ? ` · ${b.description}` : ''} · {date(b.date, true)}
                         </div>
                       </div>
-                      <span className="num">{money(b.price, b.priceCurrency)}</span>
+                      <span className="num" style={{ textAlign: 'end' }}><Amounts list={b.prices} gross /></span>
                     </Link>
                   ))}
                 </div>

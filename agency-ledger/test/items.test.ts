@@ -278,3 +278,133 @@ test('each ticket keeps its own flights, for its own itinerary', async () => {
   d = await c.ok('GET', `/api/bookings/${id}`);
   assert.deepEqual(d.items.map((i: any) => i.segments.map((x: any) => x.to)), [['IST'], ['DXB'], []]);
 });
+
+/** A ticket sold three times in dollars, and visas sold in dinars but bought in dollars. */
+const mixed = (s: Awaited<ReturnType<typeof seed>>, extra: object = {}) => ({
+  ...trip(s),
+  items: [
+    { service: 'flight', description: 'EBL → IST', supplierId: s.ticketing, quantity: 3, price: m(900), priceCurrency: 'USD', cost: m(810), costCurrency: 'USD' },
+    { service: 'visa', description: 'Turkey e-visa', supplierId: s.visaOffice, quantity: 2, price: m(300_000), priceCurrency: 'IQD', cost: m(120), costCurrency: 'USD' },
+    { service: 'transport', description: 'Airport car', price: m(75_000), priceCurrency: 'IQD', cost: 0, costCurrency: 'IQD' },
+  ],
+  ...extra,
+});
+
+test('dollar and dinar items share a booking: each currency is charged, owed and reported on its own', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await makePro(sql, c);
+  const s = await seed(c); // 1 USD = 1,500 IQD
+  const { id } = await c.ok('POST', '/api/bookings', mixed(s));
+  const d = await c.ok('GET', `/api/bookings/${id}`);
+
+  assert.deepEqual(d.booking.prices, [
+    { currency: 'USD', amount: m(900), refunded: 0 },
+    { currency: 'IQD', amount: m(375_000), refunded: 0 },
+  ]);
+  assert.deepEqual(d.booking.costs, [{ currency: 'USD', amount: m(930), refunded: 0 }], 'a free item adds no dinar cost');
+  // The booking's own fields, for older apps: its first currency, never a sum of both.
+  assert.deepEqual([d.booking.price, d.booking.priceCurrency, d.booking.cost, d.booking.costCurrency], [m(900), 'USD', m(930), 'USD']);
+  assert.deepEqual(d.items.map((i: any) => [i.quantity, i.price, i.priceCurrency, i.costCurrency, i.profitBase]), [
+    [3, m(900), 'USD', 'USD', m(90)],
+    [2, m(300_000), 'IQD', 'USD', m(80)], // $200 − $120
+    [1, m(75_000), 'IQD', 'IQD', m(50)],
+  ]);
+  assert.equal(d.booking.profitBase, m(220));
+  assert.equal(d.booking.description, '3 × EBL → IST + 2 × Turkey e-visa + Airport car');
+
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.customer}`)).balances, { USD: m(900), IQD: m(375_000) });
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.visaOffice}`)).balances, { USD: m(120) });
+
+  // Lists, reports, the home screen and the export: per currency.
+  const list = await c.ok('GET', '/api/bookings?from=2026-11-01&to=2026-11-30');
+  assert.deepEqual(list.rows[0].prices, d.booking.prices);
+  assert.deepEqual(list.totals, { USD: { sales: m(900), costs: m(930) }, IQD: { sales: m(375_000), costs: 0 } });
+  assert.equal(list.profitBase, m(220));
+  for (const by of ['customer', 'month', 'agent']) {
+    const r = await c.ok('GET', `/api/reports/sales?groupBy=${by}&from=2026-11-01&to=2026-11-30`);
+    assert.deepEqual(r.rows.map((x: any) => [x.bookings, x.sales, x.profitBase]), [[1, { USD: m(900), IQD: m(375_000) }, m(220)]], by);
+  }
+  const svc = await c.ok('GET', '/api/reports/sales?groupBy=service&from=2026-11-01&to=2026-11-30');
+  assert.deepEqual(svc.rows.find((r: any) => r.key === 'visa').sales, { IQD: m(300_000) });
+  assert.equal((await c.ok('GET', '/api/reports/pnl?from=2026-11-01&to=2026-11-30')).grossProfit.base, m(220));
+  assert.deepEqual((await c.ok('GET', '/api/dashboard')).recentBookings[0].prices, d.booking.prices);
+  const out = (await c.ok('GET', '/api/export/bookings')).rows;
+  assert.deepEqual(out.map((r: any) => [r.number, r.quantity, r.price, r.priceCurrency]), [[1, 3, m(900), 'USD'], [1, 2, m(300_000), 'IQD'], [1, 1, m(75_000), 'IQD']]);
+  assertLedgerBalanced(sql);
+});
+
+test('a dinar item is refunded in dinars, and handed back from the dinar cash box', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await makePro(sql, c);
+  const s = await seed(c);
+  const { id } = await c.ok('POST', '/api/bookings', mixed(s));
+  const d = await c.ok('GET', `/api/bookings/${id}`);
+  const box = (await c.ok('GET', '/api/accounts')).accounts.find((a: any) => a.role === 'money' && a.currency === 'IQD');
+  await c.ok('POST', '/api/vouchers', { type: 'receipt', date: '2026-11-03', moneyAccountId: box.id, amount: m(375_000), partyId: s.customer, bookingId: id });
+
+  // One of the two visas is refused: half the line comes back.
+  await c.ok('POST', `/api/bookings/${id}/refunds`, { date: '2026-11-05', itemId: d.items[1].id, customerAmount: m(150_000), supplierAmount: m(60), payBackFrom: box.id });
+  const after = await c.ok('GET', `/api/bookings/${id}`);
+  assert.deepEqual(after.booking.prices, [
+    { currency: 'USD', amount: m(900), refunded: 0 },
+    { currency: 'IQD', amount: m(375_000), refunded: m(150_000) },
+  ]);
+  assert.equal(after.booking.refundedPrice, 0, 'no dinars counted as dollars');
+  assert.equal(after.booking.refundedCost, m(60));
+  assert.deepEqual([after.refunds[0].customerCurrency, after.refunds[0].supplierCurrency], ['IQD', 'USD']);
+  assert.equal(after.booking.profitBase, m(180)); // 220 − 100 + 60
+  assert.equal(after.vouchers.at(-1).appliedCurrency, 'IQD');
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.customer}`)).balances, { USD: m(900) });
+  // Refunded in a second currency still means no more edits.
+  assert.equal((await c.put(`/api/bookings/${id}`, mixed(s))).status, 400);
+  await c.ok('POST', `/api/bookings/${id}/void`, { reason: 'test' });
+  assertLedgerBalanced(sql);
+});
+
+test('quantity and currencies survive an edit, and an older app cannot turn dinars into dollars', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await makePro(sql, c);
+  const s = await seed(c);
+  const { id } = await c.ok('POST', '/api/bookings', mixed(s));
+  const old = mixed(s).items.map(({ priceCurrency: _p, costCurrency: _c, quantity: _q, ...i }: any) => i);
+  const refused = await c.put(`/api/bookings/${id}`, mixed(s, { items: old }));
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, /different currencies/);
+  assert.equal((await c.ok('GET', `/api/bookings/${id}`)).items[1].priceCurrency, 'IQD');
+
+  await c.ok('PUT', `/api/bookings/${id}`, mixed(s, { items: [mixed(s).items[1]] }));
+  const d = await c.ok('GET', `/api/bookings/${id}`);
+  assert.deepEqual([d.booking.price, d.booking.priceCurrency, d.booking.quantity], [m(300_000), 'IQD', 2]);
+  assert.deepEqual((await c.ok('GET', `/api/parties/${s.customer}`)).balances, { IQD: m(300_000) });
+
+  // An older app that knows no quantity keeps it while the price still divides.
+  const plain = { ...trip(s), items: undefined, service: 'visa', supplierId: s.visaOffice, priceCurrency: 'IQD' };
+  await c.ok('PUT', `/api/bookings/${id}`, { ...plain, price: m(320_000), cost: m(120) });
+  assert.equal((await c.ok('GET', `/api/bookings/${id}`)).items[0].quantity, 2);
+
+  const item = mixed(s).items[0];
+  for (const bad of [{ quantity: 0 }, { quantity: 1.5 }, { quantity: 7 }]) {
+    assert.equal((await c.post('/api/bookings', mixed(s, { items: [{ ...item, ...bad }] }))).status, 400, JSON.stringify(bad));
+  }
+  assertLedgerBalanced(sql);
+});
+
+test('a sales agent sees every currency the customer pays, and no cost in any', async () => {
+  const { app, sql } = setup();
+  const c = await signup(app);
+  await makePro(sql, c);
+  const s = await seed(c);
+  const { id } = await c.ok('POST', '/api/bookings', mixed(s));
+  await c.ok('POST', '/api/users', { name: 'Dara', email: 'dara@example.com', password: 'agent password 2', role: 'agent' });
+  const { staffSignIn } = await import('./helpers.ts');
+  const agent = await staffSignIn(app, 'dara@example.com', 'agent password 2');
+  for (const path of [`/api/bookings/${id}`, '/api/bookings']) {
+    const seen = await agent.ok('GET', path);
+    const b = seen.booking ?? seen.rows[0];
+    assert.equal(b.prices.length, 2, path);
+    assert.equal(b.costs, undefined, path);
+  }
+});

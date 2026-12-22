@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { post, useQuery } from '../lib/api.ts';
-import { date, dateTime, money, profitText, profitTone, usdRate } from '../lib/format.ts';
+import { date, dateTime, money, profitText, profitTone, usdRate, totalsText } from '../lib/format.ts';
 import { Link, PrintLink, useLocation } from '../lib/router.tsx';
 import { serviceLabel } from '../../shared/domain.ts';
 import { useSession, useToast } from '../lib/session.tsx';
 import type { BookingDetail } from '../lib/types.ts';
 import { refundKept, RefundForm, VoidForm, VoucherForm } from '../components/forms.tsx';
-import { Badge, Card, ErrorNote, Icon, Loading, Modal, Page } from '../components/ui.tsx';
+import { Amounts, Badge, Card, ErrorNote, Icon, Loading, Modal, Page } from '../components/ui.tsx';
 import { accountName, memoText } from '../lib/labels.ts';
 import { ltr, t, tp } from '../lib/i18n.tsx';
 import { FlightList, PassportBadge } from './BookingForm.tsx';
@@ -149,19 +149,27 @@ export function BookingPage({ id }: { id: number }) {
   const several = items.length > 1;
   const finance = can('finance.view');
   const active = b.status === 'active';
-  const netPrice = b.price - b.refundedPrice;
-  // What the customer has paid for this booking, less anything handed back to them.
-  const received = vouchers
-    .filter((v) => v.status === 'active' && v.partyId === customer.id && v.appliedCurrency === b.priceCurrency)
-    .reduce((s, v) => s + (v.type === 'receipt' ? 1 : v.type === 'payment' ? -1 : 0) * (v.appliedAmount ?? 0), 0);
-  const paid =
-    netPrice <= 0
-      ? null
-      : received >= netPrice
-        ? { tone: 'good' as const, label: t("Paid") }
-        : received > 0
-          ? { tone: 'warn' as const, label: t('Part paid · {amount} left', { amount: money(netPrice - received, b.priceCurrency) }) }
-          : { tone: 'warn' as const, label: t("Not paid yet") };
+  // What the customer has paid for this booking in a currency, less anything handed back to them.
+  const receivedIn = (cur: Currency) =>
+    vouchers
+      .filter((v) => v.status === 'active' && v.partyId === customer.id && v.appliedCurrency === cur)
+      .reduce((s, v) => s + (v.type === 'receipt' ? 1 : v.type === 'payment' ? -1 : 0) * (v.appliedAmount ?? 0), 0);
+  // Each currency is settled on its own: dollars paid leave the dinars still owed.
+  const dues = b.prices.map((p) => {
+    const net = p.amount - p.refunded;
+    const received = receivedIn(p.currency);
+    return { currency: p.currency, net, received, amount: Math.max(0, net - received) };
+  });
+  const left = dues.filter((d) => d.amount > 0);
+  const paid = dues.every((d) => d.net <= 0)
+    ? null
+    : !left.length
+      ? { tone: 'good' as const, label: t("Paid") }
+      : dues.some((d) => d.received > 0)
+        ? { tone: 'warn' as const, label: t('Part paid · {amount} left', { amount: totalsText(left) }) }
+        : { tone: 'warn' as const, label: t("Not paid yet") };
+  const givenBack = b.prices.filter((p) => p.refunded > 0).map((p) => ({ currency: p.currency, amount: p.refunded }));
+  const supplierGave = (b.costs ?? []).filter((p) => p.refunded > 0).map((p) => ({ currency: p.currency, amount: p.refunded }));
   const service = SERVICES.find((s) => s.key === b.service);
   const pax = (b.passengers ?? '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const base = me.company.baseCurrency;
@@ -175,7 +183,7 @@ export function BookingPage({ id }: { id: number }) {
           {customer.name} · {date(b.date)}
           {!active && <Badge tone="bad">{t("Deleted")}</Badge>}
           {active && paid && <Badge tone={paid.tone}>{paid.label}</Badge>}
-          {active && b.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(b.refundedPrice, b.priceCurrency) })}</Badge>}
+          {active && givenBack.length > 0 && <Badge>{t('Refunded {amount}', { amount: totalsText(givenBack) })}</Badge>}
         </span>
       }
       actions={
@@ -194,7 +202,7 @@ export function BookingPage({ id }: { id: number }) {
               {t("Customer paid")}
             </button>
           )}
-          {active && can('bookings.manage') && b.refundedPrice === 0 && b.refundedCost === 0 && (
+          {active && can('bookings.manage') && !refunds.length && (
             <Link to={`/bookings/${b.id}/edit`} className="btn">
               {t("Edit")}
             </Link>
@@ -260,7 +268,8 @@ export function BookingPage({ id }: { id: number }) {
                   <tr key={i.id}>
                     <td className="svc">{t(serviceLabel(i.service))}</td>
                     <td>
-                      {i.description ?? '—'}
+                      {i.quantity > 1 && <strong className="num">{i.quantity} × </strong>}
+                      {i.description ?? (i.quantity > 1 ? t(serviceLabel(i.service)) : '—')}
                       {i.passengers && <div className="cell-sub">{i.passengers.split(/\r?\n/).filter(Boolean).join(', ')}</div>}
                       {(i.reference || i.travelDate) && (
                         <div className="cell-sub">
@@ -269,11 +278,15 @@ export function BookingPage({ id }: { id: number }) {
                             .join(' · ')}
                         </div>
                       )}
-                      {i.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(i.refundedPrice, b.priceCurrency) })}</Badge>}
+                      {i.refundedPrice > 0 && ' '}
+                      {i.refundedPrice > 0 && <Badge>{t('Refunded {amount}', { amount: money(i.refundedPrice, i.priceCurrency) })}</Badge>}
                     </td>
                     {finance && <td>{i.supplierId ? <Link to={`/suppliers/${i.supplierId}`}>{i.supplierName}</Link> : '—'}</td>}
-                    <td className="num">{money(i.price, b.priceCurrency)}</td>
-                    {finance && <td className="num">{money(i.cost, b.costCurrency)}</td>}
+                    <td className="num">
+                      {money(i.price, i.priceCurrency)}
+                      {i.quantity > 1 && <div className="cell-sub">{t('{amount} each', { amount: money(i.price / i.quantity, i.priceCurrency) })}</div>}
+                    </td>
+                    {finance && <td className="num">{money(i.cost, i.costCurrency)}</td>}
                     {finance && <td className={`num ${profitTone(i.profitBase)}`}>{profitText(i.profitBase, base)}</td>}
                   </tr>
                 ))}
@@ -281,8 +294,8 @@ export function BookingPage({ id }: { id: number }) {
               <tfoot>
                 <tr>
                   <td colSpan={finance ? 3 : 2}>{t("Total")}</td>
-                  <td className="num">{money(b.price, b.priceCurrency)}</td>
-                  {finance && <td className="num">{money(b.cost, b.costCurrency)}</td>}
+                  <td className="num"><Amounts list={b.prices} gross /></td>
+                  {finance && <td className="num"><Amounts list={b.costs} gross /></td>}
                   {finance && <td className={`num ${profitTone(b.profitBase)}`}>{profitText(b.profitBase, base)}</td>}
                 </tr>
               </tfoot>
@@ -302,7 +315,10 @@ export function BookingPage({ id }: { id: number }) {
             {!several && (
               <>
                 <dt>{t("Service")}</dt>
-                <dd>{service ? t(service.label) : b.service}</dd>
+                <dd>
+                  {b.quantity > 1 && <span className="num">{b.quantity} × </span>}
+                  {service ? t(service.label) : b.service}
+                </dd>
               </>
             )}
             {!several && b.description && (
@@ -387,25 +403,32 @@ export function BookingPage({ id }: { id: number }) {
             <table className="table">
               <tbody>
                 <tr>
-                  <td>{t("Customer pays")}</td>
-                  <td className="num">{money(b.price, b.priceCurrency)}</td>
+                  <td>
+                    {t("Customer pays")}
+                    {b.quantity > 1 && (
+                      <div className="cell-sub num">
+                        {b.quantity} × {money(b.prices[0].amount / b.quantity, b.prices[0].currency)}
+                      </div>
+                    )}
+                  </td>
+                  <td className="num"><Amounts list={b.prices} gross /></td>
                 </tr>
-                {b.refundedPrice > 0 && (
+                {givenBack.length > 0 && (
                   <tr>
                     <td>{t("Refunded to customer")}</td>
-                    <td className="num">−{money(b.refundedPrice, b.priceCurrency)}</td>
+                    <td className="num"><Amounts list={givenBack} minus /></td>
                   </tr>
                 )}
                 {finance && (
                   <>
                     <tr>
                       <td>{several ? t("You pay suppliers") : t("You pay the supplier")}</td>
-                      <td className="num">{money(b.cost, b.costCurrency)}</td>
+                      <td className="num"><Amounts list={b.costs} gross /></td>
                     </tr>
-                    {b.refundedCost > 0 && (
+                    {supplierGave.length > 0 && (
                       <tr>
                         <td>{t("Supplier gave back")}</td>
-                        <td className="num">−{money(b.refundedCost, b.costCurrency)}</td>
+                        <td className="num"><Amounts list={supplierGave} minus /></td>
                       </tr>
                     )}
                     <tr className="total">
@@ -425,11 +448,15 @@ export function BookingPage({ id }: { id: number }) {
               </p>
             )}
             {active && (
-              <p className="muted small" style={{ marginTop: 10 }}>
-                {t("Paid so far:")} <span className="num">{money(received, b.priceCurrency)}</span> {t("of")}{' '}
-                <span className="num">{money(netPrice, b.priceCurrency)}</span>.{' '}
-                {received < netPrice && t("If they paid without choosing this booking, the money is on their statement.")}
-              </p>
+              <div className="muted small" style={{ marginTop: 10 }}>
+                {dues.map((d) => (
+                  <div key={d.currency}>
+                    {t("Paid so far:")} <span className="num">{money(d.received, d.currency)}</span> {t("of")}{' '}
+                    <span className="num">{money(d.net, d.currency)}</span>.
+                  </div>
+                ))}
+                {left.length > 0 && <div>{t("If they paid without choosing this booking, the money is on their statement.")}</div>}
+              </div>
             )}
           </Card>
 
@@ -450,12 +477,12 @@ export function BookingPage({ id }: { id: number }) {
                     <tr key={r.id}>
                       <td className="nowrap">{date(r.date, true)}</td>
                       <td>{r.note ?? '—'}</td>
-                      <td className="num">{money(r.customerAmount, b.priceCurrency)}</td>
-                      {finance && <td className="num">{money(r.supplierAmount, b.costCurrency)}</td>}
+                      <td className="num">{money(r.customerAmount, r.customerCurrency)}</td>
+                      {finance && <td className="num">{money(r.supplierAmount, r.supplierCurrency)}</td>}
                       {finance && (
                         <td className="num">
                           {(() => {
-                            const kept = refundKept(r, b.priceCurrency, b.costCurrency, me.company.baseCurrency, { ...me.rates, ...(b.rates ?? {}) });
+                            const kept = refundKept(r, r.customerCurrency, r.supplierCurrency, me.company.baseCurrency, { ...me.rates, ...(b.rates ?? {}) });
                             return kept ? money(kept.value, kept.cur) : '—';
                           })()}
                         </td>
@@ -539,8 +566,10 @@ export function BookingPage({ id }: { id: number }) {
             partyId: customer.id,
             partyKind: 'customer',
             bookingId: b.id,
-            currency: b.priceCurrency,
-            amount: Math.max(0, netPrice - received) || undefined,
+            currency: (left[0] ?? dues[0]).currency,
+            amount: left[0]?.amount,
+            // Dollars and dinars owed on one booking: which of them is being paid.
+            dues: left,
             rates: b.rates,
           }}
           onClose={() => setModal(null)}
@@ -551,7 +580,7 @@ export function BookingPage({ id }: { id: number }) {
         <RefundForm
           booking={b}
           items={items}
-          received={received}
+          receivedIn={receivedIn}
           onClose={() => setModal(null)}
           onSaved={() => {
             setModal(null);

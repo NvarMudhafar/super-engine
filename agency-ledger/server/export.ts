@@ -16,20 +16,22 @@ export function exportRows(sql: Sql, companyId: number, name: ExportName): unkno
   switch (name) {
     case 'bookings':
       return sql.all(
-        `SELECT b.number, b.date, b.status, b.void_reason AS voidReason, b.service, b.description, b.passengers,
-                b.reference, b.travel_date AS travelDate, b.return_date AS returnDate,
-                c.name AS customer, s.name AS supplier, u.name AS soldBy,
-                b.price, b.price_currency AS priceCurrency, b.refunded_price AS refundedPrice,
-                b.cost, b.cost_currency AS costCurrency, b.refunded_cost AS refundedCost,
+        // A row for each thing sold: items can be in different currencies.
+        `SELECT b.number, b.date, b.status, b.void_reason AS voidReason, i.service, i.description, i.passengers,
+                i.reference, i.travel_date AS travelDate, i.return_date AS returnDate,
+                c.name AS customer, s.name AS supplier, u.name AS soldBy, i.quantity,
+                i.price, i.price_currency AS priceCurrency, i.refunded_price AS refundedPrice,
+                i.cost, i.cost_currency AS costCurrency, i.refunded_cost AS refundedCost,
                 CASE WHEN b.status = 'void' THEN 0
-                     ELSE (b.price_base - b.refunded_price_base) - (b.cost_base - b.refunded_cost_base) END AS profitBase,
+                     ELSE (i.price_base - i.refunded_price_base) - (i.cost_base - i.refunded_cost_base) END AS profitBase,
                 b.notes
            FROM bookings b
+           JOIN booking_items i ON i.booking_id = b.id
            JOIN parties c ON c.id = b.customer_id
-           LEFT JOIN parties s ON s.id = b.supplier_id
+           LEFT JOIN parties s ON s.id = i.supplier_id
            LEFT JOIN users u ON u.id = b.agent_id
           WHERE b.company_id = ?
-          ORDER BY b.number`,
+          ORDER BY b.number, i.position, i.id`,
         companyId,
       );
 
