@@ -1587,9 +1587,8 @@ label.btn.disabled {
     min-height: 0 !important;
     padding: 0 !important;
   }
-  /* Fills most of the page, whatever the paper and margins, and never all of
-     it: a one-page document has room to spare. The cap fits A4 and US Letter
-     in browsers that measure 100vh from the screen. */
+  /* Fills the page to its foot, whatever the paper and margins (in print, 100vh
+     is the page inside its margins), less a hair so rounding never adds a page. */
   .print-page {
     margin: 0;
     padding: 0;
@@ -1598,7 +1597,7 @@ label.btn.disabled {
     width: auto;
     max-width: none;
     aspect-ratio: auto;
-    min-height: min(calc(100vh - 8mm), 240mm);
+    min-height: calc(100vh - 1.5mm);
     --fold: var(--folio-fold-print);
     clip-path: none;
   }
@@ -1611,6 +1610,13 @@ label.btn.disabled {
   }
   .print-push {
     flex-basis: 16px;
+  }
+  /* Safari may take 100vh from the window instead: A4 inside its margins, with
+     room for the date and address it can print. */
+  @supports (font: -apple-system-body) {
+    .print-page {
+      min-height: 256mm;
+    }
   }
   .print-page.long {
     display: block;
