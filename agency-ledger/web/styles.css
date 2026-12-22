@@ -1528,6 +1528,10 @@ label.btn.disabled {
 .print-push {
   flex: 1 0 40px;
 }
+/* Its parts are laid out in the sheet itself, so .print-push can fill the page. */
+.print-end {
+  display: contents;
+}
 .print-credit {
   padding-top: 10px;
   border-top: 1px solid var(--folio-line);
@@ -1577,8 +1581,15 @@ label.btn.disabled {
   .no-print {
     display: none !important;
   }
-  /* Fills the A4 page inside its 16 mm margins (a hair less, so a
-     one-page document never spills onto a blank second page). */
+  /* The frame around the sheet is for the screen: its height and padding would
+     push the credit onto a page of its own. */
+  .print-root {
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  /* Fills most of the page, whatever the paper and margins, and never all of
+     it: a one-page document has room to spare. The cap fits A4 and US Letter
+     in browsers that measure 100vh from the screen. */
   .print-page {
     margin: 0;
     padding: 0;
@@ -1587,7 +1598,7 @@ label.btn.disabled {
     width: auto;
     max-width: none;
     aspect-ratio: auto;
-    min-height: 264mm;
+    min-height: min(calc(100vh - 8mm), 240mm);
     --fold: var(--folio-fold-print);
     clip-path: none;
   }
@@ -1599,7 +1610,31 @@ label.btn.disabled {
     padding-right: 0;
   }
   .print-push {
-    flex-basis: 28px;
+    flex-basis: 16px;
+  }
+  .print-page.long {
+    display: block;
+    min-height: 0;
+  }
+  .print-page.long .print-push {
+    display: none;
+  }
+  .print-page.long .print-credit {
+    margin-top: 24px;
+  }
+  /* The total, the note and the credit go over to a new page together or not at all. */
+  .print-page.long .print-end {
+    display: block;
+    break-inside: avoid;
+  }
+  .print-page .table tr,
+  .print-total,
+  .signatures {
+    break-inside: avoid;
+  }
+  /* A table's foot once, at its end: it otherwise prints on every page. */
+  .print-page .table tfoot {
+    display: table-row-group;
   }
   @page {
     size: A4;

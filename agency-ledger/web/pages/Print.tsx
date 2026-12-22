@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { SERVICES, voucherRef, type Currency } from '../../shared/domain.ts';
 import { qs, useQuery } from '../lib/api.ts';
 import { date, money } from '../lib/format.ts';
@@ -15,10 +15,14 @@ import { useAgencyLogo } from '../lib/logo.ts';
 import { AIRLINES } from '../../shared/travel.ts';
 import { nights } from '../../shared/travel.ts';
 
+/** The most a one-page document holds, in CSS pixels: 226 mm, inside A4 and US Letter alike. */
+const ONE_PAGE = (226 / 25.4) * 96;
+
 function PrintFrame({
   title,
   docTitle,
   meta,
+  end,
   foot,
   children,
   toolbar = true,
@@ -28,6 +32,8 @@ function PrintFrame({
   meta: ReactNode;
   /** Off for the second page on of a printout of several (itineraries). */
   toolbar?: boolean;
+  /** How the document ends (the total, a note): on one page with the credit, which is then never alone on it. */
+  end?: ReactNode;
   /** Kept at the foot of the page, above the credit (signature lines). */
   foot?: ReactNode;
   children: ReactNode;
@@ -38,6 +44,28 @@ function PrintFrame({
   useEffect(() => {
     document.title = title;
   }, [title]);
+  const sheet = useRef<HTMLElement>(null);
+  const [long, setLong] = useState(false);
+  // Too tall for one page: it flows, with the credit after the last line, rather
+  // than stretching to put the credit at the page's foot. The sheet on screen is as
+  // wide as the printed one; on a narrow screen it reads taller, which only means
+  // the credit follows the text.
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    const measure = () => {
+      const push = el.querySelector<HTMLElement>('.print-push');
+      const credit = el.querySelector<HTMLElement>('.print-credit');
+      if (!push || !credit || !push.offsetHeight) return;
+      const above = push.offsetTop - parseFloat(getComputedStyle(el).paddingTop);
+      const below = credit.offsetTop + credit.offsetHeight - (push.offsetTop + push.offsetHeight);
+      setLong(above + below > ONE_PAGE);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   return (
     <div className="print-root folio-light" style={{ minHeight: '100vh', paddingBottom: 24 }}>
       {toolbar && <div className="print-toolbar no-print">
@@ -64,7 +92,8 @@ function PrintFrame({
         )}
       </div>}
       <article
-        className={`print-page${c.docFold ? '' : ' no-fold'}`}
+        ref={sheet}
+        className={`print-page${c.docFold ? '' : ' no-fold'}${long ? ' long' : ''}`}
         style={{ '--doc-accent': c.docAccent ?? APRICOT } as CSSProperties}
       >
         {c.docFold && <Fold color={c.docAccent ?? APRICOT} />}
@@ -85,10 +114,13 @@ function PrintFrame({
           </div>
         </header>
         {children}
-        {/* Takes up whatever room is left, so the credit sits at the foot of the page. */}
-        <div className="print-push" aria-hidden="true" />
-        {foot}
-        <footer className="print-credit">{t("Made with folioiraq.com")}</footer>
+        <div className="print-end">
+          {end}
+          {/* Takes up whatever room is left, so the credit sits at the foot of the page. */}
+          <div className="print-push" aria-hidden="true" />
+          {foot}
+          <footer className="print-credit">{t("Made with folioiraq.com")}</footer>
+        </div>
       </article>
     </div>
   );
@@ -116,6 +148,21 @@ export function PrintBooking({ id }: { id: number }) {
     <PrintFrame
       title={t('Invoice {ref}', { ref })}
       docTitle={b.status === 'void' ? t('INVOICE — CANCELLED') : t('INVOICE')}
+      end={
+        <>
+          <table className="table">
+            <tbody>
+              <tr className="print-total-row">
+                <td style={{ textAlign: 'end', width: '100%' }}>{t("Total")}</td>
+                <td className="num" style={{ fontSize: 16 }}>
+                  <Amounts list={b.prices} />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          {me.company.invoiceNote && <p style={{ marginTop: 24, whiteSpace: 'pre-line', unicodeBidi: 'plaintext', color: 'var(--folio-ink-muted)' }}>{me.company.invoiceNote}</p>}
+        </>
+      }
       meta={
         <>
           {t('No. {ref}', { ref })}
@@ -174,16 +221,7 @@ export function PrintBooking({ id }: { id: number }) {
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr className="print-total-row">
-            <td style={{ textAlign: 'end' }} colSpan={counted ? 3 : 1}>{t("Total")}</td>
-            <td className="num" style={{ fontSize: 16 }}>
-              <Amounts list={b.prices} />
-            </td>
-          </tr>
-        </tfoot>
       </table>
-      {me.company.invoiceNote && <p style={{ marginTop: 24, whiteSpace: 'pre-line', unicodeBidi: 'plaintext', color: 'var(--folio-ink-muted)' }}>{me.company.invoiceNote}</p>}
     </PrintFrame>
   );
 }
@@ -277,6 +315,14 @@ export function PrintStatement({ id }: { id: number }) {
     <PrintFrame
       title={t('Statement · {name}', { name: party.name })}
       docTitle={t("STATEMENT")}
+      end={
+        sections.length > 0 && (
+          <div className="print-total" style={{ marginTop: 18 }}>
+            <span>{party.kind === 'customer' ? t('Balance due from {name}:', { name: party.name }) : t('Balance due to {name}:', { name: party.name })}</span>
+            <strong className="num">{sections.map((s) => money(s.closing, s.currency)).join(' · ')}</strong>
+          </div>
+        )
+      }
       meta={
         <>
           {date(from)} – {date(to)}
@@ -300,10 +346,6 @@ export function PrintStatement({ id }: { id: number }) {
               <StatementTable section={s} kind={party.kind} from={from} print />
             </div>
           ))}
-          <div className="print-total">
-            <span>{party.kind === 'customer' ? t('Balance due from {name}:', { name: party.name }) : t('Balance due to {name}:', { name: party.name })}</span>
-            <strong className="num">{sections.map((s) => money(s.closing, s.currency)).join(' · ')}</strong>
-          </div>
         </div>
       )}
     </PrintFrame>
@@ -366,6 +408,11 @@ function ItineraryPage({ d, item, toolbar }: { d: BookingDetail; item?: BookingD
       toolbar={toolbar}
       title={t('Itinerary {ref}', { ref })}
       docTitle={t('ITINERARY')}
+      end={
+        <p className="print-sub" style={{ marginTop: 18 }}>
+          {t("Times are local to each airport. Check in at least three hours before an international flight, with the passport named on the ticket.")}
+        </p>
+      }
       meta={
         <>
           {b.reference && (
@@ -478,9 +525,6 @@ function ItineraryPage({ d, item, toolbar }: { d: BookingDetail; item?: BookingD
           )}
         </dl>
       )}
-      <p className="print-sub" style={{ marginTop: 18 }}>
-        {t("Times are local to each airport. Check in at least three hours before an international flight, with the passport named on the ticket.")}
-      </p>
     </PrintFrame>
   );
 }
@@ -506,6 +550,11 @@ export function PrintTravelVoucher({ id }: { id: number }) {
     <PrintFrame
       title={t('Voucher {ref}', { ref })}
       docTitle={hotel ? t('HOTEL VOUCHER') : t('VOUCHER')}
+      end={
+        <p className="print-sub" style={{ marginTop: 18 }}>
+          {hotel ? t("Please show this voucher at check-in.") : t("Please keep this voucher with you while you travel.")}
+        </p>
+      }
       meta={
         <>
           {t('No. {ref}', { ref })}
@@ -550,9 +599,6 @@ export function PrintTravelVoucher({ id }: { id: number }) {
         <dt>{t("Booked by")}</dt>
         <dd>{customer.name}</dd>
       </dl>
-      <p className="print-sub" style={{ marginTop: 18 }}>
-        {hotel ? t("Please show this voucher at check-in.") : t("Please keep this voucher with you while you travel.")}
-      </p>
     </PrintFrame>
   );
 }
